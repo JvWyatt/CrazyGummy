@@ -1,5 +1,18 @@
 # Crazy Gummy — informe global de la app
 
+> **Organización vigente — 9 de octubre de 2026.** Código y escenas en
+> `snake_case`, agrupados por responsabilidad. Entrada: `src/app/main.tscn`
+> y `src/app/main.gd`. Mapa completo:
+> [Organización de archivos](architecture/file_organization.md).
+> Las referencias cortas de snapshots históricos se interpretan según ese mapa.
+> Catálogo: `data/catalogs/game_catalog.tres`; balance:
+> `data/config/game_balance.tres`; Theme: `src/ui/theme/game_ui_theme.tres`.
+> **Unificación final:** cada escena y script comparten carpeta en `src/`.
+> Todos los gráficos UI están en `assets/ui/`; modelos, materiales, efectos y
+> audio tienen una única carpeta por tipo. Se eliminan las copias idénticas y
+> los recursos sustituidos sin consumidores. La biblioteca visual conserva
+> veinte recetas con dieciséis geometrías de gomitas compartidas.
+
 > **Documento único de referencia.** Fusiona la guía del proyecto, el informe del
 > referencia técnica anterior de cartas (Parte II) y los informes históricos de comodines y
 > logros (Parte III). **Estado auditado y verificado: 6 de octubre de 2026,
@@ -19,11 +32,13 @@
 
 ## Parte I — Guía del proyecto (estado actual)
 
-**Integración 3D definitiva posterior:** los 28 GLB numerados ya están conectados
-al gameplay mediante `RecipeVisualLibrary`, `GummyVisual` y `Projectile3D`.
+**Integración 3D vigente:** los 24 GLB únicos (7 cubos, 16 geometrías de gomitas
+y 1 obstáculo) están conectados al gameplay mediante `RecipeVisualLibrary`,
+`GummyVisual` y `Projectile3D`. Las veinte recetas mantienen sus IDs y acabados.
 El mapeo completo vigente y la validación están en
-[`../CRAZY_GUMMY_PROJECT_GUIDE.md`](../CRAZY_GUMMY_PROJECT_GUIDE.md).
-El cubo 6 se asigna solo al tier 20; los cubos fuente 5 y 6 tienen bytes idénticos.
+[`../docs/architecture/project_guide.md`](architecture/project_guide.md).
+Las variantes Premium con bytes idénticos comparten el recurso base desde el
+catálogo, sin fusionar sus IDs, precios ni perfiles visuales.
 
 **Estado auditado y verificado: 6 de octubre de 2026, después de la migración interna definitiva.** Esta es la referencia principal para el próximo rediseño visual. La arquitectura activa usa cubos, recetas, gomitas y herramientas. Las equivalencias anteriores viven solo en el conversor de guardados y la documentación histórica. El código y los recursos actuales prevalecen sobre informes/especificaciones anteriores.
 
@@ -38,32 +53,37 @@ El negocio termina al agotar tiempo o resistencia sin cumplir la meta, al no pod
 ## B. Arquitectura y responsabilidades
 
 - **Godot 4.x / GDScript**, GL Compatibility. `project.godot` declara 4.7; la verificación se hizo con **4.7.2**. Las instrucciones antiguas que citan 4.5 no describen la configuración actual.
-- Entrada: `scenes/Main.tscn` + `scripts/Main.gd`. Todas las pantallas permanecen instanciadas; se alterna su visibilidad. No se usa un cambio de escena para navegar.
-- `scripts/game/` / `scenes/game/`: interacción, proyectiles 2D, movimiento y presentación 3D.
-- `scripts/ui/` / `scenes/ui/`: HUD, pantallas y componentes. Los cuatro componentes con escena propia están en `scenes/ui/components/`.
-- `scripts/models/`: Resources de datos y catálogos. `data/catalog.tres` referencia **20 recetas, 10 herramientas, 5 mejoras temporales y 5 permanentes**. No sustituirlo por un listado de carpetas: las rutas remapeadas de exportación necesitan referencias explícitas.
-- `data/balance.tres`: constantes reales de balance. `BalanceData.gd` es el respaldo si falla la carga. Los valores de `.tres` mandan.
-- `assets/crazy_gummy/materials/palette.tres`: catálogo exclusivamente visual de 20 acabados y oro; lee `unlock_order`, no cambia economía ni colisiones.
+- Entrada: `src/app/main.tscn` + `src/app/main.gd`. Todas las pantallas permanecen instanciadas; se alterna su visibilidad. No se usa un cambio de escena para navegar.
+- `src/game/`: interacción, proyectiles 2D, movimiento y presentación 3D; escena y script juntos.
+- `src/ui/`: HUD, pantallas, componentes, layout y Theme; escena y script juntos.
+- `src/models/`: Resources de datos y catálogos. `data/catalogs/game_catalog.tres` referencia **20 recetas, 10 herramientas, 5 mejoras temporales y 5 permanentes**. No sustituirlo por un listado de carpetas: las rutas remapeadas de exportación necesitan referencias explícitas.
+- `data/config/game_balance.tres`: constantes reales de balance. `BalanceData.gd` es el respaldo si falla la carga. Los valores de `.tres` mandan.
+- `assets/materials/palette.tres`: catálogo exclusivamente visual de 20 acabados y oro; lee `unlock_order`, no cambia economía ni colisiones.
 
 ### Los siete autoloads (orden en `project.godot`)
 
-| Autoload / script en `scripts/autoload/` | Responsabilidad y conexiones |
+| Autoload / script en `src/services/` | Responsabilidad y conexiones |
 |---|---|
-| `SaveManager.gd` | JSON permanente; reputación, niveles, descubrimientos, métricas/logros. Señales `data_loaded`, `data_saved`, `prestige_changed`. |
-| `StatsManager.gd` | Catálogos, niveles temporales, comodines, fórmulas y cachés. `stats_updated` refresca HUD/tiendas. |
-| `SoundManager.gd` | Pool de 8 reproductores SFX procedurales; reproductor Music; contextos menú/juego. |
-| `GameManager.gd` | Partida, día, reloj, resistencia, dinero, meta y racha. Emite cambios y fin de día/partida. |
-| `UiTheme.gd` | Instala Theme global, formato de cifras, estilos auxiliares y microanimaciones/confeti. |
-| `SettingsManager.gd` | Volúmenes Master/Music/SFX en ConfigFile independiente. |
-| `AchievementManager.gd` | 121 definiciones, condiciones, persistencia diferida y señal de desbloqueo. |
+| `save_manager.gd` | JSON permanente; reputación, niveles, descubrimientos, métricas/logros. Señales `data_loaded`, `data_saved`, `prestige_changed`. |
+| `stats_manager.gd` | Catálogos, niveles temporales, comodines, fórmulas y cachés. `stats_updated` refresca HUD/tiendas. |
+| `sound_manager.gd` | Pool de 8 reproductores SFX por archivos opcionales; reproductor Music; contextos menú/juego; registro AudioCatalog. |
+| `game_manager.gd` | Partida, día, reloj, resistencia, dinero, meta y racha. Emite cambios y fin de día/partida. |
+| `ui_theme.gd` | Instala Theme global, formato de cifras, estilos auxiliares y microanimaciones/confeti. |
+| `settings_manager.gd` | Volúmenes Master/Music/SFX en ConfigFile independiente. |
+| `achievement_manager.gd` | 121 definiciones, condiciones, persistencia diferida y señal de desbloqueo. |
 
-`scripts/models/SaveMigration.gd` es un **conversor estático**, no un octavo autoload. Traduce datos anteriores antes de que los consuman los sistemas activos.
+`src/models/persistence/save_migration.gd` es un **conversor estático**, no un octavo autoload. Traduce datos anteriores antes de que los consuman los sistemas activos.
 
 Flujo de datos: `catalog.tres` → `StatsManager` / `RecipeDatabase` → `BlockSpawner` / tiendas. El trazo de `SwipeController` → `GummyBlock.take_damage()` → `GummyBlock.die()` → `GameManager.register_gummy_produced()` → dinero/racha/logros/señales → HUD. El espejo 3D escucha impactos/destrucción; **no calcula recompensas**.
 
 ## C. Mapa completo de pantallas y navegación
 
-Las rutas de la tabla son relativas a `scenes/ui/`; el script controlador correspondiente tiene el mismo nombre en `scripts/ui/` salvo donde se indica. Todos los modales principales usan Theme compartido, oscurecedor de pantalla completa y `Panel` con `ContentSizedModal.gd`.
+Las escenas actuales viven en `src/ui/screens/`, `hud/`, `modals/` y
+`components/`, con nombres `snake_case`; sus controladores tienen el mismo
+nombre y subcarpeta en `src/ui/`. Las denominaciones cortas de la tabla
+identifican las pantallas del snapshot; véase el mapa vigente enlazado arriba.
+Todos los modales principales usan Theme compartido, oscurecedor de pantalla
+completa y `Panel` con `src/ui/layout/content_sized_modal.gd`.
 
 | Pantalla / escena | Apertura y cierre | Contenido y particularidades |
 |---|---|---|
@@ -108,16 +128,16 @@ HUD:
 
 | Componente | Ruta / responsabilidad | Reutilización y límites actuales |
 |---|---|---|
-| `ShopCard` | `scenes/ui/components/ShopCard.tscn` + script | Mejoras temporales y prestigio. Icono, nombre, nivel, stat actual, incremento y compra. Alto mínimo 224; botón 48. La tienda conserva referencias a las tarjetas. |
-| `CollectionCard` | `scenes/ui/components/CollectionCard.tscn` + script | Recetas/herramientas. **Frente puramente visual**: ilustración/emoji oficial en área cuadrada + velo y POR DESCUBRIR como estado visual (sin nombre, descripción, stats, precio ni texto informativo). **Reverso con toda la info y jerarquía**: nombre (Body en recetas, CardTitle en herramientas), datos, descripción opcional y el botón de acción (comprar/equipar/estado) dentro de la cara girada. Ancho mínimo 180, altura natural del cuadrado. Toque gira; arrastre no. Las **comprables** (cadena desbloqueada) voltean veladas para mostrar precio y botón; las **bloqueadas de cadena** no voltean (el velo no revela contenido). Borde diferencia comprable, comprado y equipado. |
-| `StatCard` | `scenes/ui/components/StatCard.tscn` + script | Datos y Progreso. Icono, título, valor y tooltip; mínimo de alto 100, valor con elipsis. |
-| `CardFlipWidget` | `scripts/ui/CardFlipWidget.gd` (sin escena propia) | PICK: elección, reverso desplazable y botón Elegir fuera del marco. THUMBNAIL: galería sin reverso. DETAIL existe en código, no se usa en el flujo actual. Mismo arte para todas las cartas. |
-| `CardTooltip` | `scenes/ui/components/CardTooltip.tscn` + script | Hover y toque de comodines. Ancho preferido 300, margen 12, reposiciona dentro de pantalla y tiene temporizador de cierre. |
-| `SettingsSection` | `scenes/ui/SettingsSection.tscn` + script | Menú y pausa. General/Música/Efectos, sliders y valores porcentuales; `sync()` al abrir. |
-| `ConfirmDialog` | `scenes/ui/ConfirmDialog.tscn` + script | Reset permanente y renuncia. Presentación compartida, mensajes y callbacks independientes. |
-| `ResponsiveGrid` | `scripts/ui/ResponsiveGrid.gd` | Columnas por ancho disponible, última fila centrada y tamaño uniforme opcional. Mejoras/prestigio: min240, máx2, separación16; colecciones: min180, máx4, altura natural del arte cuadrado más acción, separación8; galería: min144, máx3. Datos crea su grid (min240, máx2, separación10). |
-| `ContentSizedModal` | `scripts/ui/ContentSizedModal.gd` | Panel de altura natural, centrado y limitado a 88% del alto seguro, salvo mínimo del contenido. En mercado mide la pestaña Mejoras como referencia para que no salte de altura. |
-| `TouchScrollContainer` | `scripts/ui/TouchScrollContainer.gd` | Scroll con dedo incluso si empieza sobre un botón; umbral 8 px. Consume arrastres para no comprar al soltar, conserva manejo de barras. También se adjunta a scrolls creados por código. |
+| `ShopCard` | `src/ui/components/shop_card.tscn` + script | Mejoras temporales y prestigio. Icono, nombre, nivel, stat actual, incremento y compra. Alto mínimo 224; botón 48. La tienda conserva referencias a las tarjetas. |
+| `CollectionCard` | `src/ui/components/collection_card.tscn` + script | Recetas/herramientas. **Frente puramente visual**: ilustración/emoji oficial en área cuadrada + velo y POR DESCUBRIR como estado visual (sin nombre, descripción, stats, precio ni texto informativo). **Reverso con toda la info y jerarquía**: nombre (Body en recetas, CardTitle en herramientas), datos, descripción opcional y el botón de acción (comprar/equipar/estado) dentro de la cara girada. Ancho mínimo 180, altura natural del cuadrado. Toque gira; arrastre no. Las **comprables** (cadena desbloqueada) voltean veladas para mostrar precio y botón; las **bloqueadas de cadena** no voltean (el velo no revela contenido). Borde diferencia comprable, comprado y equipado. |
+| `StatCard` | `src/ui/components/stat_card.tscn` + script | Datos y Progreso. Icono, título, valor y tooltip; mínimo de alto 100, valor con elipsis. |
+| `CardFlipWidget` | `src/ui/components/card_flip_widget.gd` (sin escena propia) | PICK: elección, reverso desplazable y botón Elegir fuera del marco. THUMBNAIL: galería sin reverso. DETAIL existe en código, no se usa en el flujo actual. Mismo arte para todas las cartas. |
+| `CardTooltip` | `src/ui/components/card_tooltip.tscn` + script | Hover y toque de comodines. Ancho preferido 300, margen 12, reposiciona dentro de pantalla y tiene temporizador de cierre. |
+| `SettingsSection` | `src/ui/components/settings_section.tscn` + script | Menú y pausa. General/Música/Efectos, sliders y valores porcentuales; `sync()` al abrir. |
+| `ConfirmDialog` | `src/ui/components/confirm_dialog.tscn` + script | Reset permanente y renuncia. Presentación compartida, mensajes y callbacks independientes. |
+| `ResponsiveGrid` | `src/ui/layout/responsive_grid.gd` | Columnas por ancho disponible, última fila centrada y tamaño uniforme opcional. Mejoras/prestigio: min240, máx2, separación16; colecciones: min180, máx4, altura natural del arte cuadrado más acción, separación8; galería: min144, máx3. Datos crea su grid (min240, máx2, separación10). |
+| `ContentSizedModal` | `src/ui/layout/content_sized_modal.gd` | Panel de altura natural, centrado y limitado a 88% del alto seguro, salvo mínimo del contenido. En mercado mide la pestaña Mejoras como referencia para que no salte de altura. |
+| `TouchScrollContainer` | `src/ui/layout/touch_scroll_container.gd` | Scroll con dedo incluso si empieza sobre un botón; umbral 8 px. Consume arrastres para no comprar al soltar, conserva manejo de barras. También se adjunta a scrolls creados por código. |
 
 Las rutas actuales son **`TabContainer/Recetas` y `TabContainer/Herramientas`**. Escena, scripts, pruebas y referencias dinámicas se migraron conjuntamente; los títulos coinciden con los nombres de nodo.
 
@@ -135,13 +155,27 @@ Las rutas actuales son **`TabContainer/Recetas` y `TabContainer/Herramientas`**.
 
 ### Catálogo oficial de cubos y obstáculos
 
+**Reemplazo vigente por siete cubos:** el catálogo activo carga `1.glb`–`6.glb`
+y `cube crown_exclusive.glb` desde `assets/models/cubes/`.
+La tabla vigente por ID y acabados V1–V4 está en
+[`../docs/architecture/project_guide.md`](architecture/project_guide.md).
+V1: un tono liso; V2: dos tonos lisos; V3: un tono azucarado; V4: dos tonos
+azucarados. Ambos modelos comparten acabado y colores runtime. Los animales
+bicolores usan frente/cabeza → cuerpo → cola; Aro+ trenzado, Corazón+ núcleo
+y Botella+ cuello/cuerpo son excepciones explícitas. Los nombres y seis modelos
+antiguos de la tabla siguiente son referencias históricas, sin uso activo.
+Validación del sistema vigente: contrato199/0, veinte parejas renderizadas812/0
+(incluida comparación a 45 px con giro y ambos tonos iguales), geometrías260/0,
+movimiento/Debug117/0 e integración visual75/0. No quedan rutas a cubos antiguos
+en scripts, escenas o recursos activos; sus archivos originales se conservan.
+
 | Variante de cubo | Estado real |
 |---|---|
-| Cubo Gummy Clásico | `cubes/cube_01_classic.glb`, tiers 1–4. |
-| Cubo Gummy Ondulado | `cubes/cube_02_wavy.glb`, tiers 5–8. |
-| Cubo Gummy Facetado | `cubes/cube_03_faceted.glb`, tiers 9–12. |
-| Cubo Gummy con Relieve | `cubes/cube_04_relief.glb`, tiers 13–16. |
-| Cubo Gummy Corona | `cubes/cube_05_crown.glb`, tiers 17–19. |
+| Cubo Gummy Clásico | `cubes/cube_01_classic.glb`, tiers 1–3. |
+| Cubo Gummy Ondulado | `cubes/cube_02_wavy.glb`, tiers 4–7 (ambos gusanos). |
+| Cubo Gummy Facetado | `cubes/cube_03_faceted.glb`, tiers 8–13. |
+| Cubo Gummy con Relieve | `cubes/cube_04_relief.glb`, tiers 14–19. |
+| Cubo Gummy Corona | `cubes/cube_05_crown.glb`, sin asignaciones: misma geometría Crown que el GLB 6. |
 | Cubo Gummy Corona Exclusivo | `cubes/cube_06_crown_exclusive.glb`, solo tier 20. |
 
 Prefijo de rutas: `assets/crazy_gummy/`. Se conserva la secuencia de 20 recetas y sus tamaños/acabados. El label muestra la variante real (✨ si es dorado). Los GLB fuente 5/6 son idénticos; la exclusividad del 6 corresponde a su asignación.
@@ -227,9 +261,9 @@ compartido de trofeo. El comodín Puño Firme es independiente de la herramienta
 
 `display_name` guarda los nombres oficiales completos. Las tarjetas usan veinte ilustraciones2D del usuario (`Recetas/G1–G20.jpeg`); el gameplay usa los veinte GLB definitivos de `gummies/gummy_01_bear.glb` a `gummy_20_bear_crown.glb`, con el acabado existente por tier. Premium identifica un tier existente: no añade moneda, mecánica ni compra especial. La variación visual de color no cambia identidad/ID. Los nombres de materiales describen acabados, no nombres de producto.
 
-Cada ID corresponde a **`data/recipes/<ID>.tres`**, indexado en `data/catalog.tres`. Valores **base**, sin comodines, ganancias, Jackpot ni racha:
+Cada ID corresponde a **`data/recipes/<ID>.tres`**, indexado en `data/catalogs/game_catalog.tres`. Valores **base**, sin comodines, ganancias, Jackpot ni racha:
 
-| Tier | Receta / gomita | ID canónico | Precio $ | Dureza base | Recompensa base $ | Acabado provisional en `assets/crazy_gummy/materials/` |
+| Tier | Receta / gomita | ID canónico | Precio $ | Dureza base | Recompensa base $ | Acabado provisional en `assets/materials/` |
 |---:|---|---|---:|---:|---|---|
 | 1 | Osito Gummy Clásico | `bear_classic` | 0 | 20 | 0,1–1 | `gummy/01_ruby.tres` |
 | 2 | Aro Gummy | `ring` | 75 | 38 | 1–2 | `gummy/02_honey.tres` |
@@ -258,7 +292,7 @@ La dorada no es un tier 21: usa la misma receta con `gold/metallic_gold.tres`. L
 
 **108**, distribución **63 Común / 29 Rara / 9 Épica / 5 Legendaria / 2 Mítico**. Se sortean 3 distintos uniformemente por elección, sin pesos; pueden repetirse entre días. Se elige 1, se acumula el efecto y se registra su descubrimiento. Duración: negocio actual; se reinician en `reset_run_stats()` al empezar otro.
 
-Referencia común **CD = `scripts/models/CardDatabase.gd::_build_cards()`**; el orden dentro de cada rareza es el de esta tabla. La columna técnica identifica `effect_type`; el consumidor es `StatsManager._apply_card_effect()` y sus getters. Los iconos de datos siguen siendo 🃏 como fallback; el arte UI compartido activo es `assets/crazy_gummy/ui/cards/front.svg` / `back.svg`.
+Referencia común **CD = `src/models/catalogs/card_database.gd::_build_cards()`**; el orden dentro de cada rareza es el de esta tabla. La columna técnica identifica `effect_type`; el consumidor es `StatsManager._apply_card_effect()` y sus getters. Los iconos de datos siguen siendo 🃏 como fallback; el arte UI compartido activo es `assets/ui/cards/front.svg` / `back.svg`.
 
 **Los porcentajes de probabilidad son puntos porcentuales (p.p.)**, no incrementos relativos. Los bonos de cartas al mismo acumulador se **suman**, no se multiplican entre sí. Los efectos porcentuales de potencia, resistencia, ganancias, ritmo, recompensa y descuentos suman al factor inicial 1. Los bonus de Jackpot/racha suman al valor correspondiente.
 
@@ -409,7 +443,7 @@ Reputación se acredita **al completar un día** en `GameManager._on_day_complet
 
 ## K. Logros
 
-Fuente: **`scripts/autoload/AchievementManager.gd::DEFINITIONS`**, 121 entradas (101 counters, 20 flags). Cada definición incluye `id`, `name`, `desc`, `icon`, `cat`, `kind` y `metric/target` o `flag`. No hay recompensas económicas por desbloquearlos: progreso persistente y notificación.
+Fuente: **`src/services/achievement_manager.gd::DEFINITIONS`**, 121 entradas (101 counters, 20 flags). Cada definición incluye `id`, `name`, `desc`, `icon`, `cat`, `kind` y `metric/target` o `flag`. No hay recompensas económicas por desbloquearlos: progreso persistente y notificación.
 
 - Emisores: `GameManager` (producción/días/racha/equipamiento), `StatsManager` (compras/comodines), `SwipeController` (críticos/obstáculos/multirruptura), `BlockSpawner` (dos doradas vivas).
 - Guardado: `achievements.unlocked`, `metrics`, `flags`; debounce 0,5 s y flush al cerrar/pausar app. Evaluación retroactiva silenciosa al iniciar.
@@ -424,6 +458,30 @@ Fuente: **`scripts/autoload/AchievementManager.gd::DEFINITIONS`**, 121 entradas 
 La UI muestra counters con progreso/barra cuando target >1; flags no tienen progreso gradual. Los IDs anteriores solo se aceptan al importar guardados.
 
 ## L. Estadísticas visibles: fuente, significado y formato
+
+**Corrección posterior de presentación (7 de octubre de 2026):** los valores
+grandes de Datos, estadísticas de Mejoras/Prestigio, potencia/dureza de recetas
+y herramientas, precios/recompensas y contadores crecientes usan ahora la misma
+escala `UiTheme.format_compact`: K/M/B/T/Qa/Qi/Sx/Sp. `format_stat` y
+`format_money` delegan en ella; `format_count` conserva enteros pequeños.
+Ejemplos: 1000 → 1K, 10000 → 10K, 1000000 → 1M; las unidades exactas no llevan
+«.0». Se conserva máximo un decimal cuando hace falta. Días, niveles, segundos
+y entradas editables de Debug permanecen exactos. Solo cambia el texto.
+
+**HUD de herramienta:** imagen oficial de CollectionArt (misma que la tienda),
+sin nombre ni etiquetas, y debajo `potencia | ×multiplicador crítico` con valores
+reales de StatsManager. Se mantiene Herramienta | Racha | Ritmo.
+
+**Gomitas liberadas:** velocidad inicial y giro heredados se conservan. La pose
+inicial mira a la cámara durante 0,24 s; se interpola hacia la rotación física
+que sigue avanzando durante otros 0,35 s. El producto usa gravedad al 60% y drag
+vertical de 1,2/s mediante GummyProductMotion, sin alterar Ballistic de los cubos
+o caramelos. Materiales, colores, pagos y daño no cambian. Esta actualización
+prevalece sobre las descripciones históricas de revelado sin ventana frontal.
+
+Validación: `test_compact_presentation.gd`37/0, física/Debug117/0,
+integración visual75/0, materiales600/0 y tiendas114/0. Captura del bloque HUD:
+`/tmp/opencode/hud_tool_compact.png`.
 
 En esta tabla **SM = StatsManager**, **GM = GameManager**. **Regla global de presentación: todo valor numérico visible con máximo 1 decimal, sin excepciones.** `UiTheme.format_stat` siempre usa un decimal; `format_money` un decimal y sufijos K/M/B/T/Qa/Qi/Sx/Sp. Los formatos son solo visuales, nunca entradas de cálculo (la precisión interna se conserva intacta).
 
@@ -462,10 +520,18 @@ El reverso de recetas muestra **Dureza** y el **rango monetario de recompensa en
 
 ## M. Sistema visual actual
 
+**Propuesta con biblioteca UI (8 de octubre de 2026):** se integran recursos
+seleccionados de `assets/ui/elements/` mediante el Theme único: paneles azul noche,
+botones cian/violeta/oro, iconografía brillante, cierres y barras del HUD. Seis
+superficies normalizadas para 9-slice viven en `assets/ui/surfaces/`.
+Selección, capturas y validación: [`UI_PROPUESTA_BIBLIOTECA.md`](design/ui_library_proposal.md).
+Esta propuesta prevalece sobre la descripción anterior de botones gel SVG y
+paneles exclusivamente StyleBoxFlat. Tipografía, economía y flujo se conservan.
+
 ### Theme, fuentes y estilos
 
-- **Único Theme**: `themes/ui01_theme.tres`, un `TypographyTheme` con script `scripts/ui/TypographyTheme.gd`. `UiTheme` lo instala también en la raíz; escenas lo referencian explícitamente.
-- Roles `TypographyStyle`: **Title 30 px SkitserCartoon** (`assets/fonts/display-ttf/SkitserCartoon.ttf`), **Subtitle 22 px Roboto peso600**, **Body 18 px Roboto-Regular** (`assets/fonts/roboto/Roboto-Regular.ttf`). Fallback `assets/fonts/NotoEmoji.ttf`. IconLabel 32 px. Colores aqua/perla; tamaños y fuentes conservados.
+- **Único Theme**: `src/ui/theme/game_ui_theme.tres`, un `TypographyTheme` con script `src/ui/theme/typography_theme.gd`. `UiTheme` lo instala también en la raíz; escenas lo referencian explícitamente.
+- Roles `TypographyStyle`: **Title 30 px SkitserCartoon** (`assets/ui/fonts/display/SkitserCartoon.ttf`), **Subtitle 22 px Roboto peso600**, **Body 18 px Roboto-Regular** (`assets/ui/fonts/roboto/Roboto-Regular.ttf`). Fallback `assets/ui/fonts/emoji/NotoEmoji.ttf`. IconLabel 32 px. Colores aqua/perla; tamaños y fuentes conservados.
 - Variantes de títulos, subtítulos, cuerpo, valores, cartas y tooltips se regeneran desde esos tres roles; no insertar fuentes/tamaños independientes en cada pantalla.
 - `GummyDesignSystem.gd` regenera acabados sobre el mismo Theme desde `TypographyTheme.refresh_typography()`, tanto en editor como en runtime. No añade otro Theme ni autoload. `StyleBoxFlat`: paneles/cards/modales, pestañas, barras, scrollbars y pistas de sliders. `StyleBoxTexture`: botones gelatinosos con 9-slice compartido. PrimaryButton aqua, DangerButton burdeos, PremiumButton oro.
 - ToastPanel, CompactCard, TooltipPanel y HardnessBar reemplazan los overrides de presentación anteriores. CollectionCard duplica solo el panel para el estado de disponibilidad; CardFlipWidget duplica el marco para la rareza. GummySurface añade reflejos estáticos sin input ni proceso por frame.
@@ -488,34 +554,117 @@ El reverso de recetas muestra **Dureza** y el **rango monetario de recompensa en
 
 ### Arte de gameplay y audio
 
+**Corrección posterior — Crown exclusivo y movimiento continuo:** familias
+Clásico 1–3, Ondulado 4–7, Facetado 8–13, Relieve 14–19, Crown/GLB 6 solo tier 20.
+El GLB 5 también contiene Crown, por lo que queda sin asignaciones normales.
+No se alteran perfiles, patrones, shaders o colores para esta reasignación;
+Tiburón y Dragón base pasan a compartir Relieve y su acabado liso existente.
+
+La gomita nace en la orientación del cubo y gira inmediatamente con su velocidad
+angular; ya no hay pose frontal, espera o interpolación de acomodación. Conserva
+origen/dirección del movimiento, pero usa velocidad de salida propia de 345 px/s
+(no copia la magnitud del cubo), gravedad visual al 57,5% y drag vertical existente.
+Estos dos parámetros se aumentaron un 15% para reducir la sensación de frenazo
+respecto al cubo sin perder la caída visual más ligera.
+Esto prevalece sobre las ventanas frontales descritas en las revisiones anteriores.
+
+Caramelo Duro se rompe en cinco instancias pequeñas de HARD_CANDY, escala 0,35,
+con dispersión/giro/gravedad y material original compartido. Se retira la referencia
+HARD_CANDY_BROKEN y su GLB de la funcionalidad; el asset original no se borra.
+El RNG de fragmentos es exclusivamente visual e independiente del gameplay.
+Pruebas: perfiles168/0, integración de movimiento117/0, materiales808/0,
+visual75/0 y geometrías/fragmentos260/0 (incluida pasada renderizada).
+
+**Perfiles visuales según iconos oficiales, revisión posterior:** se reemplaza
+la asignación anterior de bandas/azúcar generalizadas por nueve perfiles base
+parametrizados en RecipeVisualLibrary. Los lisos, núcleos, trenzados, regiones
+superiores, segmentados y satinados se comparten entre cubo y producto. El final
+usa reflejos dorados y shimmer sobre colores runtime; el estado dorado especial
+de recompensas permanece independiente. Auditoría de los veinte iconos, tabla
+vigente, reasignaciones visuales (Corazón, Cocodrilo Premium y Dragón), pruebas y
+espejo horizontal de Pez/Dragón+:
+[`PERFILES_RECETAS.md`](visuals/recipe_profiles.md). Esta tabla prevalece sobre las
+variantes históricas listadas a continuación. Pez Premium ya miraba correctamente
+a la izquierda en su asset oficial y conserva su orientación.
+
 `RecipeVisualLibrary` referencia seis cubos, veinte gomitas y dos obstáculos definitivos en `assets/crazy_gummy/`. `GummyVisual` instancia la pareja por ID canónico. Los wrappers cube.tscn/bear.tscn también apuntan ahora al tier1 definitivo; cubo/osito provisionales quedan sin uso activo. Materiales conservados:14 lisos/combinados +6 azucarados, shader `gummy/gummy.gdshader`; oro en `gold/gold.gdshader`. Ocho colores por instancia, RNG visual independiente, cubo/gomita comparten acabado. Opacidad0,80 o0,90 azucaradas; oro opaco.
 
-`SoundManager` produce SFX por código, sin frases ni nombres temáticos audibles. `play_stroke()` reproduce el sonido del trazo. Intenta cargar `assets/music/main_loop.ogg` y `game_loop.ogg`; si faltan queda en silencio, **no genera música fallback**, aunque algunos comentarios antiguos lo sugieren. Volúmenes persistidos por `SettingsManager`.
+**Diferenciación por receta (7 de octubre de 2026, revisión posterior):** cubo y gomita
+usan ahora una copia material propia con ocho variantes reutilizables definidas
+en `RecipeVisualLibrary.VISUAL_VARIANTS` y la asignación `CUBE_VARIANTS`.
+La gomita revelada traduce la misma variante a su geometría; ambos modelos conservan los
+mismos colores runtime de la paleta aleatoria de ocho colores. No cambia el
+mapeo de GLB salvo Gusano normal → Cubo 2 solicitado. El oro especial se conserva.
+
+| Tiers / familia | Variantes en orden de receta |
+|---|---|
+| 1–3 / Clásico | Liso; horizontal; vertical |
+| 4–8 / Ondulado | Liso; banda central azucarada; horizontal azucarado; vertical azucarado; extremos azucarados |
+| 9–12 / Facetado | Horizontal; horizontal azucarado; vertical azucarado; banda con azúcar parcial |
+| 13–16 / Relieve | Horizontal azucarado; vertical azucarado; banda con azúcar parcial; extremos azucarados |
+| 17–20 / Corona y Corona + | Horizontal azucarado; vertical azucarado; banda con azúcar parcial; extremos azucarados |
+
+Los GLB 5/6 idénticos se validan como una sola familia geométrica. El shader
+compartido normaliza las coordenadas mediante el AABB del mesh, usa zonas amplias
+y contraste de luminosidad entre zonas incluso con ambos colores idénticos.
+El azúcar combina grano procedural con una cobertura mate amplia y parcial;
+no se añaden texturas, shaders ni procesos por frame.
+
+Validación: `test_gummy_materials.gd` incluye unicidad dentro de cada familia,
+colores runtime y ausencia de mutaciones del catálogo compartido. Con render
+Compatibility y `-- --capture --same-colors` produce la comparación de las
+20 recetas a 90 px en `/tmp/opencode/gummy_20_same_colors.png`; añadir
+`--small-cubes --rotated` genera la lámina a 45 px y girada. Ambas pasadas:
+439 comprobaciones, 0 fallos. Integración visual: 75/0; geometrías: 247/0.
+
+**Audio (7 de octubre de 2026):** `SoundManager` usa exclusivamente archivos
+reales del registro `src/audio/audio_catalog.gd`, con caché y pool de ocho
+SFX. Se retira la síntesis procedural; archivos ausentes quedan en silencio.
+Toda la biblioteca final se coloca en `assets/audio/`: SFX WAV PCM y música OGG.
+Mapa auditado, nombres, placeholders y reutilización de eventos:
+[`../assets/audio/AUDIO_MAP.md`](../assets/audio/AUDIO_MAP.md).
+`AudioFeedbackBindings` conecta modales/pestañas sin duplicar los clicks
+existentes. Volúmenes persistidos por `SettingsManager`, buses SFX/Music intactos.
+
+**TEMP DEBUG — REMOVE BEFORE RELEASE:** el menú instancia el componente
+independiente `src/ui/debug/prestige_debug_panel.tscn`, plegado al inicio.
+Permite añadir cantidades positivas finitas mediante la API real de
+SaveManager, sin límite pequeño. Su script está en
+`src/ui/debug/prestige_debug_panel.gd`; desactivar `enabled` lo oculta.
+Para retirarlo, borrar instancia/ext_resource `temp_debug` de MainMenu y los
+archivos del componente (más UID). **Ampliación posterior:** nueve secciones,
+sandbox reversible, recursos/estadísticas/mejoras/recetas/herramientas y eventos
+de una sola tirada. Auditoría de las 20 parejas, físicas, compras, pruebas y
+retirada de los cuatro bloques de integración temporal:
+[`REVISION_CUBOS_DEBUG.md`](audits/cube_debug_review.md). Esta revisión prevalece
+sobre las descripciones anteriores de acción en reverso, acabados separados y
+revelado frontal sin giro; el botón es visible en `Column/ActionButton`, y la
+gomita conserva orientación/inercia y variante del cubo.
 
 ## N. Assets heredados y provisionales
 
 | Ruta | Estado | Uso real / trabajo visual pendiente |
 |---|---|---|
-| `assets/crazy_gummy/icon.png` | Logo activo del menú | Solo MainMenu/CenterVBox/TitleVBox/Logo; independiente del launcher. |
-| `assets/crazy_gummy/icon.jpg` | Icono activo de aplicación/launcher | project.godot y launcher principal/foreground de Android; el menú sigue usando el PNG. |
+| `assets/ui/branding/icon.png` | Logo activo del menú | Solo MainMenu/CenterVBox/TitleVBox/Logo; independiente del launcher. |
+| `assets/ui/branding/icon.jpg` | Icono activo de aplicación/launcher | project.godot y launcher principal/foreground de Android; el menú sigue usando el PNG. |
 | `assets/crazy_gummy/icon_source.jpg` | Retirado a `Papelera/` | Original histórico de la fase anterior; el launcher actual usa `icon.jpg`. |
 | `assets/crazy_gummy/launcher_foreground.svg` | Retirado a `Papelera/` | Sustituido por el PNG; el SVG de icono anterior ya no está en el proyecto. |
-| `assets/crazy_gummy/launcher_background.svg` | Compatible, provisional activo | Fondo del icono adaptable Android. |
+| `assets/ui/branding/launcher_background.svg` | Compatible, provisional activo | Fondo del icono adaptable Android. |
 | `assets/icon_app.png` | Retirado a `Papelera/` | Heredado con texto Crazy Fruit; sin referencia activa. No reutilizarlo en la próxima UI. |
 | `android/icons/main_192x192.png`, `adaptive_foreground_432x432.png`, `adaptive_background_432x432.png` | Heredados pendientes, **fuera del preset activo** | Iconos anteriores. Principal/foreground llevan Crazy Fruit incrustado. |
 | `assets/ui/backgrounds/logo.png` | Retirado a `Papelera/` | Logo frutal anterior; sustituido en MainMenu por el PNG nuevo del usuario. |
-| `assets/ui/backgrounds/menu_bg.png` | Retirado a `Papelera/` | El menú activo usa `assets/crazy_gummy/ui/backgrounds/menu.svg`. |
+| `assets/ui/backgrounds/menu_bg.png` | Retirado a `Papelera/` | El menú activo usa `assets/ui/backgrounds/gummy_background.svg`. |
 | `assets/provisional/recipe_sprites/*.png` (20 sprites) y `golden_ring.png` | Respaldo opcional retirado en limpieza de assets | `BlockSpriteFallback.OPTIONAL_SPRITE_DIR` + `OPTIONAL_SPRITE_IDS` conservan el gancho canónico para arte opcional (directorio inexistente). Si falta una textura, no la carga ni calcula su ancho: limpia el sprite previo y oculta el anillo. Nodo Visual en `GummyBlock.tscn` **oculto**; gameplay activo usa cubos3D. CollectionCard resuelve su arte desde CollectionArt, sin depender de estos sprites. |
 | `Projectile3D.gd`: cargador histórico de whole/broken y esferas | Retirado | Se sustituyó por referencias explícitas a los modelos definitivos; no genera ni espeja mallas. |
 | `GelatinSplash.gd`: `assets/provisional/gelatin_splashes/<id>.png` o `.svg` | Ruta opcional canónica | Fallback2D genera gotas si no existe textura. Presentación gummy activa marca `custom_hit_particles` y usa fragmentos3D. |
 | `assets/models/gummy/*` | Retirados a `Papelera/` | Originales de pruebas (cubo/osito GLB + texturas); ya no se referencian desde escenas activas, ni siquiera desde `cube.tscn`/`bear.tscn`. |
-| `assets/crazy_gummy/cubes/`, `gummies/`, `Obstaculos/`, `materials/`, `effects/` | Activos |28 GLB definitivos numerados; acabados y efectos existentes conservados. Véase CRAZY_GUMMY_PROJECT_GUIDE.md. |
-| `assets/crazy_gummy/backgrounds/translucency_test.png` | Retirado en limpieza de assets | Gameplay activo usa `assets/crazy_gummy/ui/backgrounds/gameplay.svg`. |
+| `assets/crazy_gummy/archive/models/cubes/`, `gummies/`, `Obstaculos/`, `materials/`, `effects/` | Activos |28 GLB definitivos numerados; acabados y efectos existentes conservados. Véase docs/architecture/project_guide.md. |
+| `assets/crazy_gummy/backgrounds/translucency_test.png` | Retirado en limpieza de assets | Gameplay activo usa `assets/ui/backgrounds/gummy_background.svg`. |
 | `assets/card/Joker2.png`, `back.png` | Sustituidos y retirados a `Papelera/` | CardFlipWidget usa front.svg/back.svg del kit nuevo; idéntica proporción 11:16. |
 | `assets/ui/icons/*.png` | Retirados a `Papelera/` | MainMenu sustituye sus iconos por AtlasTextures de `ui/icons/symbols.svg`. |
 | `assets/ui/panels/*.png` | Retirados a `Papelera/` en limpieza de assets | Paneles previos (HUD/card/dark/settings/premium); ningún NinePatch/StyleBoxTexture activo los consume. |
-| `assets/crazy_gummy/Armas/A1–A10.jpeg`, `Recetas/G1–G20.jpeg` | Fuentes de arte del usuario, intactas | Orden equivalente a las tablas oficiales de herramientas/recetas. No se cargan en las tarjetas. |
-| `assets/crazy_gummy/ui/collection/*.png` | Arte UI activo |30 PNG con lado máximo512; se elimina solo gris exterior. Azul/objeto conservados, transparencia fuera de la placa azul. Referencias explícitas compartidas en CollectionArt.gd. |
+| `assets/ui/collection/sources/tools/A1–A10.jpeg`, `Recetas/G1–G20.jpeg` | Fuentes de arte del usuario, intactas | Orden equivalente a las tablas oficiales de herramientas/recetas. No se cargan en las tarjetas. |
+| `assets/ui/collection/*.png` | Arte UI activo |30 PNG con lado máximo512; se elimina solo gris exterior. Azul/objeto conservados, transparencia fuera de la placa azul. Referencias explícitas compartidas en CollectionArt.gd. |
 | Emojis 🍬, 🧊, herramientas, ⭐/💰 y logros | Sustituido/compatible provisional | Iconos de datos y labels; frutas visibles de recetas/logros/HUD se migraron. Posteriormente sustituibles por iconos definitivos sin cambiar IDs. |
 
 ## O. Particularidades y deuda verificable para rediseño
@@ -545,7 +694,7 @@ Nombres visibles compactos: cubos «Clásico», «Ondulado», «Facetado», «Re
 - **No modificar balance en un trabajo visual**: números de `.tres`, fórmulas, RNG de gameplay, precios, probabilidades, metas, desbloqueo en cadena, resistencia/tiempo, racha y condiciones de logros.
 - Conservar los **IDs canónicos** de recetas/herramientas/logros/cartas, acentos y tipos de efectos. Cambios futuros de ID persistente requieren otra migración de esquema, nunca aliases antiguos en la lógica activa. Cambiar un título no debe cambiar su ID actual.
 - Conservar grupos `gummy_blocks`/`obstacles`, señales `block_hit`, `block_destroyed`, `gummy_produced_event`, `run_tool_equipped` y keys de summary `gummies_produced`/`golden_gummies` salvo migración completa de sus consumidores.
-- Conservar rutas y nombres de nodos `@onready`, catálogo, UID/`ext_resource`, callbacks y targets de safe area. Las escenas actuales usan `BlockSpawner`, `Projectile3DLayer`, `GummiesLabel`, `Recetas` y `Herramientas`. `ToolInfoLabel` se retiró del HUD con sus referencias de script por petición del usuario. Renombrar otros nodos requiere rastrear escenas/scripts/pruebas y strings dinámicos.
+- Conservar rutas y nombres de nodos `@onready`, catálogo, UID/`ext_resource`, callbacks y targets de safe area. Las escenas actuales usan `BlockSpawner`, `Projectile3DLayer`, `GummiesLabel`, `Recetas` y `Herramientas`. `ToolInfoLabel` se retiró del HUD con sus referencias de script por petición del usuario. Renombrar otros nodos requiere rastrear escenas/src/pruebas y strings dinámicos.
 - Resources compartidos: duplicar datos runtime/materiales por instancia antes de modificar. Un acabado de tier no debe mutar globalmente desde un cubo; el RNG visual debe permanecer separado del gameplay.
 - `StatsManager.invalidate_stat_cache()` es necesario antes de refrescar stats tras cambios de entradas. Mantener separación entre stats permanentes y de partida.
 - Comprar debe descontar/aplicar **una sola vez**; preservar guard de selección, botones disabled, captura de IDs/precios actualizados y comportamiento toque vs arrastre.
@@ -557,8 +706,8 @@ La fase interna reemplazó los conceptos anteriores según su función; no fue u
 
 | Concepto/ruta anterior | Arquitectura actual |
 |---|---|
-| `Fruit.gd/.tscn`, clase `Fruit` | `scripts/game/GummyBlock.gd`, `scenes/game/GummyBlock.tscn`: cubo golpeable. |
-| `FruitSpawner.gd/.tscn` | `scripts/game/BlockSpawner.gd`, `scenes/game/BlockSpawner.tscn`; nodo BlockSpawner, lista active_blocks. |
+| `Fruit.gd/.tscn`, clase `Fruit` | `src/game/entities/gummy_block.gd`, `src/game/entities/gummy_block.tscn`: cubo golpeable. |
+| `FruitSpawner.gd/.tscn` | `src/game/spawning/block_spawner.gd`, `src/game/spawning/block_spawner.tscn`; nodo BlockSpawner, lista active_blocks. |
 | `FruitData`, `FruitDatabase`, `data/fruits/` | `RecipeData`, `RecipeDatabase`, `data/recipes/`; los 20 IDs describen productos, de bear_classic a bear_crown. |
 | `KnifeData`, `data/knives/`, IDs weapon_* | `ToolData`, `data/tools/`, IDs tool_* según la tabla de §E. |
 | `Fruit3D`, `Fruit3DWorld`, `Fruit3DLayer` | `Projectile3D`, `Projectile3DWorld`, `Projectile3DLayer`: espejo compartido de cubos y obstáculos. Scripts/escenas en game/. |
@@ -570,7 +719,7 @@ Los nombres de materiales ligados a productos anteriores se cambiaron por nombre
 
 ### Importación de partidas existentes
 
-**Única frontera de aliases:** `scripts/models/SaveMigration.gd`. Sus mapas `RECIPE_IDS`, `TOOL_IDS`, `CARD_IDS`, `ACHIEVEMENT_IDS`, `SAVE_KEYS`, `METRIC_KEYS` y `FLAG_KEYS` contienen todas las equivalencias necesarias.
+**Única frontera de aliases:** `src/models/persistence/save_migration.gd`. Sus mapas `RECIPE_IDS`, `TOOL_IDS`, `CARD_IDS`, `ACHIEVEMENT_IDS`, `SAVE_KEYS`, `METRIC_KEYS` y `FLAG_KEYS` contienen todas las equivalencias necesarias.
 
 1. `SaveManager` da prioridad al archivo nuevo. Si no existe, busca `user://fruit_cutter_save.json`; en escritorio también busca las carpetas hermanas de app **Crazy Fruit** y **Fruit Cutter**. Android/iOS permanecen en el sandbox de la instalación.
 2. El conversor copia los datos, traduce claves/IDs/métricas/flags y fija version 2. Ejemplos: strawberry → bear_classic, unlocked_fruits → unlocked_recipes, cut_strawberry → produced_bear_classic, card_fruta_frágil → card_cubo_frágil. También se importan los IDs de la primera fase temática.
@@ -590,6 +739,74 @@ La lógica activa nunca consulta aliases. Las únicas excepciones verificables f
 | 5. Coincidencia no relacionada | Palabras de color (p. ej. Naranja), herramientas actuales como confectioner_knife, términos genéricos como milestone/appearance y los patrones negativos de auditoría. |
 
 ## Q. Validación realizada y cómo repetirla
+
+### Unificación y limpieza final — 9 de octubre de 2026
+
+- **413 traslados**, **423 archivos retirados** incluidos sidecars, **6,77 MiB**
+  eliminados. Los gráficos UI están en `assets/ui/` y cada pareja escena/script
+  en una carpeta de `src/`. No quedan árboles de código/escenas paralelos.
+- Retirados: 55 elementos de biblioteca UI sin consumidores, 6 cubos antiguos,
+  3 iconos Android fuera del preset, 2 wrappers sin uso, 29 placeholders de audio,
+  la función/superficie gel sustituida, importaciones documentales y de JPEG fuente,
+  y una captura documental idéntica.
+- Deduplicados: 4 GLB de variantes Premium, 2 WAV y 1 SVG de fondo. Los veinte
+  IDs de recetas, su balance, perfiles y orden permanecen; los eventos sonoros
+  conservan sus volúmenes aunque compartan archivo.
+- Auditoría estructural: **1454 comprobaciones, 0 fallos**, incluidos duplicados
+  exactos y jerarquías obsoletas. **0 assets sin consumidor identificado**,
+  **0 enlaces documentales rotos**, **0 recursos binarios duplicados**.
+  Auditoría Godot de nomenclatura/referencias: **23410/0**.
+- Integridad contra el snapshot previo: **382 binarios** con bytes idénticos,
+  **90 sidecars UID** intactos y **133 archivos de runtime** que cambian solo
+  referencias. Únicos ajustes funcionales de infraestructura: resolución de
+  archivos compartidos de audio y rutas de superficies UI, más la retirada
+  del helper gel sin llamadas. Fórmulas, guardado y datos no cambian.
+- **20/21 pruebas correctas**. Audio se actualiza a los archivos reales, valida
+  archivo compartido/volumen independiente y pasa **125/0**. La única prueba
+  fallida es Bonus: conserva sus **2 fallos previos de colores entre 38 checks**.
+  No hay regresiones nuevas. UI layout **7478/0**, tiendas **114/0**, guardado
+  **58/0**, compatibilidad **278/0**, migración de juego **3110/0**.
+- Reimportación final sin errores; arranque y prueba 3D con OpenGL Compatibility
+  comprobados, integración **260/0**. El cierre mantiene el diagnóstico previo
+  de 4 instancias/2 recursos; no hay errores de carga ni de scripts.
+- Pipeline UI: las seis superficies se regeneran en una carpeta temporal con
+  bytes idénticos. Las treinta fuentes de colección se resuelven desde su carpeta
+  única. `git diff --check` correcto.
+
+Logs: `/tmp/opencode/cleanup-tests/`; huellas, motivos de retirada y snapshot:
+`cleanup-migration.json` y `cleanup-source-snapshot/` en `/tmp/opencode/`.
+
+### Primera reorganización de archivos — 9 de octubre de 2026 (histórica)
+
+- 790 archivos trasladados, incluidos sidecars y evidencias; rutas actualizadas
+  sobre el estado local previo, conservando el trabajo existente.
+- Integridad contra snapshot local: **446 binarios** y **90 sidecars UID**
+  idénticos; **135 scripts, escenas y Resources** de runtime cambian únicamente
+  rutas. Mismos IDs, orden del catálogo, nodos, parámetros y balance.
+- `tools/validation/audit_structure.py`: **1574 comprobaciones, 0 fallos**;
+  rutas explícitas, origen de importaciones, UID únicos y parejas escena/script.
+  Enlaces documentales locales: 0 destinos inexistentes.
+- Regresiones existentes: **19/21 correctas**, frente a **18/21** antes del
+  traslado. Se corrige el falso positivo de `test_internal_names` que interpretaba
+  `uid://cut32j7egtkn5` como nomenclatura semántica. La auditoría de nombres pasa
+  **25262 comprobaciones** y perfiles de recetas **199**, ambas con 0 fallos.
+- Los dos tests aún fallidos ya fallaban con los mismos resultados en la línea
+  base: `tests/gameplay/test_daily_bonus.gd` (**38 checks, 2 fallos** por colores
+  previos) y `tests/integration/test_debug_prestige_audio.gd` (**115 checks,
+  38 fallos** por expectativas de silencio con audio ya presente).
+- Reimportación final sin errores de src/recursos. Arranque real renderizado
+  en OpenGL Compatibility con `--quit-after 120`, sin errores. Integración 3D
+  renderizada: **260 comprobaciones, 0 fallos**. En headless y al cerrar la prueba
+  3D persiste el diagnóstico previo de 4 instancias/2 recursos; el arranque del
+  snapshot anterior reproduce exactamente ese diagnóstico headless.
+- Preparación de ilustraciones: las 30 fuentes nuevas se resuelven mediante
+  `tools/asset_pipeline/prepare_collection_art.py --preview-sources`.
+  `git diff --check` correcto.
+
+Mapa vigente: [Organización de archivos](architecture/file_organization.md).
+Ejecutor: `python3 tools/validation/run_checks.py --godot /ruta/al/godot`.
+Logs y huellas de esta validación: `/tmp/opencode/organization-final/`,
+`organization-baseline/` y `organization-migration.json`.
 
 Se comparó contra una captura del **estado local previo a esta fase**, no solo contra HEAD: operaciones de gameplay/economía/interacción/visualización iguales tras normalizar los renombrados; balance y progresión de20 recetas/10 herramientas iguales; 108 efectos/rarezas/valores y 121 condiciones/targets iguales con IDs traducidos. Se comprobaron las referencias estáticas y parámetros de materiales. El formato persistente sí cambió de manera versionada y se verificó con fixtures antiguos, mixtos, recargas y resets.
 
@@ -613,7 +830,7 @@ Pruebas existentes y nueva regresión (sin addons; scripts `SceneTree`):
 Ejecutar desde raíz, sustituyendo `godot` por el binario instalado:
 
 ```bash
-XDG_DATA_HOME=/tmp/opencode/crazy-gummy-check godot --headless --path . --audio-driver Dummy --script tests/test_theme_migration.gd
+XDG_DATA_HOME=/tmp/opencode/crazy-gummy-check godot --headless --path . --audio-driver Dummy --script tests/integration/test_theme_migration.gd
 ```
 
 Usar **un XDG_DATA_HOME aislado por prueba**: varios scripts escriben/resetan guardado. No se generó APK ni se hizo prueba física de dispositivo en esta fase; la validación de interacción y layout es automatizada sobre Godot4.7.2, no una aprobación artística final. `git diff --check` pasó.
@@ -623,7 +840,7 @@ Usar **un XDG_DATA_HOME aislado por prueba**: varios scripts escriben/resetan gu
 **Corrección posterior a limpieza de assets:** `BlockSpriteFallback` quedó
 bloqueado contra sprites/anillo ausentes y texturas de ancho cero, y sus rutas
 se declararon como directorio opcional (`OPTIONAL_SPRITE_DIR`, ver
-`CRAZY_GUMMY_PROJECT_GUIDE.md`). Los provisionales `assets/models/gummy/cubo.glb`
+`docs/architecture/project_guide.md`). Los provisionales `assets/models/gummy/cubo.glb`
 y `osito.glb` con sus texturas basecolor quedaron **retirados a `Papelera/`**:
 ya no son dependencias de `cube.tscn`/`bear.tscn`, que apuntan a los GLB
 definitivos del tier 1. Los cambios del usuario en iconos, fondos y cartas se
@@ -651,7 +868,7 @@ Ejecutada con Godot4.7.2, Compatibility y XDG_DATA_HOME independiente por prueba
 Se ejecutó el Main real con render OpenGL y se inspeccionaron capturas de
 720×960, 720×1280, 720×1600 y 960×1280. `test_ui_layout.gd -- --capture`
 produce las pantallas, las tres pestañas y reversos/contenido largo.
-`tests/capture_ui_review.gd` complementa con **14 estados ×4 resoluciones**:
+`tools/captures/capture_ui_review.gd` complementa con **14 estados ×4 resoluciones**:
 menú, ajustes, gameplay con siete colores, Bonus con cifras Sx/Sp, toast, pausa,
 Datos, Mercado, estados de herramientas, cinco rarezas, Prestigio, Progreso
 con cifras Sp, lista completa de121 logros y Créditos.
@@ -748,7 +965,7 @@ reverso desplazable y giro. No se crean108 ilustraciones ni nuevas rarezas.
 
 ### Iconografía, fondos y assets
 
-`assets/crazy_gummy/ui/README.md` enumera el kit:8 SVG (botón, dos fondos,
+`assets/ui/README.md` enumera el kit:8 SVG (botón, dos fondos,
 dos caras, dos atlas, perilla) y un shader/material de caramelo endurecido.
 Los atlas tienen celdas64×64 con padding/luz/escala consistentes. `GummyIcons`
 selecciona por ID canónico de herramienta o categoría visual de UI, sin alterar
@@ -778,7 +995,7 @@ No introducir texto dinámico horneado ni otro Theme por pantalla.
 ### Integración de ilustraciones de herramientas y recetas
 
 **Instrucción final del usuario: quitar únicamente gris, conservar azul.**
-`tools/prepare_collection_art.py` usa conectividad desde los bordes para retirar
+`tools/asset_pipeline/prepare_collection_art.py` usa conectividad desde los bordes para retirar
 el marco gris sin borrar reflejos plateados/blancos de las ilustraciones.
 Descontamina el antialias del perímetro azul/gris, recorta al contorno de la placa,
 añade padding6 y limita a512px. No altera los JPEG ni realiza procesado en Godot.
@@ -806,11 +1023,11 @@ Capturas reales de todas las páginas de colección en las cuatro resoluciones:
 `/tmp/opencode/Collection_Recetas_*.png`, `Collection_Herramientas_*.png`.
 Capturas por páginas, incluido `Collection_Flip.png` con el reverso y acción intacta.
 Fuentes/procesados completos: `collection_sources.png`, `collection_cutouts.png`.
-Detalles de assets y regeneración en `assets/crazy_gummy/ui/collection/README.md`.
+Detalles de assets y regeneración en `assets/ui/collection/README.md`.
 
-El logo del menú usa `res://assets/crazy_gummy/icon.png`, recurso `tex_logo` de
-`scenes/ui/MainMenu.tscn`, asignado a `CenterVBox/TitleVBox/Logo` (TextureRect).
-El icono de aplicación/launcher usa por separado `res://assets/crazy_gummy/icon.jpg`
+El logo del menú usa `res://assets/ui/branding/icon.png`, recurso `tex_logo` de
+`src/ui/screens/main_menu.tscn`, asignado a `CenterVBox/TitleVBox/Logo` (TextureRect).
+El icono de aplicación/launcher usa por separado `res://assets/ui/branding/icon.jpg`
 en project.godot y en launcher_icons/main_192x192 y adaptive_foreground_432x432.
 ---
 
@@ -825,7 +1042,7 @@ en project.godot y en launcher_icons/main_192x192 y adaptive_foreground_432x432.
 
 ### A. Colores de rareza
 
-**Definición única:** `scripts/models/CardDatabase.gd:163-169` (`rarity_color()`), inyectado en cada carta como clave `"color"` al construir el dict (`_card()`, línea 161).
+**Definición única:** `src/models/catalogs/card_database.gd:163-169` (`rarity_color()`), inyectado en cada carta como clave `"color"` al construir el dict (`_card()`, línea 161).
 
 | Rareza | Color principal | HEX | RGB/RGBA | Alpha | Dónde se define | Dónde se aplica |
 |---|---|---|---|---|---|---|
@@ -843,7 +1060,7 @@ en project.godot y en launcher_icons/main_192x192 y adaptive_foreground_432x432.
 | Elemento | ¿Usa color de rareza? | Detalle |
 |---|---|---|
 | Borde de la carta | **SÍ** | `StyleBoxFlat.border_color`, grosor 2 px, en AMBAS caras y en ambos contextos (`CardFlipWidget._make_card_frame` → `UiTheme.card_style`, `CardFlipWidget.gd:341-348`) |
-| Fondo de la carta | NO | Fondo fijo `#1A293D` alpha 1 (`SB_card.bg_color`, `themes/ui01_theme.tres:130`) |
+| Fondo de la carta | NO | Fondo fijo `#1A293D` alpha 1 (`SB_card.bg_color`, `src/ui/theme/game_ui_theme.tres:130`) |
 | Nombre (título) | NO | `JokerTitle` fijo: `#F0F5FF` (`ui01_theme.tres:690`) |
 | Descripción | NO | `JokerDescription` fijo: `#D6E6F5` (`ui01_theme.tres:683`) |
 | Etiqueta de rareza en la carta | NO EXISTE | El nombre de la rareza solo aparece en la leyenda de la galería |
@@ -857,7 +1074,7 @@ en project.godot y en launcher_icons/main_192x192 y adaptive_foreground_432x432.
 
 **Colores definidos pero sin uso:** `COLOR_CARD_BG` y `COLOR_TEXT_DIM` en
 `CardFlipWidget.gd:52-53` no se referencian en ningún sitio — **retirados en la
-limpieza de assets** (véase `CRAZY_GUMMY_PROJECT_GUIDE.md`, «Saneamiento y
+limpieza de assets** (véase `docs/architecture/project_guide.md`, «Saneamiento y
 Papelera»).
 
 **Si una rareza usa más de un color:** ninguna. Cada rareza es 1 solo color, usado exclusivamente en borde + leyenda.
@@ -949,7 +1166,7 @@ Notas clave:
 | Qué se muestra | Ilustración **compartida** `front.svg` para las 108 cartas (ninguna carta define clave `"image"`; fallback en `configure()`, `CardFlipWidget.gd:199`) + marco de rareza | `back.svg` a sangre + scrim 62% + título + descripción + hint, centrados y con scroll |
 | Dimensiones | CardFrame idéntico al reverso (misma caja calculada) | Exactamente la misma caja |
 | Misma relación de aspecto | SÍ — ambas caras usan `card_box()` calculado del mismo `art_ratio` | ídem |
-| Texturas | `res://assets/crazy_gummy/ui/cards/front.svg` (352×512) | `res://assets/crazy_gummy/ui/cards/back.svg` (352×512) |
+| Texturas | `res://assets/ui/cards/front.svg` (352×512) | `res://assets/ui/cards/back.svg` (352×512) |
 | UI superpuesta sobre la imagen | Ninguna en la cara (solo tooltip nativo en hover) | Scrim + TitleLabel + DescLabel + hint + scroll — **toda la info de la carta** |
 | Botón | `ELEGIR` colgado FUERA del marco (hermano en `Column`), solo en PICK | igual (no gira) |
 
@@ -1006,7 +1223,7 @@ Notas clave:
 
 | Propiedad | Valor actual | Fuente/archivo |
 |---|---|---|
-| Relación de aspecto (asset maestra) | 352:512 = 11:16 = 0.6875 | `res://assets/crazy_gummy/ui/cards/front.svg`; los antiguos `assets/card/Joker2.png`/`back.png` viven retirados en `Papelera/`; `CardFlipWidget._art_ratio()` |
+| Relación de aspecto (asset maestra) | 352:512 = 11:16 = 0.6875 | `res://assets/ui/cards/front.svg`; los antiguos `assets/card/Joker2.png`/`back.png` viven retirados en `Papelera/`; `CardFlipWidget._art_ratio()` |
 | Tamaño caja selección (ref. 720×1280) | 192.8 × 273.2 px (arte 176.8 × 257.2) | fórmula `CardFlipWidget.gd:114-138` + `CardSelectionModal.gd:80` |
 | Tamaño caja selección (máximo) | 220 × 312.7 px | `card_max_width = 220` |
 | Widget selección (con botón) | alto + 66 px (gap 10 + botón 56) | `CARD_GAP`, `BUTTON_HEIGHT` |
@@ -1282,7 +1499,7 @@ cada tipo con las cartas que lo usan y con el consumidor real del valor:
 
 | Capacidad | Estado | Nota |
 |---|---|---|
-| `effect_type: "prestige"` | **Implementada pero sin ninguna carta** | `card_prestige_bonus` se suma a la reputación diaria (`scripts/autoload/GameManager.gd:409`, `1 ⭐ + bonus`). Es la única rama de `_apply_card_effect()` que ningún comodín puede activar: la reputación por día solo da el punto base. |
+| `effect_type: "prestige"` | **Implementada pero sin ninguna carta** | `card_prestige_bonus` se suma a la reputación diaria (`src/services/game_manager.gd:409`, `1 ⭐ + bonus`). Es la única rama de `_apply_card_effect()` que ningún comodín puede activar: la reputación por día solo da el punto base. |
 | `effect_type: "multi"` | **Soportada por `apply_card_upgrade()`, sin cartas** | El código acepta un `effect_value` con lista de efectos (`for effect in effect_value`), pero ninguna carta del catálogo lo usa. Sirve de base para futuras cartas multi-efecto. |
 | `CardSelectionModal._on_card_selected` | Fallback `card_data["effects"]` | Es la otra mitad del soporte "multi": si someday hay cartas multi-efecto, el modal ya lee esa clave. |
 
@@ -1403,65 +1620,65 @@ No todas las métricas se suman igual: eso cambia qué significa "progreso" en c
 
 | # | Logro | Descripción | Condición | Objetivo |
 |---|---|---|---|---|
-| 1 | 🍊 **Aprendiz de Corte**<br>`aprendiz_de_corte` | Corta 250 frutas en total. | métrica `fruits_cut` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:321` | 250 |
-| 2 | 🍉 **Recolector de Frutas**<br>`recolector` | Corta 1.000 frutas. | métrica `fruits_cut` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:321` | 1.000 |
-| 3 | 🥝 **Cosechador Experto**<br>`cosechador_experto` | Corta 5.000 frutas. | métrica `fruits_cut` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:321` | 5.000 |
-| 4 | 🍍 **Maestro del Corte**<br>`maestro_del_corte` | Corta 10.000 frutas. | métrica `fruits_cut` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:321` | 10.000 |
-| 5 | 🏆 **Leyenda Frutal**<br>`leyenda_frutal` | Corta 100.000 frutas. | métrica `fruits_cut` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:321` | 100.000 |
-| 6 | 🌌 **Dios del Corte**<br>`dios_del_corte` | Corta 500.000 frutas. | métrica `fruits_cut` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:321` | 500.000 |
-| 7 | 📅 **Primer Día**<br>`primer_dia` | Completa tu primer día de cliente. | métrica `best_day` (máximo **histórico**)<br>`scripts/autoload/GameManager.gd:413` | 1 |
-| 8 | 🗓️ **Media Quincena**<br>`quincena` | Llega al día 15. | métrica `best_day` (máximo **histórico**)<br>`scripts/autoload/GameManager.gd:413` | 15 |
-| 9 | 📆 **Mes Entero**<br>`mes_entero` | Llega al día 30. | métrica `best_day` (máximo **histórico**)<br>`scripts/autoload/GameManager.gd:413` | 30 |
-| 10 | 📆 **Cincuentón Frutal**<br>`mes_y_medio` | Llega al día 50. | métrica `best_day` (máximo **histórico**)<br>`scripts/autoload/GameManager.gd:413` | 50 |
-| 11 | 🚀 **Siglo y Medio**<br>`centenario_cincuenta` | Llega al día 150. | métrica `best_day` (máximo **histórico**)<br>`scripts/autoload/GameManager.gd:413` | 150 |
-| 12 | 🌠 **Bicentenario**<br>`bicentenario` | Llega al día 200. | métrica `best_day` (máximo **histórico**)<br>`scripts/autoload/GameManager.gd:413` | 200 |
-| 13 | ♾️ **Tricentenario**<br>`tricentenario` | Llega al día 300. | métrica `best_day` (máximo **histórico**)<br>`scripts/autoload/GameManager.gd:413` | 300 |
-| 14 | 💰 **Primeros Beneficios**<br>`alcanzando_metas` | Genera $100.000 en total. | métrica `money_total` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:322` | 100.000 |
-| 15 | 💵 **Milionario Frutal**<br>`milionario_frutal` | Genera $1.000.000 en total. | métrica `money_total` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:322` | 1.000.000 |
-| 16 | 🏦 **Gran Inversor**<br>`inversor_fruta` | Genera $10.000.000 en total. | métrica `money_total` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:322` | 10.000.000 |
-| 17 | 🏛️ **Empresario**<br>`empresario` | Genera $100.000.000 en total. | métrica `money_total` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:322` | 100.000.000 |
-| 18 | 👑 **Magnate Frutal**<br>`magnate_frutal` | Genera $1.000.000.000 en total. | métrica `money_total` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:322` | 1.000.000.000 |
-| 19 | 💎 **Tycoon Frutal**<br>`tycoon_frutal` | Genera $10.000.000.000 en total. | métrica `money_total` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:322` | 10.000.000.000 |
-| 20 | ⭐ **Gran Venta**<br>`gran_venta_inicial` | Consigue 5 Jackpots. | métrica `jackpots` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:328` | 5 |
-| 21 | ⭐ **Suerte de Bruja**<br>`suerte_de_bruja` | Consigue 25 Jackpots. | métrica `jackpots` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:328` | 25 |
-| 22 | 🌟 **Favorito de la Fortuna**<br>`favorito_de_fortuna` | Consigue 100 Jackpots. | métrica `jackpots` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:328` | 100 |
-| 23 | 👑 **Rey de la Fortuna**<br>`rey_de_la_fortuna` | Consigue 500 Jackpots. | métrica `jackpots` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:328` | 500 |
-| 24 | ✨ **Brillo Dorado**<br>`brillo_dorado` | Corta 5 frutas doradas. | métrica `golden_fruits` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:333` | 5 |
-| 25 | ✨ **Cosecha Doradita**<br>`cosecha_doradita` | Corta 25 frutas doradas. | métrica `golden_fruits` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:333` | 25 |
-| 26 | 🥇 **Dorado Total**<br>`dorado_total` | Corta 100 frutas doradas. | métrica `golden_fruits` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:333` | 100 |
-| 27 | 🥇 **Leyenda Dorada**<br>`dorado_legendario` | Corta 250 frutas doradas. | métrica `golden_fruits` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:333` | 250 |
-| 28 | 💥 **Filo Afilado**<br>`afilador` | Asesta 25 golpes críticos. | métrica `crits` (acumulado **permanente**)<br>`scripts/game/SwipeController.gd:151` | 25 |
-| 29 | 💥 **Filo Crítico**<br>`filo_critico` | Asesta 250 golpes críticos. | métrica `crits` (acumulado **permanente**)<br>`scripts/game/SwipeController.gd:151` | 250 |
-| 30 | 🗡️ **Asesino Silencioso**<br>`asesino_silencioso` | Asesta 1.000 golpes críticos. | métrica `crits` (acumulado **permanente**)<br>`scripts/game/SwipeController.gd:151` | 1.000 |
-| 31 | 🗡️ **Leyenda Crítica**<br>`leyenda_critica` | Asesta 5.000 golpes críticos. | métrica `crits` (acumulado **permanente**)<br>`scripts/game/SwipeController.gd:151` | 5.000 |
-| 32 | ⭐ **Comerciante Neófito**<br>`primera_estrella` | Acumula 15 puntos de reputación. | métrica `prestige_earned` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:412` | 15 |
-| 33 | 🌟 **Comerciante Honorable**<br>`honorable` | Acumula 100 puntos de reputación. | métrica `prestige_earned` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:412` | 100 |
-| 34 | 🏆 **Leyenda del Mercado**<br>`leyenda_del_mercado` | Acumula 500 puntos de reputación. | métrica `prestige_earned` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:412` | 500 |
-| 35 | 🌌 **Imperio de Reputación**<br>`imperio_reputacion` | Acumula 1.000 puntos de reputación. | métrica `prestige_earned` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:412` | 1.000 |
-| 36 | 🏦 **Inversor**<br>`inversor` | Gasta 20 puntos de reputación en mejoras de prestigio. | métrica `prestige_spent` (acumulado **permanente**)<br>`scripts/autoload/StatsManager.gd:538` | 20 |
-| 37 | 🎓 **Magnate de Prestigio**<br>`magnate` | Gasta 200 puntos de reputación. | métrica `prestige_spent` (acumulado **permanente**)<br>`scripts/autoload/StatsManager.gd:538` | 200 |
-| 38 | 👑 **Especulador Máximo**<br>`magnate_total` | Gasta 1.000 puntos de reputación. | métrica `prestige_spent` (acumulado **permanente**)<br>`scripts/autoload/StatsManager.gd:538` | 1.000 |
-| 39 | 🍴 **Utensilios Varios**<br>`utensilios` | Desbloquea 3 armas distintas. | métrica `knives_owned` (máximo **histórico**)<br>`scripts/autoload/GameManager.gd:380` | 3 |
-| 40 | 🔪 **Arsenal Frutal**<br>`arsenal_frutal` | Desbloquea 5 armas distintas. | métrica `knives_owned` (máximo **histórico**)<br>`scripts/autoload/GameManager.gd:380` | 5 |
-| 41 | 🪚 **Coleccionista de Armas**<br>`coleccionista_armas` | Desbloquea todas las armas. | métrica `knives_owned` (máximo **histórico**)<br>`scripts/autoload/GameManager.gd:380` | 10 |
-| 42 | 🧺 **Frutero**<br>`frutero` | Desbloquea 5 frutas distintas. | métrica `fruits_unlocked` (máximo **histórico**)<br>`scripts/autoload/GameManager.gd:371` | 5 |
-| 43 | 👨‍🌾 **Granjero**<br>`granjero` | Desbloquea 15 frutas distintas. | métrica `fruits_unlocked` (máximo **histórico**)<br>`scripts/autoload/GameManager.gd:371` | 15 |
-| 44 | 🌳 **Huerta Completa**<br>`huerta_completa` | Desbloquea todas las frutas. | métrica `fruits_unlocked` (máximo **histórico**)<br>`scripts/autoload/GameManager.gd:371` | 20 |
-| 45 | 🃏 **Manos Amigas**<br>`baraja_inicial` | Descubre 10 comodines distintos. | métrica `cards_discovered` (máximo **histórico**)<br>`scripts/autoload/StatsManager.gd:440` | 10 |
-| 46 | 🃏 **Baraja Surtida**<br>`baraja_surtida` | Descubre 30 comodines distintos. | métrica `cards_discovered` (máximo **histórico**)<br>`scripts/autoload/StatsManager.gd:440` | 30 |
-| 47 | 🔮 **Cartomántico**<br>`cartomantico` | Descubre 60 comodines distintos. | métrica `cards_discovered` (máximo **histórico**)<br>`scripts/autoload/StatsManager.gd:440` | 60 |
-| 48 | 🂠 **Coleccionista de Cartas**<br>`coleccionista_cartas` | Descubre todos los comodines. | métrica `cards_discovered` (máximo **histórico**)<br>`scripts/autoload/StatsManager.gd:440` | 100 |
-| 49 | 🎖️ **Maestría**<br>`maestria` | Compra tu primera mejora de prestigio. | métrica `prestige_bought` (acumulado **permanente**)<br>`scripts/autoload/StatsManager.gd:539` | 1 |
-| 50 | 🎓 **Polímata**<br>`polimata` | Compra 25 mejoras de prestigio. | métrica `prestige_bought` (acumulado **permanente**)<br>`scripts/autoload/StatsManager.gd:539` | 25 |
-| 51 | 🥇 **Erudito Prestigioso**<br>`erudito` | Compra 100 mejoras de prestigio. | métrica `prestige_bought` (acumulado **permanente**)<br>`scripts/autoload/StatsManager.gd:539` | 100 |
-| 52 | 🃏 **Ojo para lo Raro**<br>`ojo_para_lo_raro` | Descubre 5 comodines Raros. | métrica `cards_rare` (acumulado **permanente**)<br>`scripts/autoload/StatsManager.gd:443` | 5 |
-| 53 | 🃏 **Afortunado**<br>`afortunado` | Descubre 3 comodines Épicos. | métrica `cards_epic` (acumulado **permanente**)<br>`scripts/autoload/StatsManager.gd:445` | 3 |
-| 54 | 🃏 **Poder Épico**<br>`mucho_peak` | Descubre un comodín Legendario. | métrica `cards_legendary` (acumulado **permanente**)<br>`scripts/autoload/StatsManager.gd:447` | 1 |
-| 55 | 💎 **Primer Millón**<br>`seis_ceros` | Genera $1.000.000 en TOTAL en un solo negocio. | métrica `run_money_total` (pico **del negocio**)<br>`scripts/autoload/GameManager.gd:496` | 1.000.000 |
-| 56 | 📆 **Medio Centenar**<br>`total_dias_media` | Completa 50 días en total acumulados. | métrica `days_completed_total` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:414` | 50 |
-| 57 | 📆 **Cien Días Jugados**<br>`total_dias_cien` | Completa 100 días en total acumulados. | métrica `days_completed_total` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:414` | 100 |
-| 58 | 🗓️ **Bicamarón**<br>`total_dias_doscientos` | Completa 200 días en total acumulados. | métrica `days_completed_total` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:414` | 200 |
-| 59 | 🗓️ **Medio Milenio**<br>`total_dias_quinientos` | Completa 500 días en total acumulados. | métrica `days_completed_total` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:414` | 500 |
+| 1 | 🍊 **Aprendiz de Corte**<br>`aprendiz_de_corte` | Corta 250 frutas en total. | métrica `fruits_cut` (acumulado **permanente**)<br>`src/services/game_manager.gd:321` | 250 |
+| 2 | 🍉 **Recolector de Frutas**<br>`recolector` | Corta 1.000 frutas. | métrica `fruits_cut` (acumulado **permanente**)<br>`src/services/game_manager.gd:321` | 1.000 |
+| 3 | 🥝 **Cosechador Experto**<br>`cosechador_experto` | Corta 5.000 frutas. | métrica `fruits_cut` (acumulado **permanente**)<br>`src/services/game_manager.gd:321` | 5.000 |
+| 4 | 🍍 **Maestro del Corte**<br>`maestro_del_corte` | Corta 10.000 frutas. | métrica `fruits_cut` (acumulado **permanente**)<br>`src/services/game_manager.gd:321` | 10.000 |
+| 5 | 🏆 **Leyenda Frutal**<br>`leyenda_frutal` | Corta 100.000 frutas. | métrica `fruits_cut` (acumulado **permanente**)<br>`src/services/game_manager.gd:321` | 100.000 |
+| 6 | 🌌 **Dios del Corte**<br>`dios_del_corte` | Corta 500.000 frutas. | métrica `fruits_cut` (acumulado **permanente**)<br>`src/services/game_manager.gd:321` | 500.000 |
+| 7 | 📅 **Primer Día**<br>`primer_dia` | Completa tu primer día de cliente. | métrica `best_day` (máximo **histórico**)<br>`src/services/game_manager.gd:413` | 1 |
+| 8 | 🗓️ **Media Quincena**<br>`quincena` | Llega al día 15. | métrica `best_day` (máximo **histórico**)<br>`src/services/game_manager.gd:413` | 15 |
+| 9 | 📆 **Mes Entero**<br>`mes_entero` | Llega al día 30. | métrica `best_day` (máximo **histórico**)<br>`src/services/game_manager.gd:413` | 30 |
+| 10 | 📆 **Cincuentón Frutal**<br>`mes_y_medio` | Llega al día 50. | métrica `best_day` (máximo **histórico**)<br>`src/services/game_manager.gd:413` | 50 |
+| 11 | 🚀 **Siglo y Medio**<br>`centenario_cincuenta` | Llega al día 150. | métrica `best_day` (máximo **histórico**)<br>`src/services/game_manager.gd:413` | 150 |
+| 12 | 🌠 **Bicentenario**<br>`bicentenario` | Llega al día 200. | métrica `best_day` (máximo **histórico**)<br>`src/services/game_manager.gd:413` | 200 |
+| 13 | ♾️ **Tricentenario**<br>`tricentenario` | Llega al día 300. | métrica `best_day` (máximo **histórico**)<br>`src/services/game_manager.gd:413` | 300 |
+| 14 | 💰 **Primeros Beneficios**<br>`alcanzando_metas` | Genera $100.000 en total. | métrica `money_total` (acumulado **permanente**)<br>`src/services/game_manager.gd:322` | 100.000 |
+| 15 | 💵 **Milionario Frutal**<br>`milionario_frutal` | Genera $1.000.000 en total. | métrica `money_total` (acumulado **permanente**)<br>`src/services/game_manager.gd:322` | 1.000.000 |
+| 16 | 🏦 **Gran Inversor**<br>`inversor_fruta` | Genera $10.000.000 en total. | métrica `money_total` (acumulado **permanente**)<br>`src/services/game_manager.gd:322` | 10.000.000 |
+| 17 | 🏛️ **Empresario**<br>`empresario` | Genera $100.000.000 en total. | métrica `money_total` (acumulado **permanente**)<br>`src/services/game_manager.gd:322` | 100.000.000 |
+| 18 | 👑 **Magnate Frutal**<br>`magnate_frutal` | Genera $1.000.000.000 en total. | métrica `money_total` (acumulado **permanente**)<br>`src/services/game_manager.gd:322` | 1.000.000.000 |
+| 19 | 💎 **Tycoon Frutal**<br>`tycoon_frutal` | Genera $10.000.000.000 en total. | métrica `money_total` (acumulado **permanente**)<br>`src/services/game_manager.gd:322` | 10.000.000.000 |
+| 20 | ⭐ **Gran Venta**<br>`gran_venta_inicial` | Consigue 5 Jackpots. | métrica `jackpots` (acumulado **permanente**)<br>`src/services/game_manager.gd:328` | 5 |
+| 21 | ⭐ **Suerte de Bruja**<br>`suerte_de_bruja` | Consigue 25 Jackpots. | métrica `jackpots` (acumulado **permanente**)<br>`src/services/game_manager.gd:328` | 25 |
+| 22 | 🌟 **Favorito de la Fortuna**<br>`favorito_de_fortuna` | Consigue 100 Jackpots. | métrica `jackpots` (acumulado **permanente**)<br>`src/services/game_manager.gd:328` | 100 |
+| 23 | 👑 **Rey de la Fortuna**<br>`rey_de_la_fortuna` | Consigue 500 Jackpots. | métrica `jackpots` (acumulado **permanente**)<br>`src/services/game_manager.gd:328` | 500 |
+| 24 | ✨ **Brillo Dorado**<br>`brillo_dorado` | Corta 5 frutas doradas. | métrica `golden_fruits` (acumulado **permanente**)<br>`src/services/game_manager.gd:333` | 5 |
+| 25 | ✨ **Cosecha Doradita**<br>`cosecha_doradita` | Corta 25 frutas doradas. | métrica `golden_fruits` (acumulado **permanente**)<br>`src/services/game_manager.gd:333` | 25 |
+| 26 | 🥇 **Dorado Total**<br>`dorado_total` | Corta 100 frutas doradas. | métrica `golden_fruits` (acumulado **permanente**)<br>`src/services/game_manager.gd:333` | 100 |
+| 27 | 🥇 **Leyenda Dorada**<br>`dorado_legendario` | Corta 250 frutas doradas. | métrica `golden_fruits` (acumulado **permanente**)<br>`src/services/game_manager.gd:333` | 250 |
+| 28 | 💥 **Filo Afilado**<br>`afilador` | Asesta 25 golpes críticos. | métrica `crits` (acumulado **permanente**)<br>`src/game/input/swipe_controller.gd:151` | 25 |
+| 29 | 💥 **Filo Crítico**<br>`filo_critico` | Asesta 250 golpes críticos. | métrica `crits` (acumulado **permanente**)<br>`src/game/input/swipe_controller.gd:151` | 250 |
+| 30 | 🗡️ **Asesino Silencioso**<br>`asesino_silencioso` | Asesta 1.000 golpes críticos. | métrica `crits` (acumulado **permanente**)<br>`src/game/input/swipe_controller.gd:151` | 1.000 |
+| 31 | 🗡️ **Leyenda Crítica**<br>`leyenda_critica` | Asesta 5.000 golpes críticos. | métrica `crits` (acumulado **permanente**)<br>`src/game/input/swipe_controller.gd:151` | 5.000 |
+| 32 | ⭐ **Comerciante Neófito**<br>`primera_estrella` | Acumula 15 puntos de reputación. | métrica `prestige_earned` (acumulado **permanente**)<br>`src/services/game_manager.gd:412` | 15 |
+| 33 | 🌟 **Comerciante Honorable**<br>`honorable` | Acumula 100 puntos de reputación. | métrica `prestige_earned` (acumulado **permanente**)<br>`src/services/game_manager.gd:412` | 100 |
+| 34 | 🏆 **Leyenda del Mercado**<br>`leyenda_del_mercado` | Acumula 500 puntos de reputación. | métrica `prestige_earned` (acumulado **permanente**)<br>`src/services/game_manager.gd:412` | 500 |
+| 35 | 🌌 **Imperio de Reputación**<br>`imperio_reputacion` | Acumula 1.000 puntos de reputación. | métrica `prestige_earned` (acumulado **permanente**)<br>`src/services/game_manager.gd:412` | 1.000 |
+| 36 | 🏦 **Inversor**<br>`inversor` | Gasta 20 puntos de reputación en mejoras de prestigio. | métrica `prestige_spent` (acumulado **permanente**)<br>`src/services/stats_manager.gd:538` | 20 |
+| 37 | 🎓 **Magnate de Prestigio**<br>`magnate` | Gasta 200 puntos de reputación. | métrica `prestige_spent` (acumulado **permanente**)<br>`src/services/stats_manager.gd:538` | 200 |
+| 38 | 👑 **Especulador Máximo**<br>`magnate_total` | Gasta 1.000 puntos de reputación. | métrica `prestige_spent` (acumulado **permanente**)<br>`src/services/stats_manager.gd:538` | 1.000 |
+| 39 | 🍴 **Utensilios Varios**<br>`utensilios` | Desbloquea 3 armas distintas. | métrica `knives_owned` (máximo **histórico**)<br>`src/services/game_manager.gd:380` | 3 |
+| 40 | 🔪 **Arsenal Frutal**<br>`arsenal_frutal` | Desbloquea 5 armas distintas. | métrica `knives_owned` (máximo **histórico**)<br>`src/services/game_manager.gd:380` | 5 |
+| 41 | 🪚 **Coleccionista de Armas**<br>`coleccionista_armas` | Desbloquea todas las armas. | métrica `knives_owned` (máximo **histórico**)<br>`src/services/game_manager.gd:380` | 10 |
+| 42 | 🧺 **Frutero**<br>`frutero` | Desbloquea 5 frutas distintas. | métrica `fruits_unlocked` (máximo **histórico**)<br>`src/services/game_manager.gd:371` | 5 |
+| 43 | 👨‍🌾 **Granjero**<br>`granjero` | Desbloquea 15 frutas distintas. | métrica `fruits_unlocked` (máximo **histórico**)<br>`src/services/game_manager.gd:371` | 15 |
+| 44 | 🌳 **Huerta Completa**<br>`huerta_completa` | Desbloquea todas las frutas. | métrica `fruits_unlocked` (máximo **histórico**)<br>`src/services/game_manager.gd:371` | 20 |
+| 45 | 🃏 **Manos Amigas**<br>`baraja_inicial` | Descubre 10 comodines distintos. | métrica `cards_discovered` (máximo **histórico**)<br>`src/services/stats_manager.gd:440` | 10 |
+| 46 | 🃏 **Baraja Surtida**<br>`baraja_surtida` | Descubre 30 comodines distintos. | métrica `cards_discovered` (máximo **histórico**)<br>`src/services/stats_manager.gd:440` | 30 |
+| 47 | 🔮 **Cartomántico**<br>`cartomantico` | Descubre 60 comodines distintos. | métrica `cards_discovered` (máximo **histórico**)<br>`src/services/stats_manager.gd:440` | 60 |
+| 48 | 🂠 **Coleccionista de Cartas**<br>`coleccionista_cartas` | Descubre todos los comodines. | métrica `cards_discovered` (máximo **histórico**)<br>`src/services/stats_manager.gd:440` | 100 |
+| 49 | 🎖️ **Maestría**<br>`maestria` | Compra tu primera mejora de prestigio. | métrica `prestige_bought` (acumulado **permanente**)<br>`src/services/stats_manager.gd:539` | 1 |
+| 50 | 🎓 **Polímata**<br>`polimata` | Compra 25 mejoras de prestigio. | métrica `prestige_bought` (acumulado **permanente**)<br>`src/services/stats_manager.gd:539` | 25 |
+| 51 | 🥇 **Erudito Prestigioso**<br>`erudito` | Compra 100 mejoras de prestigio. | métrica `prestige_bought` (acumulado **permanente**)<br>`src/services/stats_manager.gd:539` | 100 |
+| 52 | 🃏 **Ojo para lo Raro**<br>`ojo_para_lo_raro` | Descubre 5 comodines Raros. | métrica `cards_rare` (acumulado **permanente**)<br>`src/services/stats_manager.gd:443` | 5 |
+| 53 | 🃏 **Afortunado**<br>`afortunado` | Descubre 3 comodines Épicos. | métrica `cards_epic` (acumulado **permanente**)<br>`src/services/stats_manager.gd:445` | 3 |
+| 54 | 🃏 **Poder Épico**<br>`mucho_peak` | Descubre un comodín Legendario. | métrica `cards_legendary` (acumulado **permanente**)<br>`src/services/stats_manager.gd:447` | 1 |
+| 55 | 💎 **Primer Millón**<br>`seis_ceros` | Genera $1.000.000 en TOTAL en un solo negocio. | métrica `run_money_total` (pico **del negocio**)<br>`src/services/game_manager.gd:496` | 1.000.000 |
+| 56 | 📆 **Medio Centenar**<br>`total_dias_media` | Completa 50 días en total acumulados. | métrica `days_completed_total` (acumulado **permanente**)<br>`src/services/game_manager.gd:414` | 50 |
+| 57 | 📆 **Cien Días Jugados**<br>`total_dias_cien` | Completa 100 días en total acumulados. | métrica `days_completed_total` (acumulado **permanente**)<br>`src/services/game_manager.gd:414` | 100 |
+| 58 | 🗓️ **Bicamarón**<br>`total_dias_doscientos` | Completa 200 días en total acumulados. | métrica `days_completed_total` (acumulado **permanente**)<br>`src/services/game_manager.gd:414` | 200 |
+| 59 | 🗓️ **Medio Milenio**<br>`total_dias_quinientos` | Completa 500 días en total acumulados. | métrica `days_completed_total` (acumulado **permanente**)<br>`src/services/game_manager.gd:414` | 500 |
 
 ---
 
@@ -1469,30 +1686,30 @@ No todas las métricas se suman igual: eso cambia qué significa "progreso" en c
 
 | # | Logro | Descripción | Condición | Objetivo |
 |---|---|---|---|---|
-| 1 | 🎬 **Centenario**<br>`centenario` | Llega al día 100 (la meta). | métrica `best_day` (máximo **histórico**)<br>`scripts/autoload/GameManager.gd:413` | 100 |
-| 2 | 🔥 **Diez en Fila**<br>`racha_de_10` | Alcanza una racha de 10 cortes seguidos. | métrica `max_streak` (máximo **histórico**)<br>`scripts/autoload/GameManager.gd:186` | 10 |
-| 3 | 🔥 **Vigésima Racha**<br>`racha_de_20` | Alcanza una racha de 20 cortes seguidos. | métrica `max_streak` (máximo **histórico**)<br>`scripts/autoload/GameManager.gd:186` | 20 |
-| 4 | 🔥 **Racha de 30**<br>`racha_de_30` | Alcanza una racha de 30 cortes seguidos. | métrica `max_streak` (máximo **histórico**)<br>`scripts/autoload/GameManager.gd:186` | 30 |
-| 5 | 🥵 **Imparable**<br>`imparable` | Alcanza la racha máxima de 50 cortes seguidos. | métrica `max_streak` (máximo **histórico**)<br>`scripts/autoload/GameManager.gd:186` | 50 |
-| 6 | 💯 **Día Perfecto**<br>`dia_perfecto` | Completa 5 días sin tocar NI UNA piedra. | métrica `clean_days` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:416` | 5 |
-| 7 | ✨ **Semana Perfecta**<br>`semana_perfecta` | Completa 20 días sin tocar ninguna piedra. | métrica `clean_days` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:416` | 20 |
-| 8 | 🍉 **Sandía Gigante**<br>`sandia_gigante` | Corta 5 Sandías. | métrica `cut_watermelon` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 5 |
-| 9 | 🍈 **Pitahaya Encendida**<br>`pitahaya` | Corta 5 Pitahayas (Fruta del Dragón). | métrica `cut_dragon_fruit` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 5 |
-| 10 | 🥑 **Aguacate Real**<br>`aguacate` | Corta 5 Aguacates. | métrica `cut_avocado` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 5 |
-| 11 | 🥝 **Kiwi Moderno**<br>`kiwi` | Corta 25 Kiwis. | métrica `cut_kiwi` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 25 |
-| 12 | 🥭 **Mango Tropical**<br>`mango` | Corta 25 Mangos. | métrica `cut_mango` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 25 |
-| 13 | 🍋 **Limón Fresco**<br>`limon` | Corta 25 Limones. | métrica `cut_lemon` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 25 |
-| 14 | 🍐 **Pera Madura**<br>`pera` | Corta 25 Peras. | métrica `cut_pear` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 25 |
-| 15 | 🍑 **Melocotón Dulce**<br>`durazno` | Corta 100 Melocotones. | métrica `cut_peach` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 100 |
-| 16 | 🍒 **Cereza Redonda**<br>`cereza` | Corta 100 Cerezas. | métrica `cut_cherry` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 100 |
-| 17 | 🍊 **Naranja Ácida**<br>`naranja` | Corta 100 Naranjas. | métrica `cut_orange` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 100 |
-| 18 | 🍎 **Manzana Crujiente**<br>`manzana` | Corta 100 Manzanas. | métrica `cut_apple` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 100 |
-| 19 | 🥝 **Guayaba Exótica**<br>`guayaba` | Corta 5 Guayabas. | métrica `cut_guava` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 5 |
-| 20 | 🍍 **Piña Madura**<br>`piña` | Corta 5 Piñas. | métrica `cut_pineapple` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 5 |
-| 21 | 🍈 **Melón Jugoso**<br>`melón` | Corta 5 Melones. | métrica `cut_melon` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 5 |
-| 22 | 🥭 **Papaya Tropical**<br>`papaya` | Corta 5 Papayas. | métrica `cut_papaya` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 5 |
-| 23 | 🚀 **Más Allá de la Meta**<br>`mas_alla` | Supera el día 100 (101+). | flag `surpassed_day_100` → `scripts/autoload/GameManager.gd:456`| Binario |
-| 24 | 🪚 **Líder de Corte**<br>`lider_de_corte` | Corta con la Motosierra (el arma definitiva). | flag `used_chainsaw` → `scripts/autoload/GameManager.gd:389`| Binario |
+| 1 | 🎬 **Centenario**<br>`centenario` | Llega al día 100 (la meta). | métrica `best_day` (máximo **histórico**)<br>`src/services/game_manager.gd:413` | 100 |
+| 2 | 🔥 **Diez en Fila**<br>`racha_de_10` | Alcanza una racha de 10 cortes seguidos. | métrica `max_streak` (máximo **histórico**)<br>`src/services/game_manager.gd:186` | 10 |
+| 3 | 🔥 **Vigésima Racha**<br>`racha_de_20` | Alcanza una racha de 20 cortes seguidos. | métrica `max_streak` (máximo **histórico**)<br>`src/services/game_manager.gd:186` | 20 |
+| 4 | 🔥 **Racha de 30**<br>`racha_de_30` | Alcanza una racha de 30 cortes seguidos. | métrica `max_streak` (máximo **histórico**)<br>`src/services/game_manager.gd:186` | 30 |
+| 5 | 🥵 **Imparable**<br>`imparable` | Alcanza la racha máxima de 50 cortes seguidos. | métrica `max_streak` (máximo **histórico**)<br>`src/services/game_manager.gd:186` | 50 |
+| 6 | 💯 **Día Perfecto**<br>`dia_perfecto` | Completa 5 días sin tocar NI UNA piedra. | métrica `clean_days` (acumulado **permanente**)<br>`src/services/game_manager.gd:416` | 5 |
+| 7 | ✨ **Semana Perfecta**<br>`semana_perfecta` | Completa 20 días sin tocar ninguna piedra. | métrica `clean_days` (acumulado **permanente**)<br>`src/services/game_manager.gd:416` | 20 |
+| 8 | 🍉 **Sandía Gigante**<br>`sandia_gigante` | Corta 5 Sandías. | métrica `cut_watermelon` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 5 |
+| 9 | 🍈 **Pitahaya Encendida**<br>`pitahaya` | Corta 5 Pitahayas (Fruta del Dragón). | métrica `cut_dragon_fruit` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 5 |
+| 10 | 🥑 **Aguacate Real**<br>`aguacate` | Corta 5 Aguacates. | métrica `cut_avocado` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 5 |
+| 11 | 🥝 **Kiwi Moderno**<br>`kiwi` | Corta 25 Kiwis. | métrica `cut_kiwi` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 25 |
+| 12 | 🥭 **Mango Tropical**<br>`mango` | Corta 25 Mangos. | métrica `cut_mango` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 25 |
+| 13 | 🍋 **Limón Fresco**<br>`limon` | Corta 25 Limones. | métrica `cut_lemon` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 25 |
+| 14 | 🍐 **Pera Madura**<br>`pera` | Corta 25 Peras. | métrica `cut_pear` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 25 |
+| 15 | 🍑 **Melocotón Dulce**<br>`durazno` | Corta 100 Melocotones. | métrica `cut_peach` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 100 |
+| 16 | 🍒 **Cereza Redonda**<br>`cereza` | Corta 100 Cerezas. | métrica `cut_cherry` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 100 |
+| 17 | 🍊 **Naranja Ácida**<br>`naranja` | Corta 100 Naranjas. | métrica `cut_orange` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 100 |
+| 18 | 🍎 **Manzana Crujiente**<br>`manzana` | Corta 100 Manzanas. | métrica `cut_apple` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 100 |
+| 19 | 🥝 **Guayaba Exótica**<br>`guayaba` | Corta 5 Guayabas. | métrica `cut_guava` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 5 |
+| 20 | 🍍 **Piña Madura**<br>`piña` | Corta 5 Piñas. | métrica `cut_pineapple` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 5 |
+| 21 | 🍈 **Melón Jugoso**<br>`melón` | Corta 5 Melones. | métrica `cut_melon` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 5 |
+| 22 | 🥭 **Papaya Tropical**<br>`papaya` | Corta 5 Papayas. | métrica `cut_papaya` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 5 |
+| 23 | 🚀 **Más Allá de la Meta**<br>`mas_alla` | Supera el día 100 (101+). | flag `surpassed_day_100` → `src/services/game_manager.gd:456`| Binario |
+| 24 | 🪚 **Líder de Corte**<br>`lider_de_corte` | Corta con la Motosierra (el arma definitiva). | flag `used_chainsaw` → `src/services/game_manager.gd:389`| Binario |
 
 ---
 
@@ -1500,23 +1717,23 @@ No todas las métricas se suman igual: eso cambia qué significa "progreso" en c
 
 | # | Logro | Descripción | Condición | Objetivo |
 |---|---|---|---|---|
-| 1 | ✨ **Doble Dorado**<br>`doble_dorado` | Corta dos frutas doradas en un mismo día. | métrica `golden_fruits_in_one_day` (pico **del día**)<br>`scripts/autoload/GameManager.gd:336` | 2 |
-| 2 | 💥 **Suerte Crítica**<br>`suerte_critica` | Consigue 3 críticos en un mismo día. | métrica `crits_in_one_day` (pico **del día**)<br>`scripts/game/SwipeController.gd:154` | 3 |
-| 3 | 🛒 **Comprador Compulsivo**<br>`comprador` | Compra 5 mejoras del mercado en un mismo negocio. | métrica `upgrades_bought_run` (acumulado **permanente**)<br>`scripts/autoload/StatsManager.gd:422` | 5 |
-| 4 | 🛍️ **Megacomprador**<br>`megacomprador` | Compra 20 mejoras del mercado en un mismo negocio. | métrica `upgrades_bought_run` (acumulado **permanente**)<br>`scripts/autoload/StatsManager.gd:422` | 20 |
-| 5 | 🚀 **Cosecha Doble**<br>`cosecha_doblada` | Aumenta la frecuencia de lanzamiento (Cosecha Veloz) 3 veces en un negocio. | métrica `launch_upgrades_run` (pico **del negocio**)<br>`scripts/autoload/StatsManager.gd:424` | 3 |
-| 6 | ✂️ **Cinco en Uno**<br>`cinco_en_uno` | Corta 5 frutas con un solo trazo. | métrica `multi_cut_5` (acumulado **permanente**)<br>`scripts/game/SwipeController.gd:163` | 1 |
-| 7 | 👊 **Purista**<br>`purista` | Completa un día equipando solo el Puño. | flag `day_with_fist` → `scripts/autoload/GameManager.gd:420`| Binario |
-| 8 | ⚙️ **Soldado de Hierro**<br>`sin_rincon_dark` | Completa un día con la Motosierra equipada. | flag `day_with_top_knife` → `scripts/autoload/GameManager.gd:430`| Binario |
-| 9 | 🍴 **Paciente**<br>`paciente` | Completa un día con el Tenedor equipado. | flag `day_with_fork` → `scripts/autoload/GameManager.gd:422`| Binario |
-| 10 | 🔪 **Cuchillero**<br>`cuchillero` | Completa un día con un Cuchillo equipado. | flag `day_with_knife` → `scripts/autoload/GameManager.gd:424`| Binario |
-| 11 | 🪓 **Hachador**<br>`hachador` | Completa un día con un Hacha equipada. | flag `day_with_axe` → `scripts/autoload/GameManager.gd:426`| Binario |
-| 12 | ⚔️ **Espadachín**<br>`espadachin` | Completa un día con una Espada equipada. | flag `day_with_sword` → `scripts/autoload/GameManager.gd:428`| Binario |
-| 13 | 🔒 **Hachero Total**<br>`central_frutal` | Completa un día sin cambiar de arma. | flag `day_unchanged_weapon` → `scripts/autoload/GameManager.gd:441`| Binario |
-| 14 | 🍀 **Bingo Dorado**<br>`bingo` | Consigue un Jackpot con una fruta dorada. | flag `golden_jackpot` → `scripts/autoload/GameManager.gd:330`| Binario |
-| 15 | 📈 **Especulador**<br>`especulador` | Compra una mejora de DAÑO, VIDA, SUERTE y DINERO en el mismo negocio. | flag `bought_all_upgrade_types` → `scripts/autoload/StatsManager.gd:426`| Binario |
-| 16 | 🍞 **Fruta y Pan**<br>`fruits_and_breaks` | Corta una fruta DORADA Y una normal en el mismo día. | flag `golden_and_normal_day` → `scripts/autoload/GameManager.gd:338`, `scripts/autoload/GameManager.gd:342`| Binario |
-| 17 | 🍊 **Colores de Verano**<br>`fresa_y_naranja` | Corta una Fresa y una Naranja en el mismo día. | flag `fresa_y_naranja_day` → `scripts/autoload/GameManager.gd:436`| Binario |
+| 1 | ✨ **Doble Dorado**<br>`doble_dorado` | Corta dos frutas doradas en un mismo día. | métrica `golden_fruits_in_one_day` (pico **del día**)<br>`src/services/game_manager.gd:336` | 2 |
+| 2 | 💥 **Suerte Crítica**<br>`suerte_critica` | Consigue 3 críticos en un mismo día. | métrica `crits_in_one_day` (pico **del día**)<br>`src/game/input/swipe_controller.gd:154` | 3 |
+| 3 | 🛒 **Comprador Compulsivo**<br>`comprador` | Compra 5 mejoras del mercado en un mismo negocio. | métrica `upgrades_bought_run` (acumulado **permanente**)<br>`src/services/stats_manager.gd:422` | 5 |
+| 4 | 🛍️ **Megacomprador**<br>`megacomprador` | Compra 20 mejoras del mercado en un mismo negocio. | métrica `upgrades_bought_run` (acumulado **permanente**)<br>`src/services/stats_manager.gd:422` | 20 |
+| 5 | 🚀 **Cosecha Doble**<br>`cosecha_doblada` | Aumenta la frecuencia de lanzamiento (Cosecha Veloz) 3 veces en un negocio. | métrica `launch_upgrades_run` (pico **del negocio**)<br>`src/services/stats_manager.gd:424` | 3 |
+| 6 | ✂️ **Cinco en Uno**<br>`cinco_en_uno` | Corta 5 frutas con un solo trazo. | métrica `multi_cut_5` (acumulado **permanente**)<br>`src/game/input/swipe_controller.gd:163` | 1 |
+| 7 | 👊 **Purista**<br>`purista` | Completa un día equipando solo el Puño. | flag `day_with_fist` → `src/services/game_manager.gd:420`| Binario |
+| 8 | ⚙️ **Soldado de Hierro**<br>`sin_rincon_dark` | Completa un día con la Motosierra equipada. | flag `day_with_top_knife` → `src/services/game_manager.gd:430`| Binario |
+| 9 | 🍴 **Paciente**<br>`paciente` | Completa un día con el Tenedor equipado. | flag `day_with_fork` → `src/services/game_manager.gd:422`| Binario |
+| 10 | 🔪 **Cuchillero**<br>`cuchillero` | Completa un día con un Cuchillo equipado. | flag `day_with_knife` → `src/services/game_manager.gd:424`| Binario |
+| 11 | 🪓 **Hachador**<br>`hachador` | Completa un día con un Hacha equipada. | flag `day_with_axe` → `src/services/game_manager.gd:426`| Binario |
+| 12 | ⚔️ **Espadachín**<br>`espadachin` | Completa un día con una Espada equipada. | flag `day_with_sword` → `src/services/game_manager.gd:428`| Binario |
+| 13 | 🔒 **Hachero Total**<br>`central_frutal` | Completa un día sin cambiar de arma. | flag `day_unchanged_weapon` → `src/services/game_manager.gd:441`| Binario |
+| 14 | 🍀 **Bingo Dorado**<br>`bingo` | Consigue un Jackpot con una fruta dorada. | flag `golden_jackpot` → `src/services/game_manager.gd:330`| Binario |
+| 15 | 📈 **Especulador**<br>`especulador` | Compra una mejora de DAÑO, VIDA, SUERTE y DINERO en el mismo negocio. | flag `bought_all_upgrade_types` → `src/services/stats_manager.gd:426`| Binario |
+| 16 | 🍞 **Fruta y Pan**<br>`fruits_and_breaks` | Corta una fruta DORADA Y una normal en el mismo día. | flag `golden_and_normal_day` → `src/services/game_manager.gd:338`, `src/services/game_manager.gd:342`| Binario |
+| 17 | 🍊 **Colores de Verano**<br>`fresa_y_naranja` | Corta una Fresa y una Naranja en el mismo día. | flag `fresa_y_naranja_day` → `src/services/game_manager.gd:436`| Binario |
 
 ---
 
@@ -1524,15 +1741,15 @@ No todas las métricas se suman igual: eso cambia qué significa "progreso" en c
 
 | # | Logro | Descripción | Condición | Objetivo |
 |---|---|---|---|---|
-| 1 | 🪨 **Coleccionista de Piedras**<br>`coleccionista_piedras` | Golpea 50 piedras... ¿en serio? | métrica `stones_hit` (acumulado **permanente**)<br>`scripts/game/SwipeController.gd:186` | 50 |
-| 2 | 🧱 **Saboteador Frutal**<br>`futbolista_sabotaje` | Golpea 250 piedras a propósito. | métrica `stones_hit` (acumulado **permanente**)<br>`scripts/game/SwipeController.gd:186` | 250 |
-| 3 | 🪨 **Cantero Implacable**<br>`cantero_implacable` | Golpea 1.000 piedras. | métrica `stones_hit` (acumulado **permanente**)<br>`scripts/game/SwipeController.gd:186` | 1.000 |
-| 4 | 💸 **Primera Quiebra**<br>`primera_quiebra` | Tu negocio quiebra por primera vez. | métrica `runs_bankrupt` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:495` | 1 |
-| 5 | 🎲 **Empresario Riesgoso**<br>`empresario_riesgoso` | Quiebra 10 negocios. | métrica `runs_bankrupt` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:495` | 10 |
-| 6 | 😵 **Fundador Masoquista**<br>`fundador_masoquista` | Quiebra 50 negocios. | métrica `runs_bankrupt` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:495` | 50 |
-| 7 | 🍂 **Se Me Fue**<br>`se_me_fue` | Rompe tu racha por primera vez. | métrica `streak_broke` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:197` | 1 |
-| 8 | 🪨 **Tropiezo Recurrente**<br>`corredor_de_tropezones` | Rompe la racha 50 veces. | métrica `streak_broke` (acumulado **permanente**)<br>`scripts/autoload/GameManager.gd:197` | 50 |
-| 9 | 👊 **Origen**<br>`origen` | Corta 100 frutas con el Puño equipado. | flag `started_with_fist` → `scripts/autoload/GameManager.gd:347`| Binario |
+| 1 | 🪨 **Coleccionista de Piedras**<br>`coleccionista_piedras` | Golpea 50 piedras... ¿en serio? | métrica `stones_hit` (acumulado **permanente**)<br>`src/game/input/swipe_controller.gd:186` | 50 |
+| 2 | 🧱 **Saboteador Frutal**<br>`futbolista_sabotaje` | Golpea 250 piedras a propósito. | métrica `stones_hit` (acumulado **permanente**)<br>`src/game/input/swipe_controller.gd:186` | 250 |
+| 3 | 🪨 **Cantero Implacable**<br>`cantero_implacable` | Golpea 1.000 piedras. | métrica `stones_hit` (acumulado **permanente**)<br>`src/game/input/swipe_controller.gd:186` | 1.000 |
+| 4 | 💸 **Primera Quiebra**<br>`primera_quiebra` | Tu negocio quiebra por primera vez. | métrica `runs_bankrupt` (acumulado **permanente**)<br>`src/services/game_manager.gd:495` | 1 |
+| 5 | 🎲 **Empresario Riesgoso**<br>`empresario_riesgoso` | Quiebra 10 negocios. | métrica `runs_bankrupt` (acumulado **permanente**)<br>`src/services/game_manager.gd:495` | 10 |
+| 6 | 😵 **Fundador Masoquista**<br>`fundador_masoquista` | Quiebra 50 negocios. | métrica `runs_bankrupt` (acumulado **permanente**)<br>`src/services/game_manager.gd:495` | 50 |
+| 7 | 🍂 **Se Me Fue**<br>`se_me_fue` | Rompe tu racha por primera vez. | métrica `streak_broke` (acumulado **permanente**)<br>`src/services/game_manager.gd:197` | 1 |
+| 8 | 🪨 **Tropiezo Recurrente**<br>`corredor_de_tropezones` | Rompe la racha 50 veces. | métrica `streak_broke` (acumulado **permanente**)<br>`src/services/game_manager.gd:197` | 50 |
+| 9 | 👊 **Origen**<br>`origen` | Corta 100 frutas con el Puño equipado. | flag `started_with_fist` → `src/services/game_manager.gd:347`| Binario |
 
 ---
 
@@ -1540,18 +1757,18 @@ No todas las métricas se suman igual: eso cambia qué significa "progreso" en c
 
 | # | Logro | Descripción | Condición | Objetivo |
 |---|---|---|---|---|
-| 1 | 🥥 **Coco Loco**<br>`cocoo` | Corta 50 cocos en total. | métrica `cut_coconut` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 50 |
-| 2 | 🎃 **Rey Calabaza**<br>`calabaza_mago` | Corta 3 Calabazas (la fruta más cara). | métrica `cut_pumpkin` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 3 |
-| 3 | 🍐 **Membrillo Curioso**<br>`membrillo` | Corta 5 Membrillos. | métrica `cut_quince` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 5 |
-| 4 | 🍌 **Banana Divina**<br>`banana_dorada` | Corta 100 Bananas. | métrica `cut_banana` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 100 |
-| 5 | 🍓 **Fresa Preferida**<br>`fresa_preferida` | Corta 200 Fresas. | métrica `cut_strawberry` (—)<br>`scripts/autoload/GameManager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 200 |
-| 6 | ✨ **Combinador Dorado**<br>`combinador_dorado` | Ten 2 frutas doradas en pantalla a la vez. | métrica `golden_on_screen_2` (—)<br>`scripts/game/FruitSpawner.gd:164` | 1 |
-| 7 | 👼 **Dios Frutal**<br>`dios_frutal` | Descubre el comodín Mítico (Divinidad). | flag `discover_mythic` → `scripts/autoload/StatsManager.gd:449`| Binario |
-| 8 | 🧘 **Estado Mental**<br>`estado_de_creencias` | Recibe crítica sin golpear ninguna piedra (dificil de probar). | flag `esoteric_calm` → `scripts/game/SwipeController.gd:158`| Binario |
-| 9 | ⏱️ **Rápido y Furioso**<br>`fruta_termina_rapido` | Completa un día con menos de 5 segundos en el reloj. | flag `beat_day_rushed` → `scripts/autoload/GameManager.gd:305`| Binario |
-| 10 | 🩸 **Deuda Cero**<br>`deuda_cero` | Quedar con energía EN 0 exactamente al completar un día. | flag `day_finished_empty` → `scripts/autoload/GameManager.gd:434`| Binario |
-| 11 | 🐷 **Astuta Economía**<br>`astuta_economia` | Supera un día (a partir del 2º) sin comprar NINGUNA mejora del mercado en el negocio. | flag `no_prestige_spent_run` → `scripts/autoload/GameManager.gd:446`| Binario |
-| 12 | 👀 **Racha Campeona**<br>`tranquilo_juego` | Consigue una racha de 15 sin mirar la barra de racha. | flag `blind_streak` → `scripts/autoload/GameManager.gd:188`| Binario |
+| 1 | 🥥 **Coco Loco**<br>`cocoo` | Corta 50 cocos en total. | métrica `cut_coconut` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 50 |
+| 2 | 🎃 **Rey Calabaza**<br>`calabaza_mago` | Corta 3 Calabazas (la fruta más cara). | métrica `cut_pumpkin` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 3 |
+| 3 | 🍐 **Membrillo Curioso**<br>`membrillo` | Corta 5 Membrillos. | métrica `cut_quince` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 5 |
+| 4 | 🍌 **Banana Divina**<br>`banana_dorada` | Corta 100 Bananas. | métrica `cut_banana` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 100 |
+| 5 | 🍓 **Fresa Preferida**<br>`fresa_preferida` | Corta 200 Fresas. | métrica `cut_strawberry` (—)<br>`src/services/game_manager.gd` (dinámica: `"cut_" + fruit_id`) → `record_metric("cut_" + fruit_id)` | 200 |
+| 6 | ✨ **Combinador Dorado**<br>`combinador_dorado` | Ten 2 frutas doradas en pantalla a la vez. | métrica `golden_on_screen_2` (—)<br>`src/game/FruitSpawner.gd:164` | 1 |
+| 7 | 👼 **Dios Frutal**<br>`dios_frutal` | Descubre el comodín Mítico (Divinidad). | flag `discover_mythic` → `src/services/stats_manager.gd:449`| Binario |
+| 8 | 🧘 **Estado Mental**<br>`estado_de_creencias` | Recibe crítica sin golpear ninguna piedra (dificil de probar). | flag `esoteric_calm` → `src/game/input/swipe_controller.gd:158`| Binario |
+| 9 | ⏱️ **Rápido y Furioso**<br>`fruta_termina_rapido` | Completa un día con menos de 5 segundos en el reloj. | flag `beat_day_rushed` → `src/services/game_manager.gd:305`| Binario |
+| 10 | 🩸 **Deuda Cero**<br>`deuda_cero` | Quedar con energía EN 0 exactamente al completar un día. | flag `day_finished_empty` → `src/services/game_manager.gd:434`| Binario |
+| 11 | 🐷 **Astuta Economía**<br>`astuta_economia` | Supera un día (a partir del 2º) sin comprar NINGUNA mejora del mercado en el negocio. | flag `no_prestige_spent_run` → `src/services/game_manager.gd:446`| Binario |
+| 12 | 👀 **Racha Campeona**<br>`tranquilo_juego` | Consigue una racha de 15 sin mirar la barra de racha. | flag `blind_streak` → `src/services/game_manager.gd:188`| Binario |
 ---
 
 ### 7. Ocultos, sin usar y matizes detectados
@@ -1569,7 +1786,7 @@ antes muestra "🏆 N logros completados", después "🏆 N / 121".
 #### 7.2 `Rápido y Furioso` no se puede conseguir el día 1
 
 - Definición: `{"id":"fruta_termina_rapido", ..., "flag":"beat_day_rushed"}`.
-- Se marca en `scripts/autoload/GameManager.gd:305` con la condición `target_unreached and order_progress >= order_target`.
+- Se marca en `src/services/game_manager.gd:305` con la condición `target_unreached and order_progress >= order_target`.
 - El día 1 tiene `order_target == 0.0`, así que `order_progress (0) < order_target (0)` es
   **falso** y el flag nunca se marca: el logro es alcanzable **solo a partir del día 2**.
 
@@ -1622,10 +1839,10 @@ desbloquea `comprador`.
 
 | Logro | Condición real | Observación |
 |---|---|---|
-| `tranquilo_juego` (`blind_streak`) | `current_streak == 15` exacto (`scripts/autoload/GameManager.gd:187`) | Si el jugador llega a 16 sin pasar por el check, no salta; en la práctica el check corre en cada corte |
+| `tranquilo_juego` (`blind_streak`) | `current_streak == 15` exacto (`src/services/game_manager.gd:187`) | Si el jugador llega a 16 sin pasar por el check, no salta; en la práctica el check corre en cada corte |
 | `deuda_cero` (`day_finished_empty`) | `current_energy <= 0.0` al completar el día (`GameManager._on_day_completed`) | La energía se recorta en 0 al agotarse, así que es la forma natural de cerrar el día |
-| `combinador_dorado` (`golden_on_screen_2`) | 2 frutas doradas simultáneas en pantalla (`scripts/game/FruitSpawner.gd:164`) | Depende del spawner, no del corte |
-| `estado_de_creencias` (`esoteric_calm`) | Crítico sin golpear ninguna piedra (`scripts/game/SwipeController.gd:158`) | Depende de la resolución de colisiones, no de la puntuación |
+| `combinador_dorado` (`golden_on_screen_2`) | 2 frutas doradas simultáneas en pantalla (`src/game/FruitSpawner.gd:164`) | Depende del spawner, no del corte |
+| `estado_de_creencias` (`esoteric_calm`) | Crítico sin golpear ninguna piedra (`src/game/input/swipe_controller.gd:158`) | Depende de la resolución de colisiones, no de la puntuación |
 | `cinco_en_uno` (`multi_cut_5`) | 5 frutas en un solo trazo | Registra 1 por evento; objetivo 1 |
 
 #### 7.8 Lo que sí está bien — sin fallos de integridad

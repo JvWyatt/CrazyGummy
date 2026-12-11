@@ -3,13 +3,13 @@
 Estado: **auditoría histórica, sustituida por la integración completada**.
 La instrucción posterior del usuario confirma c5=Corona y c6=Corona Exclusivo,
 con sus fuentes existentes idénticas; se integraron sin modificar geometría.
-El mapeo vigente y las pruebas están en `CRAZY_GUMMY_PROJECT_GUIDE.md` en raíz.
+El mapeo vigente y las pruebas están en `docs/architecture/project_guide.md` en raíz.
 El resto de este documento conserva la auditoría anterior, no el estado activo.
 Se leyó completo `docs/INFORME_GLOBAL.md` y se contrastó con el código activo.
 
 ## Arquitectura comprobada
 
-`RecipeDatabase` y `data/catalog.tres` son el catálogo real; no existe una clase
+`RecipeDatabase` y `data/catalogs/game_catalog.tres` son el catálogo real; no existe una clase
 `RecipeCatalog`. Tampoco existe aún `RecipeVisualLibrary`. `Projectile3D` instancia
 `GummyVisual`, que actualmente normaliza cube.tscn/bear.tscn (cubo/osito de prueba),
 aplica la paleta de materiales y conserva movimiento mediante `Ballistic`.
@@ -64,7 +64,7 @@ Islas menores de g8 y c4 son detalles de esos modelos, no variantes de receta.
 El usuario confirmó los tramos: c1=1–4, c2=5–8, c3=9–12, c4=13–16,
 c5=17–19 (Relieve 2), c6=20 (Corona).
 Las rutas siguientes son **nombres propuestos, todavía no implementados**.
-Prefijos finales previstos: `assets/crazy_gummy/gummies/` y `cubes/`.
+Prefijos finales previstos: `assets/models/gummies/` y `cubes/`.
 
 | Tier | Recipe ID | Nombre | Gummy fuente → nombre | Cubo fuente → nombre | Acabado existente |
 |---:|---|---|---|---|---|
@@ -102,8 +102,8 @@ En esta copia c5 y c6 todavía tienen la misma SHA-256 completa:
 Es necesario recibir el Relieve 2 correcto o su ruta real. No se ha renombrado
 ni activado la geometría Corona en los tiers 17–19.
 
-Auditoría reproducible: `tools/inspect_glb_structure.py` y
-`tools/audit_3d_assets.gd -- --capture`. Evidencia en
+Auditoría reproducible: `tools/audits/inspect_glb_structure.py` y
+`tools/audits/audit_3d_assets.gd -- --capture`. Evidencia en
 `/tmp/opencode/glb_structure.json`, `asset_3d_audit.png` y cuatro páginas
 `asset_3d_audit_0.png`–`asset_3d_audit_3.png`.
 La huella previa de datos, materiales y lógica se conserva en
@@ -118,5 +118,5 @@ La huella previa de datos, materiales y lógica se conserva en
 5. Migrar terminología visible a Caramelo Duro, sin renombrar IDs persistentes.
 6. Verificar los 20 tiers normal/oro, todas las familias, RNG, efectos, spawn,
    recompensa, físicas y compatibilidad. Capturar la progresión renderizada.
-7. Crear CRAZY_GUMMY_PROJECT_GUIDE.md con rutas reales finales y actualizar el
+7. Crear docs/architecture/project_guide.md con rutas reales finales y actualizar el
    informe global para retirar afirmaciones provisionales del estado actual.

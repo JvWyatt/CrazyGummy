@@ -10,7 +10,7 @@
 > original de impacto, partículas y transformación, que sigue siendo el mismo.
 
 La fresa mantiene el identificador `strawberry` y todos sus datos originales.
-Su espejo `Fruit3D` instancia `scenes/game/GummyVisual.tscn` como presentación
+Su espejo `Fruit3D` instancia `src/game/visuals/gummy_visual.tscn` como presentación
 visual: cubo coloreado → impacto elástico → fragmentos cúbicos → un osito.
 
 ## Assets
@@ -22,7 +22,7 @@ visual: cubo coloreado → impacto elástico → fragmentos cúbicos → un osit
 
 ## Ajustes en el Inspector
 
-Abrir `scenes/game/GummyVisual.tscn`:
+Abrir `src/game/visuals/gummy_visual.tscn`:
 
 - **GummyVisual / Color de gelatina**: paleta, color de respaldo y rugosidad.
   La paleta vacía utiliza el respaldo. Los materiales se duplican por instancia;
@@ -73,7 +73,7 @@ progresión, textos y UI mantienen sus valores y lógica originales.
 Prueba de integración sin addons, con datos de usuario aislados:
 
 ```bash
-XDG_DATA_HOME=/tmp/opencode/gummy-test godot --headless --path . --script tests/test_gummy_visual.gd
+XDG_DATA_HOME=/tmp/opencode/gummy-test godot --headless --path . --script tests/visuals/test_gummy_visual.gd
 ```
 
 Cubre el spawn real de la fresa, tamaño visual, daño, impactos consecutivos,
@@ -88,7 +88,7 @@ una roca, y que la selección de paleta no consume el RNG global.
 Para capturas con renderizado real, ejecutar sin `--headless`:
 
 ```bash
-XDG_DATA_HOME=/tmp/opencode/gummy-render godot --path . --rendering-method gl_compatibility --audio-driver Dummy --script tests/test_gummy_visual.gd -- --capture
+XDG_DATA_HOME=/tmp/opencode/gummy-render godot --path . --rendering-method gl_compatibility --audio-driver Dummy --script tests/visuals/test_gummy_visual.gd -- --capture
 ```
 
 La opción guarda `gummy_spawn.png`, `gummy_hit.png`, `gummy_burst.png` y
@@ -96,4 +96,4 @@ La opción guarda `gummy_spawn.png`, `gummy_hit.png`, `gummy_burst.png` y
 
 Verificado con Godot 4.5.1 y renderizador GL Compatibility: **73 comprobaciones,
 0 fallos**, incluyendo revisión de las cuatro capturas. La regresión existente
-`tests/test_shop_stats.gd` también pasa: **102 comprobaciones, 0 fallos**.
+`tests/ui/test_shop_stats.gd` también pasa: **102 comprobaciones, 0 fallos**.

@@ -5,7 +5,7 @@
 
 ## Un solo punto de edición
 
-Abre `themes/ui01_theme.tres` en el Inspector. En **Tipografía global** aparecen:
+Abre `src/ui/theme/game_ui_theme.tres` en el Inspector. En **Tipografía global** aparecen:
 
 | Rol | Uso | Tamaño provisional |
 |---|---|---|
@@ -67,9 +67,9 @@ La última iteración se describe en [modales compactos y estadísticas globales
 ## Comprobaciones
 
 ```bash
-XDG_DATA_HOME=/tmp/crazyfruit-type godot --headless --path . --script tests/test_typography.gd
-XDG_DATA_HOME=/tmp/crazyfruit-ui godot --headless --path . --script tests/test_ui_layout.gd
-XDG_DATA_HOME=/tmp/crazyfruit-shop godot --headless --path . --script tests/test_shop_stats.gd
+XDG_DATA_HOME=/tmp/crazyfruit-type godot --headless --path . --script tests/ui/test_typography.gd
+XDG_DATA_HOME=/tmp/crazyfruit-ui godot --headless --path . --script tests/ui/test_ui_layout.gd
+XDG_DATA_HOME=/tmp/crazyfruit-shop godot --headless --path . --script tests/ui/test_shop_stats.gd
 ```
 
 Las pruebas verifican sustitución de fuentes, tamaños, color, peso y espaciados;

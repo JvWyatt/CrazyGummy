@@ -1,0 +1,273 @@
+[gd_scene format=3 uid="uid://dg03k36pm1y8a"]
+
+[ext_resource type="Theme" uid="uid://cw00u1brw0yxi" path="res://src/ui/theme/game_ui_theme.tres" id="1_clp4r"]
+[ext_resource type="Script" uid="uid://bdj3lmpeoeea5" path="res://src/ui/screens/main_menu.gd" id="1_mm"]
+[ext_resource type="PackedScene" path="res://src/ui/components/settings_section.tscn" id="2_ss"]
+[ext_resource type="PackedScene" path="res://src/ui/components/confirm_dialog.tscn" id="3_cd"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/prestige_star.png" id="6_7mi0g"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/atlases/symbols.svg" id="symbols"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/achievement_trophy.png" id="8_qjd48"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/settings.png" id="10_nqw28"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/info.png" id="11_7uy2f"]
+[ext_resource type="Script" path="res://src/ui/components/candy_backdrop.gd" id="backdrop"]
+[ext_resource type="Texture2D" path="res://assets/ui/branding/icon.png" id="tex_logo"]
+[ext_resource type="Script" path="res://src/ui/layout/content_sized_modal.gd" id="fit"]
+; TEMP DEBUG — REMOVE BEFORE RELEASE: retirar esta referencia y su instancia.
+[ext_resource type="PackedScene" path="res://src/ui/debug/prestige_debug_panel.tscn" id="temp_debug"]
+
+[sub_resource type="AtlasTexture" id="progress_icon"]
+atlas = ExtResource("symbols")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="card_icon"]
+atlas = ExtResource("symbols")
+region = Rect2(192, 0, 64, 64)
+
+[node name="MainMenu" type="Control" unique_id=78427337]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_clp4r")
+script = ExtResource("1_mm")
+
+[node name="BG" type="ColorRect" parent="." unique_id=553298813]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("backdrop")
+show_floaters = true
+
+[node name="VersionLabel" type="Label" parent="." unique_id=1908539891]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -150.0
+offset_top = -52.0
+offset_right = -16.0
+offset_bottom = -30.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_type_variation = &"Body"
+text = "v0.017"
+horizontal_alignment = 2
+
+[node name="CenterVBox" type="VBoxContainer" parent="." unique_id=1840560888]
+layout_mode = 1
+anchor_left = 0.08
+anchor_top = 0.045
+anchor_right = 0.92
+anchor_bottom = 0.915
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="TitleVBox" type="VBoxContainer" parent="CenterVBox" unique_id=1687227059]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+metadata/_edit_use_anchors_ = true
+
+[node name="TitleLabel" type="Label" parent="CenterVBox/TitleVBox" unique_id=1962924208]
+layout_mode = 2
+theme_type_variation = &"Wordmark"
+text = "CRAZY"
+horizontal_alignment = 1
+
+[node name="TitleLabel2" type="Label" parent="CenterVBox/TitleVBox"]
+layout_mode = 2
+theme_type_variation = &"Wordmark"
+text = "GUMMY"
+horizontal_alignment = 1
+
+[node name="Logo" type="Control" parent="CenterVBox/TitleVBox"]
+custom_minimum_size = Vector2(0, 130)
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Art" type="TextureRect" parent="CenterVBox/TitleVBox/Logo"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -34.0
+offset_bottom = 34.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("tex_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GoalLabel" type="Label" parent="CenterVBox/TitleVBox" unique_id=1980242948]
+layout_mode = 2
+theme_type_variation = &"SubtitleLabel"
+text = "Rompe cubos y revela gomitas."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="RecordLabel" type="Label" parent="CenterVBox/TitleVBox"]
+visible = false
+modulate = Color(1, 0.86, 0.42, 1)
+layout_mode = 2
+theme_type_variation = &"Body"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ButtonsVBox" type="VBoxContainer" parent="CenterVBox" unique_id=632926681]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="ContinueButton" type="Button" parent="CenterVBox/ButtonsVBox"]
+visible = false
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "▶ CONTINUAR"
+
+[node name="PlayButton" type="Button" parent="CenterVBox/ButtonsVBox" unique_id=1658374002]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+theme_type_variation = &"HeroButton"
+text = "JUGAR"
+
+[node name="NavigationGrid" type="GridContainer" parent="CenterVBox/ButtonsVBox"]
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 16
+
+[node name="PrestigeShopButton" type="Button" parent="CenterVBox/ButtonsVBox/NavigationGrid" unique_id=200775943]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "PRESTIGIO"
+icon = ExtResource("6_7mi0g")
+expand_icon = true
+
+[node name="ProgressButton" type="Button" parent="CenterVBox/ButtonsVBox/NavigationGrid" unique_id=921980326]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "PROGRESO"
+icon = SubResource("progress_icon")
+expand_icon = true
+
+[node name="AchievementsButton" type="Button" parent="CenterVBox/ButtonsVBox/NavigationGrid" unique_id=2010979216]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "LOGROS"
+icon = ExtResource("8_qjd48")
+expand_icon = true
+
+[node name="CardsButton" type="Button" parent="CenterVBox/ButtonsVBox/NavigationGrid" unique_id=1043777907]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "COMODINES"
+icon = SubResource("card_icon")
+expand_icon = true
+
+[node name="SettingsButton" type="Button" parent="CenterVBox/ButtonsVBox" unique_id=211925383]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+text = " AJUSTES"
+icon = ExtResource("10_nqw28")
+expand_icon = true
+
+[node name="HowToButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -76.0
+offset_right = 240.0
+offset_bottom = -24.0
+grow_vertical = 0
+text = "¿CÓMO JUGAR?"
+
+; TEMP DEBUG — REMOVE BEFORE RELEASE (componente independiente del menú).
+[node name="PrestigeDebugPanel" parent="." instance=ExtResource("temp_debug")]
+layout_mode = 1
+anchor_left = 0.08
+anchor_right = 0.92
+offset_top = 12.0
+offset_bottom = 48.0
+grow_horizontal = 2
+
+[node name="SettingsPanel" type="Control" parent="." unique_id=2092562350]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Scrim" type="ColorRect" parent="SettingsPanel" unique_id=945550984]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.65)
+
+[node name="SettingsCard" type="PanelContainer" parent="SettingsPanel" unique_id=1243044022]
+layout_mode = 1
+anchor_left = 0.08
+anchor_top = 0.5
+anchor_right = 0.92
+anchor_bottom = 0.5
+offset_top = -280.0
+offset_bottom = 280.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"ModalPanel"
+script = ExtResource("fit")
+
+[node name="VBox" type="VBoxContainer" parent="SettingsPanel/SettingsCard" unique_id=398066142]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TitleLabel" type="Label" parent="SettingsPanel/SettingsCard/VBox" unique_id=154346056]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "AJUSTES"
+horizontal_alignment = 1
+
+[node name="SettingsSection" parent="SettingsPanel/SettingsCard/VBox" unique_id=1879334553 instance=ExtResource("2_ss")]
+layout_mode = 2
+
+[node name="ResetButton" type="Button" parent="SettingsPanel/SettingsCard/VBox" unique_id=2124653026]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_type_variation = &"DangerButton"
+text = "REINICIAR PROGRESO"
+icon = ExtResource("11_7uy2f")
+expand_icon = true
+
+[node name="BackButton" type="Button" parent="SettingsPanel/SettingsCard/VBox" unique_id=333504889]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+text = "← VOLVER"
+
+[node name="ResetConfirmDialog" parent="SettingsPanel" unique_id=1353792082 instance=ExtResource("3_cd")]
+layout_mode = 1
+
+[node name="NewRunConfirmDialog" parent="." unique_id=353910701 instance=ExtResource("3_cd")]
+layout_mode = 1

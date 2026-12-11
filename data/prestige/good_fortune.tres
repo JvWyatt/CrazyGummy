@@ -1,11 +1,11 @@
 [gd_resource type="Resource" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/models/PrestigeUpgradeData.gd" id="1_prestige"]
+[ext_resource type="Script" path="res://src/models/resources/prestige_upgrade_data.gd" id="1_prestige"]
 
 [resource]
 script = ExtResource("1_prestige")
 id = "good_fortune"
 name = "Buena Fortuna"
-desc = "+1 p.p. Probabilidad de Jackpot"
-cost = 5
+desc = "+1% Probabilidad de Jackpot"
+cost = 1
 icon = "⭐"

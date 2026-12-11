@@ -1,0 +1,39 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/debug/prestige_debug_panel.gd" id="debug"]
+
+; TEMP DEBUG — REMOVE BEFORE RELEASE
+[node name="PrestigeDebugPanel" type="FoldableContainer"]
+title = "DEBUG · Prestigio (temporal)"
+folded = true
+script = ExtResource("debug")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Balance" type="Label" parent="Content"]
+layout_mode = 2
+theme_type_variation = &"Body"
+
+[node name="Row" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Amount" type="LineEdit" parent="Content/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(100, 48)
+placeholder_text = "Cantidad positiva"
+virtual_keyboard_type = 3
+
+[node name="AddButton" type="Button" parent="Content/Row"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+text = "Añadir Prestigio"
+
+[node name="Status" type="Label" parent="Content"]
+layout_mode = 2
+theme_type_variation = &"Body"
+autowrap_mode = 3
+text = "Solo testing · usa el guardado real"

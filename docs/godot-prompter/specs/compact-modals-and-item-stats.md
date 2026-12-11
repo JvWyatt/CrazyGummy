@@ -5,7 +5,7 @@
 
 ## Información de comodines
 
-Hover y toque usan la misma escena `scenes/ui/components/CardTooltip.tscn`:
+Hover y toque usan la misma escena `src/ui/components/card_tooltip.tscn`:
 texto Body, un fondo ligero y ningún botón, pestaña o ventana de detalle.
 Al tocar, se muestra cerca de la carta, se limita a los bordes de la pantalla
 y desaparece al volver a interactuar o al terminar su temporizador.
@@ -50,7 +50,7 @@ prestigio y comodines. La resistencia por corte es común a todas las armas:
 
 `base_energy_cost × resistance_cost_multiplier × card_energy_cost_multiplier`
 
-Los dos primeros parámetros se editan en `data/balance.tres`. Se conserva
+Los dos primeros parámetros se editan en `data/config/game_balance.tres`. Se conserva
 el gasto inicial de 1.0 por corte; cambiar de arma ya no modifica ese gasto.
 Vida, ganancias y daño siguen siendo características de cada objeto.
 

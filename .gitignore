@@ -5,6 +5,8 @@
 android/build/
 local.properties
 .DS_Store
+__pycache__/
+*.pyc
 
 # Builds y credenciales locales de firma.
 *.apk

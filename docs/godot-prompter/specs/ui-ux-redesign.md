@@ -100,22 +100,22 @@ de 56 unidades. Confirmaciones usan botones verticales para acomodar textos larg
 
 | Ajuste | Recurso o escena | Propiedades |
 |---|---|---|
-| Fuentes globales | `themes/ui01_theme.tres` | Inspector → Tipografía global → Title, Subtitle, Body |
-| Paleta y estilos | `themes/ui01_theme.tres` | Theme Editor: colores y StyleBoxFlat |
+| Fuentes globales | `src/ui/theme/game_ui_theme.tres` | Inspector → Tipografía global → Title, Subtitle, Body |
+| Paleta y estilos | `src/ui/theme/game_ui_theme.tres` | Theme Editor: colores y StyleBoxFlat |
 | Intensidad y duración del feedback | Theme, grupo Motion | hover_scale_percent, pop_start_percent, pulse_peak_percent y duraciones en ms |
-| Tarjetas de mejoras | `scenes/ui/components/ShopCard.tscn` | Content separation, minimum sizes, variantes de texto, botón |
-| Frutas/armas | `scenes/ui/components/CollectionCard.tscn` | Face minimum size, arte, tipografía, bloqueo, botón, flip_time, tap_slop |
-| Tarjeta de estadística | `scenes/ui/components/StatCard.tscn` | Altura mínima, separación, Header, ValueLabel |
-| Composición del HUD | `scenes/ui/HUD.tscn` | TopContainer, Resources, Telemetry, BottomContainer y Theme Overrides |
+| Tarjetas de mejoras | `src/ui/components/shop_card.tscn` | Content separation, minimum sizes, variantes de texto, botón |
+| Frutas/armas | `src/ui/components/collection_card.tscn` | Face minimum size, arte, tipografía, bloqueo, botón, flip_time, tap_slop |
+| Tarjeta de estadística | `src/ui/components/stat_card.tscn` | Altura mínima, separación, Header, ValueLabel |
+| Composición del HUD | `src/ui/hud/hud.tscn` | TopContainer, Resources, Telemetry, BottomContainer y Theme Overrides |
 | Anillo de racha | Nodo StreakRing en HUD | Colores, ring_width, inner_width y minimum size |
-| Menú | `scenes/ui/MainMenu.tscn` | Anchors de CenterVBox, Logo, NavigationGrid y separaciones |
-| Altura/ancho de modales | `scenes/ui/*Modal.tscn`, nodo Panel | max_height_ratio, minimum_height, extra_padding y anchors horizontales |
+| Menú | `src/ui/screens/main_menu.tscn` | Anchors de CenterVBox, Logo, NavigationGrid y separaciones |
+| Altura/ancho de modales | `src/ui/*Modal.tscn`, nodo Panel | max_height_ratio, minimum_height, extra_padding y anchors horizontales |
 | Grids de tienda | ItemsGrid en cada pestaña | min_card_width, max_columns, h/v_separation, uniform_card_size |
 | Grid de estadísticas | Raíz de `StatsModal.tscn` | card_min_width, max_columns, grid_separation |
 | Galería de comodines | Raíz de `CardsModal.tscn` | thumbnail_width, CardsGrid y panel de descripción |
 | Cartas seleccionables | Raíz de `CardSelectionModal.tscn` | card_max_width; separación de CardsHBox |
 | Textos de comodines | Theme → Subtitle y Body | Los alias JokerTitle/JokerDescription heredan estos roles |
-| Área segura | `scenes/Main.tscn`, SafeAreaLayout | targets y preview_insets (izquierda, arriba, derecha, abajo) |
+| Área segura | `src/app/main.tscn`, SafeAreaLayout | targets y preview_insets (izquierda, arriba, derecha, abajo) |
 
 En Godot los equivalentes de RectTransform y Layout Groups son **Control con
 anchors/offsets** y **Container**. PanelContainer suma el padding del StyleBox;
@@ -137,14 +137,14 @@ La iteración añade pruebas de tipografía global y mantiene las 72 de tiendas.
 También se ha arrancado la escena principal y revisado las capturas renderizadas.
 
 ```bash
-XDG_DATA_HOME=/tmp/crazyfruit-ui godot --headless --path . --script tests/test_ui_layout.gd
-XDG_DATA_HOME=/tmp/crazyfruit-shop godot --headless --path . --script tests/test_shop_stats.gd
+XDG_DATA_HOME=/tmp/crazyfruit-ui godot --headless --path . --script tests/ui/test_ui_layout.gd
+XDG_DATA_HOME=/tmp/crazyfruit-shop godot --headless --path . --script tests/ui/test_shop_stats.gd
 ```
 
 Las capturas se pueden generar con un servidor gráfico disponible:
 
 ```bash
-XDG_DATA_HOME=/tmp/crazyfruit-ui godot --path . --script tests/test_ui_layout.gd -- --capture
+XDG_DATA_HOME=/tmp/crazyfruit-ui godot --path . --script tests/ui/test_ui_layout.gd -- --capture
 ```
 
 El destino por defecto es `/tmp/opencode`. Las capturas usan un SubViewport para

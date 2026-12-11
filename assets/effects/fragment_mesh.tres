@@ -1,0 +1,9 @@
+[gd_resource type="BoxMesh" format=3 uid="uid://dcyvbcpl8qg6b"]
+
+[sub_resource type="StandardMaterial3D" id="Material_fragment"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[resource]
+material = SubResource("Material_fragment")

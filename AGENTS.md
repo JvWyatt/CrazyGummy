@@ -15,7 +15,7 @@ y la sección «Migración desde Crazy Fruit».
 ## Architecture
 
 - **7 autoloads:** SaveManager, StatsManager, SoundManager, GameManager, UiTheme, SettingsManager, AchievementManager
-- **Split layout:** `scripts/` and `scenes/` separated into `game/`, `ui/`, `models/`, `autoload/` subdirectories
+- **Feature layout:** escenas y scripts juntos en `src/app/`, `src/game/` y `src/ui/`; Resources en `src/models/`, servicios en `src/services/` y audio en `src/audio/`. Recursos gráficos UI únicamente en `assets/ui/`; geometría, materiales y audio en sus carpetas únicas bajo `assets/`. Mapa vigente: `docs/architecture/file_organization.md`.
 - **Data layer:** RecipeData, RecipeDatabase, ToolData, CardDatabase; catálogo en data/recipes/ y data/tools/
 - **State machine:** GameManager.GameState + is_round_active + visibilidad controlada por Main; ver enum real y navegación en la guía
 
@@ -23,11 +23,12 @@ y la sección «Migración desde Crazy Fruit».
 
 - All game text is in Spanish (es)
 - Comments use Spanish with English code identifiers
+- Archivos de código y escenas en `snake_case`, clases y nombres de autoload en `PascalCase`. Scripts y escenas emparejados comparten carpeta y nombre base. No reintroducir árboles paralelos ni copias binarias; varios IDs de catálogo pueden compartir un único recurso visual/sonoro.
 - Signals follow `snake_changed` / `snake_event` patterns
 - Autoloads access each other directly (e.g. `StatsManager.get_final_damage()`)
 - Nombres visibles: Potencia, Dureza (cubo), Resistencia (jugador), Ritmo (cubos/s), Recetas y Gomitas.
 - Arquitectura activa: GummyBlock, BlockSpawner, Projectile3D/Projectile3DWorld, recetas y herramientas con IDs canónicos.
-- Guardado versionado: crazy_gummy_save.json (v2). Los aliases anteriores están aislados en scripts/models/SaveMigration.gd; no reintroducirlos en lógica activa.
+- Guardado versionado: crazy_gummy_save.json (v3, compatible con versiones anteriores). Los aliases anteriores están aislados en src/models/persistence/save_migration.gd; no reintroducirlos en lógica activa.
 - Conservar balance, IDs canónicos, señales, UID y referencias; cambios persistentes futuros requieren migración compatible. Ver sección «Migración desde Crazy Fruit» de `docs/INFORME_GLOBAL.md`.
 
 ## GodotPrompter
