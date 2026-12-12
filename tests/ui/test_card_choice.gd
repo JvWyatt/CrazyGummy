@@ -40,8 +40,11 @@ func _run() -> void:
 	for frame in range(8):
 		await process_frame
 	var widget: Control = selection.cards_container.get_child(0)
-	var button: Button = widget._front.get_node("Column/ChooseButton")
-	var selected_id: String = widget._data["id"]
+	var button: Button = selection.choose_button
+	_check(button.disabled, "Sin carta seleccionada no se puede elegir")
+	var selected_id: String = widget.data["id"]
+	selection.select_card(widget.data)
+	_check(widget.selected and not button.disabled, "Tocar una carta la selecciona")
 	var start := Time.get_ticks_usec()
 	button.pressed.emit()
 	var elapsed := (Time.get_ticks_usec() - start) / 1000.0
@@ -76,13 +79,14 @@ func _run() -> void:
 	for frame in range(8):
 		await process_frame
 	widget = selection.cards_container.get_child(0)
-	widget._front.get_node("Column/ChooseButton").pressed.emit()
+	selection.select_card(widget.data)
+	selection.choose_button.pressed.emit()
 	_check(stats.active_cards.size() == 2, "El siguiente día permite elegir otro comodín")
 	game.start_new_run()
 	main.block_spawner.disable_spawning()
 	market.open_modal()
 	_check(market._upgrade_rows["damage"]["subtitle_lbl"].text == "Nivel 0", "Nueva partida reinicia niveles en las tarjetas existentes")
-	_check(recipe_card.is_locked and weapon_card.is_locked, "Nueva partida actualiza bloqueos y disponibilidad")
+	_check(not recipe_card.is_locked and recipe_card.action_button.text.begins_with("$") and weapon_card.action_button.text.begins_with("$"), "Nueva partida actualiza bloqueos y disponibilidad")
 	main.queue_free()
 	await process_frame
 	await process_frame

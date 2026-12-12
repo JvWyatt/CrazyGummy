@@ -41,8 +41,8 @@ signal round_active_changed(active: bool)
 # NO es una tabla fija: los días son infinitos y la cuota se calcula con una
 # fórmula geométrica sencilla (ver get_order_target_for). El día 1 es de regalo
 # (objetivo $0: basta con terminar la ronda) y desde el día 2 la cuota arranca
-# en balance.base_order_target y crece × order_target_growth por día: día 100
-# ≈ $10 × 1.21^98 ≈ $1.30B. Cada día es alcanzable con la cubo/herramienta del día
+# en balance.base_order_target y crece × order_target_growth por día,
+# con una rampa que se acelera desde order_target_ramp_start. Cada día es alcanzable con la cubo/herramienta del día
 # anterior y deja un excedente para comprar mejoras.
 # Los valores de la cuota, la duración de la ronda (round_time_seconds) y el
 # día de victoria (win_day) se editan VISUALMENTE en res://data/config/game_balance.tres
@@ -87,12 +87,27 @@ var _run_has_ended: bool = true
 # editable en res://data/config/game_balance.tres). Es un límite FIJO: no depende de
 # mejoras (no se puede mejorar), solo se rellena en start_new_run/advance_to_next_order.
 func get_round_time() -> float:
-	return StatsManager.balance.round_time_seconds
+	return maxf(20.0, StatsManager.balance.round_time_seconds + StatsManager.day_effect("time"))
 
 # Día en el que el juego se considera completado (se muestran los créditos).
 # Editable en res://data/config/game_balance.tres (campo win_day).
 func get_win_day() -> int:
 	return int(StatsManager.balance.win_day)
+
+# --- Mercado y pedidos especiales (se guardan con el negocio) ----------------
+const BASE_RECIPE_SLOTS: int = 3
+const BASE_OFFERS: int = 3
+var run_seed: int = 0
+# Recetas que el lanzador usa de verdad (máximo get_recipe_slots()).
+var run_active_recipes: Array[String] = ["bear_classic"]
+var shop_offers: Array[Dictionary] = [] # {"id": String, "sold": bool}
+var shop_day: int = 0
+var shop_rerolls: int = 0
+var reserved_offer: String = ""
+var pending_boosts: Array[String] = []
+var card_rerolls_today: int = 0
+var free_candies_used: int = 0
+var _offer_rng := RandomNumberGenerator.new()
 
 # Estado de la ronda actual: activa mientras se está jugando el día.
 var is_round_active: bool = false:
@@ -217,11 +232,148 @@ func get_order_target_for(order_num: int) -> float:
 	# día N = base_order_target × order_target_growth^(N-2).
 	if order_num <= 1:
 		return 0.0
-	var base: float = StatsManager.balance.base_order_target * pow(StatsManager.balance.order_target_growth, order_num - 2)
-	return base * StatsManager.get_order_target_multiplier()
+	var balance: BalanceData = StatsManager.balance
+	var ramp: float = exp(balance.order_target_ramp * pow(maxf(0.0, float(order_num - balance.order_target_ramp_start)), 2.0))
+	var base: float = balance.base_order_target * pow(balance.order_target_growth, order_num - 2) * ramp
+	var modifier: Dictionary = get_modifier_for(order_num)
+	var rule_factor: float = 1.0 + float(modifier.get("effects", {}).get("target", 0.0))
+	return base * StatsManager.get_order_target_multiplier() * rule_factor
 
 # Dinero generado por encima de la cuota del día: la ganancia extra (BONUS) que
 # se lleva el jugador si sigue cortando cubo después de cumplir el objetivo.
+# Caramelos gratis de hoy (comodín "Pie Firme" y guante de las ofertas).
+func use_free_candy() -> bool:
+	var allowance: int = (1 if StatsManager.has_first_candy_free() else 0) + int(StatsManager.day_effect("candy_free"))
+	if free_candies_used >= allowance:
+		return false
+	free_candies_used += 1
+	_first_candy_consumed_this_day = true
+	return true
+
+# --- Pedidos especiales -------------------------------------------------------
+func get_modifier_for(day: int) -> Dictionary:
+	return DayOrders.for_day(day, run_seed)
+
+# Aplica lo comprado para hoy y la regla del pedido, antes de fijar meta y barras.
+func _apply_day_effects() -> void:
+	var effects: Dictionary = {}
+	var sources: Array = []
+	for offer_id: String in pending_boosts:
+		sources.append(ShopOffers.find(offer_id).get("effects", {}))
+	sources.append(get_modifier_for(current_order).get("effects", {}))
+	for source: Dictionary in sources:
+		for key: String in source:
+			effects[key] = float(effects.get(key, 0.0)) + float(source[key])
+	pending_boosts.clear()
+	StatsManager.set_day_effects(effects)
+
+# --- Ofertas ---------------------------------------------------------------
+func get_offer_count() -> int:
+	return BASE_OFFERS + (1 if StatsManager.has_perk("perk_carreta") else 0)
+
+# Una tanda por mercado: reabrirlo o continuar una partida no la cambia.
+func prepare_shop() -> void:
+	if shop_day == current_order and not shop_offers.is_empty():
+		return
+	shop_day = current_order
+	shop_rerolls = 0
+	_roll_offers([])
+
+func _roll_offers(excluded: Array) -> void:
+	shop_offers.clear()
+	var count: int = get_offer_count()
+	if not reserved_offer.is_empty():
+		shop_offers.append({"id": reserved_offer, "sold": false})
+		excluded = excluded + [reserved_offer]
+		count -= 1
+	for offer_id: String in ShopOffers.roll(count, _offer_rng, excluded):
+		shop_offers.append({"id": offer_id, "sold": false})
+
+func get_offer_price(offer_id: String) -> float:
+	if offer_id.begins_with("upgrade:"):
+		return snappedf(StatsManager.get_run_upgrade_cost(offer_id.trim_prefix("upgrade:")) * ShopOffers.UPGRADE_DISCOUNT, 0.1)
+	var factor: float = float(ShopOffers.find(offer_id).get("price", 1.0))
+	return maxf(2.0, ceilf(get_order_target_for(current_order + 1) * factor))
+
+func get_reroll_price() -> float:
+	if shop_rerolls == 0 and StatsManager.has_perk("perk_regateo"):
+		return 0.0
+	var paid: int = shop_rerolls - (1 if StatsManager.has_perk("perk_regateo") else 0)
+	return maxf(2.0, ceilf(get_order_target_for(current_order + 1) * 0.15)) * pow(2.0, maxi(paid, 0))
+
+func reroll_offers() -> bool:
+	if not spend_run_money(get_reroll_price()):
+		return false
+	var current: Array = []
+	for offer: Dictionary in shop_offers:
+		current.append(offer["id"])
+	shop_rerolls += 1
+	_roll_offers(current)
+	return true
+
+# La oferta reservada vuelve a aparecer en el siguiente mercado (solo una).
+func toggle_reserved_offer(offer_id: String) -> void:
+	reserved_offer = "" if reserved_offer == offer_id else offer_id
+
+func buy_offer(index: int) -> bool:
+	if index < 0 or index >= shop_offers.size() or shop_offers[index]["sold"]:
+		return false
+	var offer_id: String = shop_offers[index]["id"]
+	if not spend_run_money(get_offer_price(offer_id)):
+		return false
+	shop_offers[index]["sold"] = true
+	if reserved_offer == offer_id:
+		reserved_offer = ""
+	match ShopOffers.kind_of(offer_id):
+		"boost":
+			pending_boosts.append(offer_id)
+		"upgrade":
+			StatsManager.buy_run_upgrade(offer_id.trim_prefix("upgrade:"))
+		_:
+			for effect: Array in ShopOffers.find(offer_id)["effects"]:
+				StatsManager.apply_run_effect(str(effect[0]), float(effect[1]))
+	AchievementManager.record_metric("offers_bought", 1)
+	return true
+
+# --- Comodines ----------------------------------------------------------------
+func get_card_reroll_price() -> float:
+	if card_rerolls_today == 0 and StatsManager.has_perk("perk_baraja"):
+		return 0.0
+	var paid: int = card_rerolls_today - (1 if StatsManager.has_perk("perk_baraja") else 0)
+	return maxf(3.0, ceilf(get_order_target_for(current_order + 1) * 0.25)) * pow(2.0, maxi(paid, 0))
+
+# --- Recetario ----------------------------------------------------------------
+func get_recipe_slots() -> int:
+	return BASE_RECIPE_SLOTS + (1 if StatsManager.has_perk("perk_recetario") else 0)
+
+func is_recipe_active(recipe_id: String) -> bool:
+	return recipe_id in run_active_recipes
+
+# Siempre queda al menos una receta en producción.
+func toggle_recipe_active(recipe_id: String) -> bool:
+	if not is_recipe_unlocked_this_run(recipe_id):
+		return false
+	if recipe_id in run_active_recipes:
+		if run_active_recipes.size() <= 1:
+			return false
+		run_active_recipes.erase(recipe_id)
+	elif run_active_recipes.size() < get_recipe_slots():
+		run_active_recipes.append(recipe_id)
+	else:
+		return false
+	return true
+
+# Una receta recién comprada entra en producción; si no cabe, sale la más antigua.
+func _activate_new_recipe(recipe_id: String) -> void:
+	run_active_recipes.append(recipe_id)
+	var order: Array[String] = RecipeDatabase.get_sorted_recipe_ids()
+	while run_active_recipes.size() > get_recipe_slots():
+		var weakest: String = run_active_recipes[0]
+		for id: String in run_active_recipes:
+			if order.find(id) < order.find(weakest):
+				weakest = id
+		run_active_recipes.erase(weakest)
+
 func get_order_bonus() -> float:
 	return maxf(0.0, order_progress - order_target)
 
@@ -230,6 +382,16 @@ func get_order_bonus() -> float:
 # progreso permanente en SaveManager sobrevive a esto).
 func start_new_run() -> void:
 	StatsManager.reset_run_stats()
+	_offer_rng.randomize()
+	run_seed = randi() % 100000
+	shop_offers.clear()
+	shop_day = 0
+	shop_rerolls = 0
+	reserved_offer = ""
+	pending_boosts.clear()
+	card_rerolls_today = 0
+	free_candies_used = 0
+	run_active_recipes = ["bear_classic"]
 	_run_has_ended = false
 	completed_orders_run = 0
 	current_order = 1
@@ -246,7 +408,11 @@ func start_new_run() -> void:
 	run_unlocked_recipes = ["bear_classic"]
 	run_unlocked_tools = ["tool_fists"]
 	run_equipped_tool = "tool_fists"
+	if StatsManager.has_perk("perk_kit"):
+		run_unlocked_tools.append("tool_confectioner_knife")
+		run_equipped_tool = "tool_confectioner_knife"
 	StatsManager.invalidate_stat_cache()
+	current_energy = StatsManager.get_final_max_energy()
 	current_streak = 0
 	_refresh_streak_multiplier()
 	_candies_hit_this_day = 0
@@ -311,6 +477,10 @@ func penalize_resistance() -> float:
 # progreso del pedido y el dinero disponible en la tienda.
 func register_gummy_produced(recipe_data: RecipeData, base_reward: float, is_jackpot: bool, is_golden: bool = false) -> float:
 	_increment_streak()
+	if recipe_data != null:
+		for extra in int(RecipeTraits.value(recipe_data.id, "streak")):
+			_increment_streak()
+		_apply_break_perks(recipe_data.id)
 	var streak_mult: float = get_streak_multiplier()
 	var final_reward: float = base_reward * StatsManager.get_final_money_multiplier() * streak_mult
 	var target_unreached: bool = order_progress < order_target
@@ -368,6 +538,19 @@ func register_gummy_produced(recipe_data: RecipeData, base_reward: float, is_jac
 
 	return final_reward
 
+# Rasgos que devuelven tiempo o resistencia al romper un cubo.
+func _apply_break_perks(recipe_id: String) -> void:
+	if not is_round_active:
+		return
+	var time_bonus: float = RecipeTraits.value(recipe_id, "time")
+	if time_bonus > 0.0:
+		round_time_left = minf(get_round_time(), round_time_left + time_bonus)
+		emit_signal("round_time_changed", round_time_left)
+	var energy_bonus: float = RecipeTraits.value(recipe_id, "energy") + StatsManager.get_equipped_tool_data().energy_on_break
+	if energy_bonus > 0.0:
+		current_energy = minf(StatsManager.get_final_max_energy(), current_energy + energy_bonus)
+		emit_signal("energy_changed", current_energy, StatsManager.get_final_max_energy())
+
 func spend_run_money(amount: float) -> bool:
 	if run_money >= amount:
 		run_money -= amount
@@ -383,8 +566,32 @@ func is_recipe_unlocked_this_run(recipe_id: String) -> bool:
 func unlock_recipe_this_run(recipe_id: String) -> void:
 	if not (recipe_id in run_unlocked_recipes):
 		run_unlocked_recipes.append(recipe_id)
+		_activate_new_recipe(recipe_id)
 		SaveManager.unlock_recipe(recipe_id) # keeps lifetime discovery record for Progress stats
 		AchievementManager.set_metric("recipes_unlocked", SaveManager.get_unlocked_recipes().size())
+
+# --- Progresión secuencial de las tiendas -------------------------------------
+# Lo ya comprado permanece disponible. De lo que falta solo se puede comprar el
+# PRIMERO de la lista; todo lo posterior sigue bloqueado. Así nunca hay dos o tres
+# elementos nuevos abiertos a la vez, ni siquiera con partidas guardadas que
+# tengan huecos (compras antiguas con salto).
+func get_next_recipe_id() -> String:
+	for recipe_id: String in RecipeDatabase.get_sorted_recipe_ids():
+		if not is_recipe_unlocked_this_run(recipe_id):
+			return recipe_id
+	return ""
+
+func is_recipe_available(recipe_id: String) -> bool:
+	return recipe_id == get_next_recipe_id()
+
+func get_next_tool_id() -> String:
+	for tool_id: String in StatsManager.get_sorted_tool_ids():
+		if not is_tool_unlocked_this_run(tool_id):
+			return tool_id
+	return ""
+
+func is_tool_available(tool_id: String) -> bool:
+	return tool_id == get_next_tool_id()
 
 func is_tool_unlocked_this_run(tool_id: String) -> bool:
 	return tool_id in run_unlocked_tools
@@ -409,6 +616,10 @@ func _end_round_and_validate() -> void:
 	if _run_has_ended or current_state != GameState.PLAYING:
 		return
 	is_round_active = false
+	# Seguro de pedido: quedarse cerca basta; el impuesto es lo conseguido.
+	var insurance: float = StatsManager.day_effect("insurance")
+	if insurance > 0.0 and order_progress < order_target and order_progress >= order_target * insurance:
+		order_target = order_progress
 	if order_progress >= order_target:
 		# Objective met - round won, continue to comodines/shop
 		current_state = GameState.ORDER_CLEARED_CARD_SELECT
@@ -427,6 +638,9 @@ func _on_day_completed() -> void:
 	# Solo los comodines ACTIVOS pueden aumentar la reputación diaria (+bonus);
 	# el final del negocio NO vuelve a otorgar puntos (ver end_run_failed).
 	var day_prestige: float = 1.0 + StatsManager.get_prestige_per_day_bonus()
+	if DayOrders.is_special(current_order):
+		day_prestige += DayOrders.reputation_reward(current_order)
+		AchievementManager.record_metric("special_orders", 1)
 	SaveManager.add_prestige_points(day_prestige)
 	SoundManager.play_event("prestige_earned")
 	prestige_earned_this_run += day_prestige
@@ -470,9 +684,12 @@ func _bear_and_premium_worm_today() -> bool:
 	return _recipes_this_day_set.has("bear_classic") and _recipes_this_day_set.has("worm_premium")
 
 func advance_to_next_order() -> void:
+	current_order += 1
+	card_rerolls_today = 0
+	free_candies_used = 0
+	_apply_day_effects()
 	current_energy = StatsManager.get_final_max_energy()
 	emit_signal("energy_changed", current_energy, StatsManager.get_final_max_energy())
-	current_order += 1
 	if current_order > get_win_day():
 		AchievementManager.set_flag("surpassed_day_100")
 	order_target = get_order_target_for(current_order)
@@ -597,6 +814,15 @@ func capture_run_state() -> Dictionary:
 		"run_unlocked_tools": run_unlocked_tools,
 		"run_equipped_tool": run_equipped_tool,
 		"current_streak": current_streak,
+		"run_seed": run_seed,
+		"run_active_recipes": run_active_recipes.duplicate(),
+		"shop_offers": shop_offers.duplicate(true),
+		"shop_day": shop_day,
+		"shop_rerolls": shop_rerolls,
+		"reserved_offer": reserved_offer,
+		"pending_boosts": pending_boosts.duplicate(),
+		"card_rerolls_today": card_rerolls_today,
+		"free_candies_used": free_candies_used,
 		"_candies_hit_this_day": _candies_hit_this_day,
 		"_first_candy_consumed_this_day": _first_candy_consumed_this_day,
 		"_crits_this_day": _crits_this_day,
@@ -668,6 +894,23 @@ func restore_run_state(snapshot: Dictionary) -> bool:
 		push_warning("restore_run_state: herramienta equipada %s no existe, usando Puños" % run_equipped_tool)
 		run_equipped_tool = "tool_fists"
 
+	# Claves nuevas: las partidas guardadas antes las toman con valores neutros.
+	run_seed = int(snapshot.get("run_seed", 0))
+	run_active_recipes = _snapshot_string_array(snapshot.get("run_active_recipes", []))
+	run_active_recipes = run_active_recipes.filter(func(id: String) -> bool: return id in run_unlocked_recipes)
+	if run_active_recipes.is_empty():
+		run_active_recipes = _latest_recipes(BASE_RECIPE_SLOTS)
+	shop_offers.clear()
+	for offer: Variant in snapshot.get("shop_offers", []):
+		if offer is Dictionary and not ShopOffers.find(str(offer.get("id", ""))).is_empty():
+			shop_offers.append({"id": str(offer["id"]), "sold": bool(offer.get("sold", false))})
+	shop_day = int(snapshot.get("shop_day", 0))
+	shop_rerolls = int(snapshot.get("shop_rerolls", 0))
+	reserved_offer = str(snapshot.get("reserved_offer", ""))
+	pending_boosts = _snapshot_string_array(snapshot.get("pending_boosts", []))
+	card_rerolls_today = int(snapshot.get("card_rerolls_today", 0))
+	free_candies_used = int(snapshot.get("free_candies_used", 0))
+
 	current_streak = maxi(0, int(snapshot.get("current_streak", 0)))
 	_candies_hit_this_day = maxi(0, int(snapshot.get("_candies_hit_this_day", 0)))
 	_first_candy_consumed_this_day = bool(snapshot.get("_first_candy_consumed_this_day", false))
@@ -706,8 +949,18 @@ func abandon_run_to_menu() -> void:
 	current_state = GameState.MENU
 	is_round_active = false
 
+# Las últimas recetas desbloqueadas (partidas guardadas sin Recetario).
+func _latest_recipes(count: int) -> Array[String]:
+	var latest: Array[String] = []
+	for index in range(maxi(0, run_unlocked_recipes.size() - count), run_unlocked_recipes.size()):
+		latest.append(run_unlocked_recipes[index])
+	return latest
+
 func get_available_recipe_ids() -> Array[String]:
 	var available: Array[String] = []
-	for recipe_id in run_unlocked_recipes:
-		available.append(str(recipe_id))
+	for recipe_id in run_active_recipes:
+		if recipe_id in run_unlocked_recipes:
+			available.append(str(recipe_id))
+	if available.is_empty():
+		available = _latest_recipes(get_recipe_slots())
 	return available

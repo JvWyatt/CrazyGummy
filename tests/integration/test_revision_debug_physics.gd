@@ -128,7 +128,7 @@ func _run() -> void:
 	session.funds("money", "set", 0.0)
 	var market: Control = main.run_upgrade_modal
 	market.open_modal(1)
-	market.get_node("Panel/VBox/TabContainer").current_tab = 1
+	market.get_node("Panel/VBox/TabContainer").current_tab = 2
 	await process_frame
 	var recipe_card: Control = market._recipe_rows.ring.card
 	_check(recipe_card.action_button.is_visible_in_tree() and recipe_card.action_button.disabled and recipe_card.action_button.text.begins_with("$"), "Receta sin dinero muestra precio y botón deshabilitado")
@@ -138,8 +138,8 @@ func _run() -> void:
 	var price: float = market._recipe_rows.ring.price
 	recipe_card.action_button.pressed.emit()
 	_check(game.run_money == money_before - price and game.is_recipe_unlocked_this_run("ring"), "Compra receta descuenta exactamente una vez")
-	_check(recipe_card.action_button.disabled and recipe_card.action_button.text == "DISPONIBLE", "Estado comprado visible")
-	market.get_node("Panel/VBox/TabContainer").current_tab = 2
+	_check(game.is_recipe_active("ring") and recipe_card.action_button.text == "EN CARTA", "La receta comprada entra en producción")
+	market.get_node("Panel/VBox/TabContainer").current_tab = 3
 	await process_frame
 	var tool_card: Control = market._tool_rows.tool_confectioner_knife.card
 	_check(tool_card.action_button.is_visible_in_tree() and not tool_card.action_button.disabled, "Herramienta tiene botón comprable visible")

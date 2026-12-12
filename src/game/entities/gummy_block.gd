@@ -50,7 +50,7 @@ func _ready() -> void:
 
 func setup(p_recipe_data: RecipeData) -> void:
 	recipe_data = p_recipe_data
-	is_golden = randf() < StatsManager.get_golden_gummy_chance()
+	is_golden = randf() < StatsManager.get_golden_gummy_chance() + RecipeTraits.value(p_recipe_data.id, "golden")
 	# TEMP DEBUG — REMOVE BEFORE RELEASE: sin miembro de grupo, RNG normal intacto.
 	var debug := get_tree().get_first_node_in_group("temporary_debug_session")
 	if debug != null:
@@ -138,6 +138,20 @@ func take_damage(amount: float, is_critical: bool, stroke_dir: Vector2 = Vector2
 	# Salpicadura de gelatina del color de la cubo en cada golpe.
 	_emit_gelatin_splash()
 
+## Daño indirecto (ondas, cadenas y recetas efervescentes): sin sonido de golpe
+## ni enfriamiento. Si rompe el cubo, cuenta como cualquier otra producción.
+func take_splash(amount: float) -> void:
+	if is_dying or amount <= 0.0:
+		return
+	current_hp -= amount
+	if health_bar:
+		health_bar.value = max(0.0, current_hp)
+		health_bar.visible = current_hp > 0.0
+	block_hit.emit(false)
+	if current_hp <= 0.0:
+		die()
+	_emit_gelatin_splash()
+
 func _emit_gelatin_splash() -> void:
 	if custom_hit_particles:
 		return
@@ -160,23 +174,26 @@ func die() -> void:
 	# stat pura global (StatsManager.get_final_jackpot_bonus), procedente de la
 	# suerte: mejoras del mercado + comodines + prestigio. Las cubos en sí ya
 	# no aportan probabilidad base: todas usan la estadística global.
-	var total_jackpot_chance: float = StatsManager.get_final_jackpot_bonus()
+	var total_jackpot_chance: float = StatsManager.get_final_jackpot_bonus() + RecipeTraits.value(recipe_data.id, "jackpot")
 	var is_jackpot: bool = is_golden or randf() < total_jackpot_chance
 	# TEMP DEBUG — REMOVE BEFORE RELEASE: consume únicamente el próximo Jackpot.
 	var debug := get_tree().get_first_node_in_group("temporary_debug_session")
 	if debug != null:
 		is_jackpot = debug.resolve_roll("jackpot", is_jackpot)
 	var base_reward: float = 0.0
+	var trait_reward: float = 1.0 + RecipeTraits.value(recipe_data.id, "reward")
 
 	if is_jackpot:
 		base_reward = recipe_data.max_reward * StatsManager.get_final_jackpot_multiplier()
 		if is_golden:
 			base_reward *= golden_reward_multiplier
-		SoundManager.play_break_reward("jackpot")
+		base_reward *= trait_reward
+		# La gomita dorada es el premio mayor: tiene su propio jingle, más rico que el del jackpot.
+		SoundManager.play_break_reward("jackpot_grand" if is_golden else "jackpot")
 		var text: String = ("✨ GOMITA DORADA ✨\n" if is_golden else "") + "⭐ ¡JACKPOT! ⭐\n+$" + UiTheme.format_money(base_reward * StatsManager.get_final_money_multiplier() * GameManager.get_streak_multiplier())
 		_spawn_floating_text(text, Color(1.0, 0.88, 0.2), 1.6, 1.2)
 	else:
-		base_reward = randf_range(recipe_data.min_reward, recipe_data.max_reward)
+		base_reward = randf_range(recipe_data.min_reward, recipe_data.max_reward) * trait_reward
 		SoundManager.play_break_reward("coin_reward")
 		var text: String = "+$" + UiTheme.format_money(base_reward * StatsManager.get_final_money_multiplier() * GameManager.get_streak_multiplier())
 		_spawn_floating_text(text, Color(0.3, 1.0, 0.4), 1.15, 0.8)
@@ -213,4 +230,7 @@ func _spawn_floating_text(text: String, color: Color, scale_mult: float = 1.0, d
 
 # Llamado por Ballistic cuando la cubo sale de la pantalla sin ser procesada.
 func _on_projectile_escaped() -> void:
+	# Un cubo que cae sin que lo rompas: pequeño aviso sonoro (solo en partida).
+	if not is_dying and GameManager.is_round_active:
+		SoundManager.play_event("block_miss")
 	queue_free()

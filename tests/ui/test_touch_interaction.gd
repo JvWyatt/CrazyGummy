@@ -31,15 +31,6 @@ func _settle(frames: int = 6) -> void:
 	for frame in frames:
 		await process_frame
 
-# Espera a que termine el giro de la carta (si no, el siguiente toque se
-# ignoraría porque el widget está en mitad de la vuelta).
-func _wait_flip(card) -> void:
-	for frame in 240:
-		if not card._flipping:
-			break
-		await process_frame
-	await _settle(2)
-
 # ---------------------------------------------------------------------------
 # Simulación de un dedo: el toque real y el ratón emulado que genera Godot con
 # emulate_mouse_from_touch (este segundo es el que activa los Button).
@@ -132,45 +123,18 @@ func _test_card_back_tap() -> void:
 	var modal: Control = load("res://src/ui/modals/card_selection_modal.tscn").instantiate()
 	_host.add_child(modal)
 	modal.open_modal(1)
-	await _settle(12)
-
-	var cards_hbox: HBoxContainer = modal.get_node("Panel/VBox/CardsHBox")
-	var card = cards_hbox.get_child(0)
-	_check(card != null, "La pantalla de elección crea cartas")
-	var frame: Control = card._back.get_node("Column/CardFrame")
-	var text_scroll: Control = frame.get_node("Overlay/TextScroll")
-	_check(frame.mouse_filter != Control.MOUSE_FILTER_IGNORE, "El marco de la carta recibe toques")
-	_check(text_scroll.mouse_filter == Control.MOUSE_FILTER_IGNORE,
-		"El texto del reverso deja los toques al marco (coordenadas coherentes)")
-	_check(card._front.visible and not card._back.visible, "La carta empieza mostrando el anverso")
-
-	# Anverso: toque en mitad del arte.
-	_tap(card._front.get_global_rect().get_center())
-	await _wait_flip(card)
-	_check(card._showing_back, "Tocar el anverso gira la carta")
-
-	# Reverso: toque en mitad del área de texto (el sitio que no funcionaba).
-	var text_point: Vector2 = text_scroll.get_global_rect().get_center()
-	_check(frame.get_global_rect().has_point(text_point), "El centro del texto cae dentro de la carta")
-	_tap(text_point)
-	await _wait_flip(card)
-	_check(not card._showing_back, "Tocar el texto del reverso vuelve a girar la carta")
-
-	# Alterna cada vez, sin quedarse a medias.
-	_tap(text_point)
-	await _wait_flip(card)
-	_check(card._showing_back, "El reverso sigue alternando con toques sucesivos")
-	_tap(text_point)
-	await _wait_flip(card)
-	_check(not card._showing_back, "La carta vuelve al anverso con el siguiente toque")
-
-	# Un dedo que se desliza sobre la carta NO debe girarla.
-	_drag_finger(text_point, text_point + Vector2(0, 90))
-	await _wait_flip(card)
-	_check(not card._showing_back, "Arrastrar sobre la carta no la gira")
-
+	await _settle(30)
+	var card: Control = modal.cards_container.get_child(0)
+	_check(card is JokerCard and card.size.y > card.size.x * 1.3, "El comodín es una carta rectangular")
+	_tap(card.get_global_rect().get_center())
+	await _settle(4)
+	_check(card.selected and modal.selected_card == card.data and not modal.choose_button.disabled, "Tocar la carta la selecciona")
+	var other: Control = modal.cards_container.get_child(1)
+	_tap(other.get_global_rect().get_center())
+	await _settle(4)
+	_check(other.selected and not card.selected, "Solo una carta queda seleccionada")
 	modal.queue_free()
-	await _settle()
+	await _settle(2)
 
 # ---------------------------------------------------------------------------
 # 2. El arrastre desplaza la lista aunque el dedo empiece sobre un botón.

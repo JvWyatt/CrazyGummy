@@ -66,14 +66,14 @@ func _run() -> void:
 		_check(ResourceLoader.exists(path, "AudioStream"), "Archivo real para " + id)
 		_check(sound.stream_for(id) is AudioStream, "Audio importado disponible: " + id)
 		sound.play_event(id)
-	for pair: Array in [["button_press", "gummy_hit", -8.0, -6.0], ["unlock", "achievement", -5.0, -3.0]]:
-		_check(CATALOG.path_for(pair[0]) == CATALOG.path_for(pair[1]), "Archivo único compartido: " + str(pair[0]))
-		_check(sound.stream_for(pair[0]) == sound.stream_for(pair[1]), "Un único stream para eventos distintos")
-		for index in 2:
-			for player: AudioStreamPlayer in sound.player_pool:
-				player.stop()
-			sound.play_event(pair[index])
-			_check(is_equal_approx(sound.player_pool[0].volume_db, pair[index + 2]), "El archivo compartido conserva el volumen del evento")
+	# Cada evento tiene su propio archivo y su volumen del catálogo.
+	for id: String in ["button_press", "gummy_hit", "unlock", "achievement"]:
+		for player: AudioStreamPlayer in sound.player_pool:
+			player.stop()
+		sound._last_play_ms.clear()
+		sound.play_event(id)
+		_check(is_equal_approx(sound.player_pool[0].volume_db, CATALOG.SOUNDS[id][1]), "Volumen del catálogo aplicado: " + id)
+	_check(CATALOG.path_for("button_press") != CATALOG.path_for("gummy_hit"), "Los botones ya no comparten el golpe de gomita")
 	for id: String in CATALOG.ALIASES:
 		_check(CATALOG.SOUNDS.has(CATALOG.canonical_id(id)), "Alias resuelve sonido registrado: " + id)
 		sound.play_event(id)
@@ -85,7 +85,7 @@ func _run() -> void:
 	_check(sound.music_player.stream == sound.stream_for("game_music") and sound.music_player.playing, "Contexto juego usa música real")
 	for player: AudioStreamPlayer in sound.player_pool:
 		_check(player.stream is AudioStreamWAV, "Pool utiliza archivos SFX WAV importados")
-	_check(sound.player_pool.size() == 8, "Conserva pool limitado")
+	_check(sound.player_pool.size() == 12, "Conserva pool limitado")
 	sound._stream_cache.clear()
 	game.order_goal_reached.emit(10.0)
 	game.streak_milestone.emit(10)
@@ -93,11 +93,11 @@ func _run() -> void:
 	shop.show()
 	shop.hide()
 	_check(sound._stream_cache.has("modal_open") and sound._stream_cache.has("modal_close"), "Modal real enlazado")
-	var collection: Control = load("res://src/ui/components/collection_card.gd").create()
-	root.add_child(collection)
-	collection._play_flip(true)
-	_check(sound._stream_cache.has("card_flip"), "Giro de colección enlazado")
-	collection.queue_free()
+	var selection: Control = main.card_selection_modal
+	selection._deal_cards()
+	selection.select_card(selection.cards_container.get_child(0).data)
+	_check(sound._stream_cache.has("card_flip"), "Seleccionar un comodín suena")
+	selection.hide()
 	if "--capture" in OS.get_cmdline_user_args():
 		# La compra de prueba disparó un logro real; despeja su toast solo para
 		# inspeccionar el componente, sin modificar la UI de producción.

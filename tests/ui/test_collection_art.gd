@@ -54,71 +54,19 @@ func _run() -> void:
 	await _settle()
 	for resolution: Vector2i in [Vector2i(720, 960), Vector2i(720, 1280), Vector2i(720, 1600), Vector2i(960, 1280)]:
 		host.size = resolution
-		for tab in [1, 2]:
+		for tab in [2, 3]:
 			var tabs: TabContainer = market.get_node("Panel/VBox/TabContainer")
 			tabs.current_tab = tab
 			await _settle()
 			var scroll: ScrollContainer = tabs.get_current_tab_control()
-			var grid: Container = scroll.get_node("ItemsGrid")
-			for card in grid.get_children():
-				var id: String = card.get_meta("item_id")
-				var front: Control = card.get_node("Column/Face/Front")
-				var texture: TextureRect = card.get_node("Column/Face/Front/ArtBox/ArtTexture")
-				_check(texture.texture == art.texture_for(id) and texture.visible, "Arte correcto y visible: " + id)
-				_check(texture.size.x >= card.size.x * 0.75 and texture.size.y >= card.size.y * 0.4, "Zona artística dominante: " + id + " " + str(resolution))
-				_check(absf(texture.size.x - texture.size.y) <= 1.0, "Frente cuadrado solo con el arte: " + id)
-				_check(front.get_node_or_null("FrontName") == null, "El frente no muestra el nombre: " + id)
-				var front_text: bool = false
-				for child in front.get_children():
-					if child is Label and child.visible:
-						front_text = true
-				_check(not front_text, "Frente puramente visual, sin texto informativo: " + id)
-				_check(card.get_node("Column/ActionButton") == card.action_button and card.action_button.is_visible_in_tree(), "La acción permanece visible dentro de la card: " + id)
-				_check(texture.flip_h == (id in ["fish", "dragon_premium"]), "Dirección del icono oficial coherente: " + id)
-				_check(card.action_button.size.y >= 48, "Acción conserva target táctil: " + id)
-				var shared: Texture2D = texture.texture
-				card.set_locked(true)
-				_check(not texture.visible and card.get_node("Column/Face/LockBadge").visible, "Bloqueo conserva sus indicadores sin revelar arte: " + id)
-				card.set_locked(false)
-				_check(texture.texture == shared and texture.visible, "Desbloquear reutiliza el arte: " + id)
-			if "--capture" in OS.get_cmdline_user_args():
-				var max_scroll: int = maxi(int(scroll.get_v_scroll_bar().max_value - scroll.size.y), 0)
-				var step: int = maxi(int(scroll.size.y * 0.8), 1)
-				var page: int = 0
-				for offset in range(0, max_scroll + step, step):
-					scroll.scroll_vertical = mini(offset, max_scroll)
-					await _settle()
-					await RenderingServer.frame_post_draw
-					var path := "/tmp/opencode/Collection_%s_%dx%d_%d.png" % ["Recetas" if tab == 1 else "Herramientas", resolution.x, resolution.y, page]
-					_check(host.get_texture().get_image().save_png(path) == OK, "Captura: " + path)
-					page += 1
-			scroll.scroll_vertical = 0
+			for row in scroll.get_node("ItemsGrid").get_children():
+				var id: String = row.get_meta("item_id")
+				_check(row.art_rect.texture == art.texture_for(id) and row.art_rect.is_visible_in_tree(), "Arte correcto y visible: " + id)
+				_check(row.art_rect.size.x >= 80 and row.art_rect.size.y >= 80, "Arte legible: " + id + " " + str(resolution))
+				_check(row.art_rect.flip_h == (id in ["fish", "dragon_premium"]), "Dirección del icono oficial coherente: " + id)
+				_check(row.action_button.is_visible_in_tree() and row.action_button.size.y >= 48, "Acción visible con área táctil: " + id)
+				_check(row.size.x <= scroll.size.x + 1.0, "La fila cabe sin scroll horizontal: " + id)
 		print("Ilustraciones comprobadas: ", resolution)
-	# El TextureRect grande no debe interceptar el toque real ni el arrastre.
-	await _settle()
-	var first_card: Control = market._tool_rows[stats.get_sorted_tool_ids()[0]]["card"]
-	var art_rect: TextureRect = first_card.get_node("Column/Face/Front/ArtBox/ArtTexture")
-	var point: Vector2 = art_rect.get_global_rect().get_center()
-	_touch(host, point, true)
-	_touch(host, point, false)
-	await create_timer(0.35).timeout
-	_check(first_card.get_node("Column/Face/Back").visible, "Tocar la ilustración grande muestra el reverso")
-	if "--capture" in OS.get_cmdline_user_args():
-		await RenderingServer.frame_post_draw
-		_check(host.get_texture().get_image().save_png("/tmp/opencode/Collection_Flip.png") == OK, "Captura del reverso")
-	_touch(host, point, true)
-	_touch(host, point, false)
-	await create_timer(0.35).timeout
-	_check(first_card.get_node("Column/Face/Front").visible, "El reverso sigue alternando con toque real")
-	_touch(host, point, true)
-	var drag := InputEventScreenDrag.new()
-	drag.position = point + Vector2(0, 48)
-	drag.relative = Vector2(0, 48)
-	host.push_input(drag, true)
-	_touch(host, drag.position, false)
-	await create_timer(0.35).timeout
-	_check(first_card.get_node("Column/Face/Front").visible, "Arrastrar sobre el arte no voltea la tarjeta")
-	# Comprables veladas: voltean para mostrar precio; las de cadena bloqueada no.
 	game.start_new_run()
 	game.run_money = 999999.0
 	market._rebuild_ui()
@@ -126,36 +74,13 @@ func _run() -> void:
 	var fresh_ids: Array = recipes.get_sorted_recipe_ids()
 	var buyable: Control = market._recipe_rows[str(fresh_ids[1])]["card"]
 	var blocked: Control = market._recipe_rows[str(fresh_ids[2])]["card"]
-	_check(buyable.is_locked and not buyable.get_node("Column/Face/Back").visible, "La comprable nace velada en el frente")
-	_tap(buyable.get_node("Column/Face"))
-	await create_timer(0.35).timeout
-	_check(buyable.get_node("Column/Face/Back").visible, "La comprable velada voltea para mostrar su precio")
-	_check(buyable.action_button.text == "$" + (root.get_node("UiTheme") as Node).call("format_money", float(market._recipe_rows[str(fresh_ids[1])]["price"])), "La comprable ofrece precio y acción visibles")
-	_check(buyable.get_node("Column/Face/Front/ArtBox/ArtTexture").texture == null or not buyable.get_node("Column/Face/Front/ArtBox/ArtTexture").visible, "El frente comprable no revela la ilustración sin comprar")
-	_tap(blocked.get_node("Column/Face"))
-	await create_timer(0.35).timeout
-	_check(not blocked.get_node("Column/Face/Back").visible, "La bloqueada de cadena no revela su reverso")
+	_check(not buyable.is_locked and buyable.action_button.text == "$" + (root.get_node("UiTheme") as Node).call("format_money", float(market._recipe_rows[str(fresh_ids[1])]["price"])), "La comprable muestra datos y precio")
+	_check(blocked.is_locked and blocked.name_label.text == "Por descubrir" and blocked.art_rect.self_modulate.r < 0.2, "La bloqueada solo enseña su silueta")
+	var tool_ids: Array = stats.get_sorted_tool_ids()
+	_check(not market._tool_rows[tool_ids[1]]["card"].is_locked, "La siguiente herramienta está disponible")
+	_check(market._tool_rows[tool_ids[2]]["card"].is_locked and market._tool_rows[tool_ids[3]]["card"].is_locked, "Las posteriores siguen bloqueadas")
 	market.queue_free()
 	host.queue_free()
 	await _settle()
 	print("Colección ilustrada: %d comprobaciones, %d fallos" % [checks, failures])
 	quit(1 if failures else 0)
-
-func _touch(host: SubViewport, position: Vector2, pressed: bool) -> void:
-	var event := InputEventScreenTouch.new()
-	event.position = position
-	event.pressed = pressed
-	host.push_input(event, true)
-
-# Toca directamente el gui_input del control (sin depender de que esté visible
-# o tenga posición válida en el viewport, como usa test_ui_layout).
-func _tap(control: Control) -> void:
-	var press := InputEventScreenTouch.new()
-	press.device = 0
-	press.pressed = true
-	press.position = Vector2(20, 20)
-	control.gui_input.emit(press)
-	var release := InputEventScreenTouch.new()
-	release.device = 0
-	release.position = Vector2(20, 20)
-	control.gui_input.emit(release)

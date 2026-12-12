@@ -1,15 +1,30 @@
 extends Control
 # ============================================================================
-# PrestigeShopModal: tienda de mejoras PERMANENTES compradas con reputación
-# (prestige_points en SaveManager). Los precios/efectos de cada mejora están
-# en StatsManager.prestige_definitions.
+# PrestigeShopModal: árbol permanente de tres ramas, pagado con reputación.
+# Cada rama tiene mejoras repetibles y ventajas de una sola compra que se abren
+# al acumular niveles en ella: no solo suben cifras, añaden opciones.
+# Datos en res://data/prestige/; reglas en StatsManager.
 # ============================================================================
+
+const BRANCHES: Array[Dictionary] = [
+	{"id": "fuerza", "name": "Fuerza", "color": Color("#ff8f66"), "icon": "power"},
+	{"id": "negocio", "name": "Negocio", "color": Color("#ffd54a"), "icon": "bag"},
+	{"id": "suerte", "name": "Suerte", "color": Color("#6fe3a0"), "icon": "luck"},
+]
+const ICONS: Script = preload("res://src/ui/theme/gummy_icons.gd")
+## Icono propio de cada ventaja de una sola compra.
+const PERK_ICONS: Dictionary = {
+	"perk_kit": "perk_case", "perk_crit": "perk_crit", "perk_regateo": "tag", "perk_carreta": "tab_cart",
+	"perk_recetario": "tab_recipe", "perk_baraja": "card", "perk_mano": "card",
+}
 
 @onready var prestige_label: Label = $Panel/VBox/HeaderHBox/PrestigeLabel
 @onready var close_button: Button = $Panel/VBox/HeaderHBox/CloseButton
-@onready var items_container: ResponsiveGrid = $Panel/VBox/ScrollContainer/ItemsGrid
+@onready var branches_box: VBoxContainer = $Panel/VBox/ScrollContainer/Branches
 
-var _upgrade_cards: Dictionary = {}
+var _upgrade_cards: Dictionary = {} # mejoras repetibles: id -> ShopCard
+var _perk_rows: Dictionary = {} # ventajas: id -> ShopRow
+var _branch_headers: Dictionary = {}
 
 func _ready() -> void:
 	close_button.pressed.connect(_on_close_pressed)
@@ -21,50 +36,79 @@ func open_modal() -> void:
 	UiTheme.pop_in($Panel)
 	_refresh_ui()
 
-func _refresh_ui() -> void:
-	prestige_label.text = "⭐ " + UiTheme.format_money(SaveManager.get_prestige_points()) + " Rep."
-
-	for key in StatsManager.prestige_definitions.keys():
+func _sorted_ids(branch: String, perks: bool) -> Array:
+	var ids: Array = StatsManager.prestige_definitions.keys().filter(func(key: String) -> bool:
 		var def: PrestigeUpgradeData = StatsManager.prestige_definitions[key]
-		var level: int = SaveManager.get_prestige_level(key)
-		var cost: float = StatsManager.get_prestige_upgrade_cost(key)
-		var can_buy: bool = SaveManager.get_prestige_points() >= cost
+		return def.branch == branch and (def.max_level > 0) == perks)
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		return StatsManager.prestige_definitions[a].order < StatsManager.prestige_definitions[b].order)
+	return ids
 
-		var effect_text: String = ""
-		match key:
-			"experience": effect_text = "+" + UiTheme.format_stat(StatsManager.balance.prestige_damage_bonus_per_level * 100.0) + "% Potencia"
-			"expert_hand": effect_text = "+" + UiTheme.format_stat(StatsManager.balance.prestige_energy_bonus_per_level * 100.0) + "% Resistencia"
-			"good_provider": effect_text = "+" + UiTheme.format_stat(StatsManager.balance.prestige_money_bonus_per_level * 100.0) + "% Ganancias"
-			"good_fortune": effect_text = "+" + UiTheme.format_stat(StatsManager.balance.prestige_jackpot_bonus_per_level * 100.0) + "% Jackpot"
-			"launch_speed": effect_text = "+" + UiTheme.format_stat(StatsManager.balance.prestige_launch_bonus_per_level * 100.0) + "% Ritmo"
-
-		# Tarjeta compacta del grid (src/ui/components/shop_card.gd). Todo el diseno de
-		# la tarjeta vive ahi; aqui solo se conectan los datos y la compra.
-		var card: ShopCard
-		if _upgrade_cards.has(key):
-			card = _upgrade_cards[key]
-		else:
-			card = ShopCard.create()
+func _build() -> void:
+	for branch: Dictionary in BRANCHES:
+		var header := Label.new()
+		header.theme_type_variation = &"Title"
+		header.self_modulate = branch["color"]
+		branches_box.add_child(header)
+		_branch_headers[branch["id"]] = header
+		var cards := HBoxContainer.new()
+		cards.add_theme_constant_override("separation", 12)
+		cards.alignment = BoxContainer.ALIGNMENT_CENTER
+		branches_box.add_child(cards)
+		for key: String in _sorted_ids(branch["id"], false):
+			var card := ShopCard.create()
 			card.theme_type_variation = &"PremiumPanel"
 			card.action_button.theme_type_variation = &"PremiumButton"
+			card.action_button.pressed.connect(_on_buy.bind(key))
+			cards.add_child(card)
 			_upgrade_cards[key] = card
-			var captured_key: String = str(key)
-			card.action_button.pressed.connect(func():
-				if StatsManager.buy_prestige_upgrade(captured_key):
-					SoundManager.play_event("prestige_purchase")
-					UiTheme.pulse_label(card.current_stat_label)
-			)
-			items_container.add_child(card)
-		card.setup(
-			def.icon,
-			def.name,
-			"Nivel " + str(level),
-			effect_text,
-			"MEJORAR " + UiTheme.format_money(cost) + " ⭐",
-			can_buy
-		)
-		card.update_current_stat(str(key))
+		for key: String in _sorted_ids(branch["id"], true):
+			var row := ShopRow.new()
+			row.set_art(ICONS.texture(PERK_ICONS.get(key, branch["icon"])))
+			row.action_button.theme_type_variation = &"PremiumButton"
+			row.action_button.pressed.connect(_on_buy.bind(key))
+			branches_box.add_child(row)
+			_perk_rows[key] = row
+
+func _refresh_ui() -> void:
+	if _upgrade_cards.is_empty():
+		_build()
+	prestige_label.text = UiTheme.format_money(SaveManager.get_prestige_points()) + " ⭐"
+	for branch: Dictionary in BRANCHES:
+		_branch_headers[branch["id"]].text = "%s · nivel %d" % [branch["name"], StatsManager.get_branch_levels(branch["id"])]
+	var balance: BalanceData = StatsManager.balance
+	var effects := {
+		"experience": "+" + UiTheme.format_stat(balance.prestige_damage_bonus_per_level * 100.0) + "% Potencia",
+		"expert_hand": "+" + UiTheme.format_stat(balance.prestige_energy_bonus_per_level * 100.0) + "% Resistencia",
+		"good_provider": "+" + UiTheme.format_stat(balance.prestige_money_bonus_per_level * 100.0) + "% Ganancias",
+		"good_fortune": "+" + UiTheme.format_stat(balance.prestige_jackpot_bonus_per_level * 100.0) + "% Jackpot",
+		"launch_speed": "+" + UiTheme.format_stat(balance.prestige_launch_bonus_per_level * 100.0) + "% Ritmo",
+	}
+	for key: String in _upgrade_cards:
+		var def: PrestigeUpgradeData = StatsManager.prestige_definitions[key]
+		var cost: float = StatsManager.get_prestige_upgrade_cost(key)
+		var card: ShopCard = _upgrade_cards[key]
+		card.setup(def.icon, def.name, "Nivel " + str(SaveManager.get_prestige_level(key)), effects.get(key, def.desc),
+			UiTheme.format_money(cost) + " ⭐", SaveManager.get_prestige_points() >= cost)
+		card.update_current_stat(key)
+	for key: String in _perk_rows:
+		var def: PrestigeUpgradeData = StatsManager.prestige_definitions[key]
+		var row: ShopRow = _perk_rows[key]
+		var owned: bool = StatsManager.is_prestige_upgrade_maxed(key)
+		var unlocked: bool = StatsManager.is_prestige_upgrade_unlocked(key)
+		var tag: String = "VENTAJA" if unlocked or owned else "REQUIERE NIVEL %d DE LA RAMA" % def.required_branch_levels
+		row.setup(def.name, def.desc, "", tag)
+		row.art_rect.self_modulate = Color.WHITE if owned or unlocked else Color(0.35, 0.3, 0.45)
+		var cost: float = StatsManager.get_prestige_upgrade_cost(key)
+		row.action_button.text = "TUYA" if owned else UiTheme.format_money(cost) + " ⭐"
+		row.action_button.disabled = owned or not unlocked or SaveManager.get_prestige_points() < cost
+
+func _on_buy(key: String) -> void:
+	if StatsManager.buy_prestige_upgrade(key):
+		SoundManager.play_event("prestige_purchase")
+		var node: Control = _upgrade_cards[key].current_stat_label if _upgrade_cards.has(key) else _perk_rows[key].art_rect
+		UiTheme.pulse_label(node)
 
 func _on_close_pressed() -> void:
-	SoundManager.play_click()
+	SoundManager.play_back()
 	visible = false

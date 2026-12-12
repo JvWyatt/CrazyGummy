@@ -37,6 +37,9 @@ var save_data: Dictionary = {
 		"good_provider": 0,    # Ganancias; bono definido en BalanceData.
 		"good_fortune": 0,     # Probabilidad de Jackpot; puntos porcentuales.
 		"launch_speed": 0,     # Ritmo de cubos; bono definido en BalanceData.
+		# Ventajas de una sola compra (data/prestige/perk_*.tres).
+		"perk_kit": 0, "perk_crit": 0, "perk_regateo": 0, "perk_carreta": 0,
+		"perk_recetario": 0, "perk_baraja": 0, "perk_mano": 0,
 	},
 	"unlocked_tools": ["tool_fists"],
 	"unlocked_recipes": ["bear_classic"],
@@ -259,6 +262,8 @@ func reset_save() -> void:
 			"good_provider": 0,
 			"good_fortune": 0,
 			"launch_speed": 0,
+			"perk_kit": 0, "perk_crit": 0, "perk_regateo": 0, "perk_carreta": 0,
+			"perk_recetario": 0, "perk_baraja": 0, "perk_mano": 0,
 		},
 		"unlocked_tools": ["tool_fists"],
 		"unlocked_recipes": ["bear_classic"],

@@ -163,6 +163,7 @@ func _launch_block() -> void:
 	block.add_to_group("gummy_blocks")
 	block.setup(recipe_res)
 	block.launch(launch["from"], launch["vel"], play_bounds.position.x, play_bounds.end.x, _escape_y())
+	SoundManager.play_event("block_launch")
 	block.block_destroyed.connect(_on_block_destroyed)
 	active_blocks.append(block)
 	# Logro "Combinador Dorado": tener 2 cubos doradas vivas en pantalla a la vez.
@@ -183,6 +184,7 @@ func _launch_obstacle() -> void:
 	obstacle.setup(_projectile_radius())
 	obstacle.launch(launch["from"], launch["vel"], play_bounds.position.x, play_bounds.end.x, _escape_y())
 	active_obstacles.append(obstacle)
+	SoundManager.play_event("obstacle_launch")
 
 # Altura a la que los proyectiles "escapan" del juego: un poco por debajo del
 # borde inferior REAL del viewport. En pantallas altas (movil 720x1560) este

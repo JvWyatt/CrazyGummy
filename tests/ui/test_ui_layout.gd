@@ -29,6 +29,13 @@ func _gesture(control: Control, end_position: Vector2, device: int = 0) -> void:
 	release.position = end_position
 	control.gui_input.emit(release)
 
+func _gesture_gui(control: Control, end_position: Vector2) -> void:
+	for step: Array in [[true, Vector2(20, 20)], [false, end_position]]:
+		var event := InputEventScreenTouch.new()
+		event.pressed = step[0]
+		event.position = step[1]
+		control._gui_input(event)
+
 func _check_bounds(control: Control, bounds: Rect2, context: String) -> void:
 	var rect: Rect2 = control.get_global_transform() * Rect2(Vector2.ZERO, control.size)
 	_check(bounds.grow(2).encloses(rect), context + " fuera de pantalla: " + str(rect))
@@ -110,49 +117,23 @@ func _run() -> void:
 	upgrade_card.action_button.pressed.emit()
 	_check(game.run_money < before_money, "Comprar desde la tarjeta descuenta el precio")
 	_check(upgrade_card.current_stat_label.text != before_stat, "La compra actualiza el valor mostrado sin reconstruir la tarjeta")
-	# Un arrastre para navegar no debe voltear una cubo; un toque sí.
-	var recipe_card: Control = scenes[2].get_node("Panel/VBox/TabContainer/Recetas/ItemsGrid").get_child(0)
-	_gesture(recipe_card.get_node("Column/Face"), Vector2(20, 100))
-	_check(not recipe_card.get_node("Column/Face/Back").visible, "Arrastrar no voltea la colección")
-	_gesture(recipe_card.get_node("Column/Face"), Vector2(20, 20))
-	await create_timer(0.35).timeout
-	_check(recipe_card.get_node("Column/Face/Back").visible, "Tocar muestra los datos de la receta")
-	_check(recipe_card.get_node("Column/Face/Front/ArtBox/ArtTexture").texture.resource_path == "res://assets/ui/collection/bear_classic.png", "La receta muestra su ilustración proporcionada, no un icono provisional")
-	for card in scenes[2].get_node("Panel/VBox/TabContainer/Herramientas/ItemsGrid").get_children():
-		if card.is_queued_for_deletion():
-			continue
-		if card.is_locked:
-			_check(card.get_node("Column/Face/LockBadge").text == "🔒\nPOR DESCUBRIR", "Bloqueo sin nombres que revelen contenido")
-	for widget in scenes[9].get_node("Panel/VBox/CardsHBox").get_children():
-		_check(widget._art_container.get_node_or_null("Caption") == null, "El frontal de selección no muestra un panel de nombre")
+	var recipe_row: Control = scenes[2].get_node("Panel/VBox/TabContainer/Recetas/ItemsGrid").get_child(0)
+	_check(recipe_row.art_rect.texture.resource_path == "res://assets/ui/collection/bear_classic.png", "La receta muestra su ilustración proporcionada")
+	for row in scenes[2].get_node("Panel/VBox/TabContainer/Herramientas/ItemsGrid").get_children():
+		if row.is_locked:
+			_check(row.name_label.text == "Por descubrir" and row.action_button.disabled, "Bloqueo sin nombres que revelen contenido")
+	for card in scenes[9].get_node("Panel/VBox/CardsHBox").get_children():
+		_check(card is JokerCard and absf(card.custom_minimum_size.y / card.custom_minimum_size.x - JokerCard.ASPECT) < 0.01, "Los comodines conservan proporción de naipe")
 	var thumb: Control = scenes[6].get_node("Panel/VBox/ScrollContainer/CardsGrid").get_child(0)
 	var preview_count := {"value": 0}
-	thumb.previewed.connect(func(_data): preview_count["value"] += 1)
-	var thumb_frame: Control = thumb._front.get_node("Column/CardFrame")
-	_gesture(thumb_frame, Vector2(20, 100))
+	thumb.tapped.connect(func(_data): preview_count["value"] += 1)
+	_gesture_gui(thumb, Vector2(20, 100))
 	_check(preview_count["value"] == 0, "Arrastrar no abre el detalle de comodines")
-	_gesture(thumb_frame, Vector2(20, 20))
-	_gesture(thumb_frame, Vector2(20, 20), InputEvent.DEVICE_ID_EMULATION)
-	_check(preview_count["value"] == 1, "Un toque abre exactamente un detalle, sin duplicación emulada")
+	_gesture_gui(thumb, Vector2(20, 20))
+	_check(preview_count["value"] == 1, "Un toque abre exactamente un detalle")
 	_check(thumb.tooltip_text.contains(CardDatabase.ALL_CARDS[0]["desc"]), "PC dispone de descripción al hacer hover")
-	# El borde de rareza va PEGADO a la carta en la galería: la celda reparte el
-	# ancho sobrante, pero el marco se ceñe a la carta y la ilustración llena su
-	# hueco interior (si no, el marco crece y el aire lo separa del dibujo).
-	_check(thumb.size.x > thumb._card_width + 1.0, "La celda de la rejilla es más ancha que la miniatura")
-	_check(absf(thumb_frame.size.x - thumb._card_box().x) <= 1.0, "El marco de rareza no se estira hasta la celda")
-	_check(absf(thumb_frame.size.y - thumb._card_box().y) <= 1.0, "El marco de rareza mantiene la proporción de la carta")
-	_check(absf(thumb_frame.position.x + thumb_frame.size.x * 0.5 - thumb.size.x * 0.5) <= 1.0, "La miniatura queda centrada en su celda")
-	_check(absf(thumb_frame.get_node("ArtPanel").size.x - thumb._art_size().x) <= 1.0, "La ilustración llena el hueco interior del marco")
-	var hover_tip: Control = thumb._make_custom_tooltip(thumb.tooltip_text)
-	host.add_child(hover_tip)
-	_check(hover_tip.get_node("Text").text == thumb.tooltip_text, "Hover y toque comparten el mismo tooltip de texto")
-	_check(hover_tip.get_node_or_null("DetailBackButton") == null, "Tooltip sin botones ni pestañas")
-	hover_tip.queue_free()
-	thumb.flip()
-	_check(not thumb._showing_back and thumb._back.get_child_count() == 0, "Las galerías no crean ni giran un reverso")
 	await _settle()
 	_check(scenes[6].get_node("CardTooltip/Text").text.contains(CardDatabase.ALL_CARDS[0]["desc"]), "El toque usa un tooltip de texto")
-	_check(scenes[6].get_node_or_null("DetailLayer") == null, "No existe una ventana de detalle de comodines")
 	scenes[6]._close_detail()
 	var safe_layout := Node.new()
 	safe_layout.set_script(load("res://src/ui/layout/safe_area_layout.gd"))
@@ -178,49 +159,24 @@ func _run() -> void:
 			if scene.name == "HUD":
 				_check_bounds(scene.get_node("TopContainer"), bounds, context)
 				_check_bounds(scene.get_node("BottomContainer"), bounds, context)
-				_check(scene.get_node("TopContainer").offset_top == 80.0, "Área segura superior sin acumulación")
-				_check(scene.get_node("BottomContainer").offset_bottom == -57.0, "Área segura inferior sin acumulación")
-				var telemetry: Control = scene.get_node("TopContainer/VBox/Telemetry")
-				var ring: Control = telemetry.get_node("StreakRing")
-				_check(absf(ring.position.x + ring.size.x * 0.5 - telemetry.size.x * 0.5) <= 2.0, "Racha centrada entre Herramienta y Ritmo")
+				_check(scene.get_node("TopContainer").offset_top == 72.0, "Área segura superior sin acumulación")
+				_check(scene.get_node("BottomContainer").offset_bottom == -56.0, "Área segura inferior sin acumulación")
+				var corners: Control = scene.get_node("BottomContainer/CornersHBox")
+				var tool_box: Control = corners.get_node("ToolPanel")
+				var streak_box: Control = corners.get_node("StreakPanel")
+				_check(tool_box.position.x < 2.0 and absf(streak_box.position.x + streak_box.size.x - corners.size.x) < 2.0, "Herramienta y racha en las esquinas inferiores")
 		# Comprueba también las pestañas que nacen ocultas.
 		var market: Control = scenes[2]
 		market.get_node("Panel/VBox/TabContainer").current_tab = 0
 		await _settle()
-		var market_height: float = market.get_node("Panel").size.y
-		for tab in 3:
+		for tab in 4:
 			market.get_node("Panel/VBox/TabContainer").current_tab = tab
 			await _settle()
-			_check(absf(market.get_node("Panel").size.y - market_height) <= 1.0, "El mercado mantiene su altura al cambiar a la pestaña " + str(tab))
-			if tab > 0:
-				var active_scroll: Control = market.get_node("Panel/VBox/TabContainer").get_current_tab_control()
-				var original_sides: Array[Dictionary] = []
-				for card in active_scroll.get_node("ItemsGrid").get_children():
-					if not card.is_queued_for_deletion():
-						original_sides.append({"card": card, "front": card.get_node("Column/Face/Front").visible, "back": card.get_node("Column/Face/Back").visible})
-						card.get_node("Column/Face/Front").hide()
-						card.get_node("Column/Face/Back").show()
-				await _settle()
-				for card in active_scroll.get_node("ItemsGrid").get_children():
-					if card.is_queued_for_deletion():
-						continue
-					var face: Control = card.get_node("Column/Face")
-					_check(absf(face.size.x - face.size.y) <= 1.0, "La tarjeta ocupa el área cuadrada del arte y su acción, sin espacio extra para el nombre")
-					_check(card.get_node("Column/Face/Back").get_combined_minimum_size().y <= face.size.y + 1.0, "El nombre y los datos caben en la tarjeta ilustrada")
-					for side in ["Front", "Back"]:
-						var content: Control = face.get_node(side)
-						if content.visible:
-							_check_bounds(content, face.get_global_transform() * Rect2(Vector2.ZERO, face.size), "Datos dentro de la tarjeta ilustrada")
-				for original in original_sides:
-					original["card"].get_node("Column/Face/Front").visible = original["front"]
-					original["card"].get_node("Column/Face/Back").visible = original["back"]
-				await _settle()
 			_check_content(market, "Mercado pestaña " + str(tab) + " " + str(resolution))
 		var selection: Control = scenes[9]
-		for widget in selection.get_node("Panel/VBox/CardsHBox").get_children():
-			widget.flip()
-		await create_timer(0.35).timeout
-		_check_content(selection, "Reversos de selección " + str(resolution))
+		selection.select_card(selection.cards_container.get_child(0).data)
+		await _settle()
+		_check_content(selection, "Selección de comodín " + str(resolution))
 		var gallery: Control = scenes[6]
 		gallery._open_detail(CardDatabase.ALL_CARDS.back())
 		await _settle()
@@ -253,8 +209,8 @@ func _run() -> void:
 			for scene in scenes:
 				scene.visible = true
 				if scene == market:
-					var tab_names := ["Mejoras", "Recetas", "Herramientas"]
-					for tab in 3:
+					var tab_names := ["Ofertas", "Mejoras", "Recetas", "Herramientas"]
+					for tab in 4:
 						market.get_node("Panel/VBox/TabContainer").current_tab = tab
 						await _settle()
 						await RenderingServer.frame_post_draw

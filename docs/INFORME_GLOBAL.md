@@ -621,8 +621,9 @@ Compatibility y `-- --capture --same-colors` produce la comparación de las
 reales del registro `src/audio/audio_catalog.gd`, con caché y pool de ocho
 SFX. Se retira la síntesis procedural; archivos ausentes quedan en silencio.
 Toda la biblioteca final se coloca en `assets/audio/`: SFX WAV PCM y música OGG.
-Mapa auditado, nombres, placeholders y reutilización de eventos:
-[`../assets/audio/AUDIO_MAP.md`](../assets/audio/AUDIO_MAP.md).
+Mapa y estructura: [`../assets/audio/AUDIO_MAP.md`](../assets/audio/AUDIO_MAP.md).
+**Referencia oficial del audio (v0.5, identidad cozy ASMR):**
+[`../AUDIO_DESIGN_REPORT.md`](../AUDIO_DESIGN_REPORT.md).
 `AudioFeedbackBindings` conecta modales/pestañas sin duplicar los clicks
 existentes. Volúmenes persistidos por `SettingsManager`, buses SFX/Music intactos.
 
@@ -646,10 +647,10 @@ gomita conserva orientación/inercia y variante del cubo.
 | Ruta | Estado | Uso real / trabajo visual pendiente |
 |---|---|---|
 | `assets/ui/branding/icon.png` | Logo activo del menú | Solo MainMenu/CenterVBox/TitleVBox/Logo; independiente del launcher. |
-| `assets/ui/branding/icon.jpg` | Icono activo de aplicación/launcher | project.godot y launcher principal/foreground de Android; el menú sigue usando el PNG. |
-| `assets/crazy_gummy/icon_source.jpg` | Retirado a `Papelera/` | Original histórico de la fase anterior; el launcher actual usa `icon.jpg`. |
+| `assets/ui/branding/launcher/` | Icono activo de la aplicación (v0.5) | `icon_main.png` (project.godot y launcher principal), `adaptive_foreground/background/monochrome.png` (Android adaptativo). Se regeneran con `tools/asset_pipeline/build_app_icon.py` a partir de `icon.png`; la hoja de comprobación está en `tools/asset_pipeline/app_icon_preview.png`. |
+| `assets/crazy_gummy/icon_source.jpg` | Retirado a `Papelera/` | Original histórico de la fase anterior; el launcher actual usa `branding/launcher/`. |
 | `assets/crazy_gummy/launcher_foreground.svg` | Retirado a `Papelera/` | Sustituido por el PNG; el SVG de icono anterior ya no está en el proyecto. |
-| `assets/ui/branding/launcher_background.svg` | Compatible, provisional activo | Fondo del icono adaptable Android. |
+| `assets/ui/branding/launcher_background.svg` | Retirado (v0.5) | SVG de 18 MB con una imagen incrustada; sustituido por `launcher/adaptive_background.png`. |
 | `assets/icon_app.png` | Retirado a `Papelera/` | Heredado con texto Crazy Fruit; sin referencia activa. No reutilizarlo en la próxima UI. |
 | `android/icons/main_192x192.png`, `adaptive_foreground_432x432.png`, `adaptive_background_432x432.png` | Heredados pendientes, **fuera del preset activo** | Iconos anteriores. Principal/foreground llevan Crazy Fruit incrustado. |
 | `assets/ui/backgrounds/logo.png` | Retirado a `Papelera/` | Logo frutal anterior; sustituido en MainMenu por el PNG nuevo del usuario. |
@@ -1027,8 +1028,8 @@ Detalles de assets y regeneración en `assets/ui/collection/README.md`.
 
 El logo del menú usa `res://assets/ui/branding/icon.png`, recurso `tex_logo` de
 `src/ui/screens/main_menu.tscn`, asignado a `CenterVBox/TitleVBox/Logo` (TextureRect).
-El icono de aplicación/launcher usa por separado `res://assets/ui/branding/icon.jpg`
-en project.godot y en launcher_icons/main_192x192 y adaptive_foreground_432x432.
+El icono de aplicación/launcher usa por separado `res://assets/ui/branding/launcher/*.png`
+en project.godot y en los cuatro launcher_icons/* del preset Android.
 ---
 
 ## Parte II — Referencia técnica anterior de las cartas (snapshot conservado)
@@ -1855,3 +1856,6 @@ desbloquea `comprador`.
   `jackpots`, `golden_fruits`, `stones_hit`, `runs_bankrupt`, `streak_broke`,
   `prestige_*`, `days_completed_total`, `cards_discovered`) no dependen del orden:
   un jugador con progreso guardado desbloquea todas las que ya cumple.
+
+## Rediseño v0.041
+Resumen en `docs/audits/redesign_v0_041.md`: kit visual por código, comodines en carta rectangular con familias, mercado de cuatro pestañas, pedidos especiales cada 5 días, árbol de prestigio y 54 logros en cadenas. Balance sujeto a playtest.

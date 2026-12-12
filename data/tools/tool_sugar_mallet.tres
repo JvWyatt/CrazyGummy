@@ -11,3 +11,6 @@ damage = 25.0
 unlock_order = 5
 price = 16638
 icon = "🪒"
+trait_name = "Ligero"
+trait_desc = "Los golpes cuestan 25% menos resistencia."
+energy_mult = 0.75

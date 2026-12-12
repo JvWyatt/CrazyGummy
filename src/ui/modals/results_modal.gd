@@ -22,18 +22,18 @@ func _ready() -> void:
 func open_modal(summary: Dictionary) -> void:
 	visible = true
 	if summary.get("successful", false):
-		title_label.text = "🏆 NEGOCIO EXITOSO"
+		title_label.text = "NEGOCIO EXITOSO"
 	elif summary.get("end_reason", "failed") == "quit":
 		title_label.text = "NEGOCIO FINALIZADO"
 	else:
 		title_label.text = "NEGOCIO EN QUIEBRA"
 	_show_reason(summary)
 	UiTheme.pop_in($Panel)
-	orders_label.text = "📋 Días completados en el negocio: " + str(summary.get("completed_orders", 0))
-	money_label.text = "💰 Ganancias generadas: $" + UiTheme.format_money(float(summary.get("money_generated", 0.0)))
-	gummies_label.text = "🍬 Gomitas producidas: " + UiTheme.format_count(float(summary.get("gummies_produced", 0)))
-	jackpots_label.text = "⭐ Jackpots conseguidos: " + UiTheme.format_count(float(summary.get("jackpots", 0)))
-	golden_label.text = "✨ Gomitas doradas: " + UiTheme.format_count(float(summary.get("golden_gummies", 0)))
+	orders_label.text = "Días completados: " + str(summary.get("completed_orders", 0))
+	money_label.text = "Ganancias: $" + UiTheme.format_money(float(summary.get("money_generated", 0.0)))
+	gummies_label.text = "Gomitas: " + UiTheme.format_count(float(summary.get("gummies_produced", 0)))
+	jackpots_label.text = "Jackpots: " + UiTheme.format_count(float(summary.get("jackpots", 0)))
+	golden_label.text = "Gomitas doradas: " + UiTheme.format_count(float(summary.get("golden_gummies", 0)))
 	prestige_earned_label.text = "+ " + UiTheme.format_money(float(summary.get("earned_prestige", 0))) + " ⭐"
 
 # Explica la derrota y qué reforzar en el siguiente negocio.
@@ -42,9 +42,9 @@ func _show_reason(summary: Dictionary) -> void:
 	var text: String = ""
 	match str(summary.get("fail_reason", "")):
 		"time":
-			text = "Se acabó el tiempo: faltaron %s.\nPrueba a mejorar Potencia o Ritmo." % missing
+			text = "Se acabó el tiempo: faltaron %s.\nMejora Potencia o Ritmo." % missing
 		"energy":
-			text = "Te quedaste sin resistencia: faltaron %s.\nPrueba a mejorar Resistencia o tu herramienta." % missing
+			text = "Sin resistencia: faltaron %s.\nMejora Resistencia o tu herramienta." % missing
 		"tax":
 			text = "No alcanzó para pagar el impuesto del día."
 	reason_label.text = text

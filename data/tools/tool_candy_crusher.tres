@@ -11,3 +11,6 @@ damage = 50.0
 unlock_order = 7
 price = 503284
 icon = "🗡️"
+trait_name = "Recicla"
+trait_desc = "Cada cubo roto devuelve resistencia."
+energy_on_break = 0.7

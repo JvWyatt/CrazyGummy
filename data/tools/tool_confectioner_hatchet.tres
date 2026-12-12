@@ -11,3 +11,6 @@ damage = 15.0
 unlock_order = 3
 price = 550
 icon = "🔪"
+trait_name = "Golpe limpio"
+trait_desc = "+15% de golpe crítico."
+crit_bonus = 0.15

@@ -9,3 +9,5 @@ name = "Maestría"
 desc = "+10% potencia inicial"
 cost = 1
 icon = "⚔️"
+branch = "fuerza"
+order = 0

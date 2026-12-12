@@ -43,7 +43,7 @@ func _run() -> void:
 	game.set_process(false)
 	save.reset_save()
 	_check(CardDatabase.ALL_CARDS.size() == 108, "Se conservan los 108 comodines")
-	_check(achievements.DEFINITIONS.size() == 121, "Se conservan los 121 logros")
+	_check(achievements.DEFINITIONS.size() == 54, "54 logros en cadenas")
 	var ids: Array[String] = []
 	for card in CardDatabase.ALL_CARDS:
 		_check(not ids.has(card.id), "ID único de comodín: " + card.id)
@@ -78,7 +78,7 @@ func _run() -> void:
 	var thumbnails: Array[Node] = main.cards_modal.cards_grid.get_children()
 	_check(thumbnails.size() == renamed.size(), "Galería encuentra todas las cartas históricas")
 	for thumbnail in thumbnails:
-		_check(thumbnail._data.title == renamed[thumbnail._data.id], "Galería presenta el nombre nuevo del ID guardado")
+		_check(thumbnail.data.title == renamed[thumbnail.data.id], "Galería presenta el nombre nuevo del ID guardado")
 	main.cards_modal.hide()
 	# Navegación real de Main; la prueba controla el reloj y las apariciones.
 	main.main_menu.start_game_requested.emit()
@@ -115,15 +115,16 @@ func _run() -> void:
 	# Fin de día con meta cumplida: reputación, resumen, comodín y mercado.
 	game.round_time_left = 0.0
 	game._process(0.0)
-	_check(main.card_selection_modal.visible and save.get_prestige_points() == 1.0, "Fin de día conserva reputación y elección")
+	_check(main.card_selection_modal.visible and game.prestige_earned_this_run == 1.0 and save.get_prestige_points() >= 1.0, "Fin de día conserva reputación y elección")
 	await _settle()
-	main.card_selection_modal._on_card_selected(CardDatabase.ALL_CARDS[0])
+	main.card_selection_modal.select_card(CardDatabase.ALL_CARDS[0])
+	main.card_selection_modal.choose_button.pressed.emit()
 	_check(main.run_upgrade_modal.visible and stats.active_cards.size() == 1, "Elegir abre mercado y aplica un solo efecto")
 	game.run_money = 1000.0
 	main.run_upgrade_modal.open_modal(1)
 	main.run_upgrade_modal._recipe_rows["ring"].buy_btn.pressed.emit()
 	_check(game.is_recipe_unlocked_this_run("ring"), "Adquirir receta conserva desbloqueo")
-	_check(main.run_upgrade_modal.get_node("Panel/VBox/TabContainer").get_tab_title(1) == "Recetas", "Título visible independiente de ruta histórica")
+	_check(main.run_upgrade_modal.get_node("Panel/VBox/TabContainer").get_tab_title(2) == "Recetas", "Título visible independiente de ruta histórica")
 	main.run_upgrade_modal._on_continue_pressed()
 	main.block_spawner.disable_spawning()
 	_check(game.current_order == 2 and game.is_round_active, "Continuar conserva avance de día")
@@ -154,7 +155,8 @@ func _run() -> void:
 	_check(main.credits_modal.visible, "Completar la meta final abre créditos")
 	main.credits_modal.continue_btn.pressed.emit()
 	_check(main.card_selection_modal.visible and not main.credits_modal.visible, "Continuar desde créditos retoma resumen y comodines")
-	main.card_selection_modal._on_card_selected(CardDatabase.ALL_CARDS[0])
+	main.card_selection_modal.select_card(CardDatabase.ALL_CARDS[0])
+	main.card_selection_modal.choose_button.pressed.emit()
 	main.run_upgrade_modal.continue_button.pressed.emit()
 	main.block_spawner.disable_spawning()
 	_check(game.current_order == 101, "Tras créditos se puede jugar el día 101")

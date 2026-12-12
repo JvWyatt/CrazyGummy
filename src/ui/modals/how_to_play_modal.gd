@@ -27,13 +27,13 @@ func _build_steps() -> void:
 	for child in steps.get_children():
 		child.queue_free()
 	_add_step(COLLECTION_ART.texture_for("tool_fists"), "1 · Desliza para golpear",
-		"Pasa el dedo a través de los cubos hasta romperlos. Para golpear otra vez, sal y vuelve a entrar.")
+		"Pasa el dedo por los cubos para romperlos.")
 	_add_step(ICONS.texture("time"), "2 · Cumple la meta del día",
-		"Tienes %d s. Cada golpe gasta resistencia ⚡. Lo que ganes por encima de la meta es BONUS." % int(GameManager.get_round_time()))
+		"Tienes %d s. Cada golpe gasta resistencia. Lo que pases de la meta es BONUS." % int(GameManager.get_round_time()))
 	_add_step(preload("res://assets/ui/backgrounds/floaters/hard_candy.png"), "3 · Evita el caramelo duro",
-		"El bloque granate te quita resistencia y rompe tu racha.")
+		"Te quita resistencia y rompe tu racha.")
 	_add_step(COLLECTION_ART.texture_for("bear_classic"), "4 · Haz crecer el negocio",
-		"Al cerrar el día se paga el impuesto (igual a la meta), eliges un comodín y compras mejoras, recetas y herramientas.")
+		"Cada día eliges un comodín y compras mejoras.")
 
 func _add_step(texture: Texture2D, title: String, text: String) -> void:
 	var card := PanelContainer.new()
@@ -69,5 +69,5 @@ func _on_action_pressed() -> void:
 
 # Botón Atrás: cierra sin iniciar la partida.
 func _on_close_pressed() -> void:
-	SoundManager.play_click()
+	SoundManager.play_back()
 	visible = false

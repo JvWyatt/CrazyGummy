@@ -19,7 +19,7 @@ func _run() -> void:
 	var roles := {
 		"title": ["Title", "TitleLabel"],
 		"subtitle": ["Subtitle", "SubtitleLabel", "CardTitle", "ValueLabel", "JokerTitle"],
-		"body": ["Body", "Label", "Button", "PrimaryButton", "DangerButton", "TooltipLabel", "CaptionLabel", "JokerDescription", "TabBar"]
+		"body": ["Body", "Label", "TooltipLabel", "CaptionLabel", "JokerDescription", "TabBar"]
 	}
 	for role in roles:
 		var profile: Resource = theme.get(role)
@@ -39,6 +39,8 @@ func _run() -> void:
 			_check(theme.get_constant("line_spacing", variant) == 4, role + " configura interlineado")
 			if variant not in ["PrimaryButton", "DangerButton"]:
 				_check(theme.get_color("font_color", variant) == profile.get("color"), role + " sustituye el color")
+	for variant in ["Button", "PrimaryButton", "DangerButton", "BuyButton"]:
+		_check((theme.get_font("font", variant) as FontVariation).base_font == replacement, "Los botones siguen la fuente display: " + variant)
 	_check(theme.get_font("normal_font", "RichTextLabel").base_font == replacement, "Body se aplica al texto enriquecido")
 	_check(theme.get_font_size("normal_font_size", "RichTextLabel") == 23, "Body se aplica al tamaño de texto enriquecido")
 	_check(theme.get_font("font", "TabContainer").base_font == replacement, "Body se aplica a pestañas")

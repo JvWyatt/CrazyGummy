@@ -39,7 +39,7 @@ signal continue_run_requested
 @onready var logo: Control = $CenterVBox/TitleVBox/Logo
 @onready var logo_art: TextureRect = $CenterVBox/TitleVBox/Logo/Art
 @onready var record_label: Label = $CenterVBox/TitleVBox/RecordLabel
-@onready var how_to_button: Button = $HowToButton
+@onready var how_to_button: Button = $CenterVBox/ButtonsVBox/HowToButton
 @onready var center_vbox: VBoxContainer = $CenterVBox
 
 var _anim_started: bool = false
@@ -67,9 +67,7 @@ func _ready() -> void:
 	achievements_button.icon = icons.texture("achievement")
 	cards_button.icon = icons.texture("card")
 	settings_button.icon = icons.texture("settings")
-	reset_button.icon = icons.texture("stats")
-	play_button.icon = icons.texture("play")
-	play_button.expand_icon = true
+	# JUGAR y REINICIAR PROGRESO van solo con texto: se leen mejor sin icono.
 	version_label.text = "v%s" % ProjectSettings.get_setting("application/config/version")
 	play_button.pressed.connect(_on_play_pressed)
 	prestige_shop_button.pressed.connect(_on_prestige_shop_pressed)
@@ -158,7 +156,7 @@ func _refresh_continue_button() -> void:
 	continue_button.visible = has_run
 	if has_run:
 		var day: int = int(SaveManager.get_active_run_snapshot().get("current_order", 1))
-		continue_button.text = "▶ CONTINUAR · DÍA " + str(day)
+		continue_button.text = "CONTINUAR · DÍA " + str(day)
 	# Con partida guardada, JUGAR cede protagonismo a Continuar.
 	play_button.text = "NUEVA PARTIDA" if has_run else "JUGAR"
 

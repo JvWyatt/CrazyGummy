@@ -1,193 +1,163 @@
 extends Control
-# ============================================================================
-# AchievementsModal: pestaña "LOGROS" del menú principal. Muestra todos los
-# logros del juego agrupados por categoría y pestañas, su estado (desbloqueado
-# / pendiente) y, cuando corresponde, una barra de progreso. Solo lectura.
-# ============================================================================
+## Logros: avance global, los tres más cercanos, todas las cadenas con su
+## recompensa y el selector del color de trazo ganado.
+
+const NEAREST: int = 3
+const ICONS: Script = preload("res://src/ui/theme/gummy_icons.gd")
+const MEDALS: Array[String] = ["", "medal_bronze", "medal_silver", "medal_gold", "medal_platinum"]
 
 @onready var close_button: Button = $Panel/VBox/HeaderHBox/CloseButton
+@onready var summary_label: Label = $Panel/VBox/SummaryBar/SummaryLabel
+@onready var summary_bar: ProgressBar = $Panel/VBox/SummaryBar
+@onready var scroll: ScrollContainer = $Panel/VBox/Scroll
+@onready var list: VBoxContainer = $Panel/VBox/Scroll/List
 @onready var close_modal_button: Button = $Panel/VBox/CloseModalButton
-@onready var summary_label: Label = $Panel/VBox/SummaryLabel
-@onready var tabs: TabContainer = $Panel/VBox/Tabs
 
 func _ready() -> void:
+	visible = false
 	close_button.pressed.connect(_on_close_pressed)
 	close_modal_button.pressed.connect(_on_close_pressed)
-	get_tree().process_frame.connect(_pump_tab_build)
 
 func open_modal() -> void:
 	visible = true
 	UiTheme.pop_in($Panel)
 	_refresh_ui()
-
-# ---------------------------------------------------------------------------
-# Acceso / desbloqueo según progreso (6.2)
-# ---------------------------------------------------------------------------
-# La Lista COMPLETA de logros (con los pendientes a la vista) se revela SOLO
-# tras cruzar la meta del juego (día 100). Antes, la sección muestra
-# únicamente los logros ya conseguidos, sin spoilear los que faltan.
-var _game_completed: bool = false
-
-func _is_game_completed() -> bool:
-	return AchievementManager.is_unlocked("centenario")
-
-# Construcción incremental asíncrona --------------------------------------------------
-# El listado completo de logros implica ~120 filas anidadas; añadirlas de golpe a un
-# TabContainer ya visible dispara un layout muy costoso (~2.7s, congelando la UI). Para
-# que la pantalla ABRA prácticamente instantánea, el modal se muestra de inmediato y las
-# filas se van añadiendo por lotes, uno por frame, de modo que la UI nunca se congela.
-const ROWS_PER_FRAME := 14
-var _pending_categories: Array = []
-var _current_defs: Array = []
-var _current_vbox: VBoxContainer = null
-var _build_in_progress := false
+	scroll.scroll_vertical = 0
 
 func _refresh_ui() -> void:
-	# Resumen general.
-	var unlocked_count: int = AchievementManager.get_unlocked_ids().size()
-	var total_count: int = AchievementManager.DEFINITIONS.size()
-	_game_completed = _is_game_completed()
-	if _game_completed:
-		summary_label.text = "🏆 " + str(unlocked_count) + " / " + str(total_count) + " logros completados"
-	else:
-		summary_label.text = "🏆 " + str(unlocked_count) + " logros completados"
-
-	# Cancela cualquier construcción previa en curso.
-	_build_in_progress = false
-	_pending_categories.clear()
-	_current_defs.clear()
-
-	# Limpia pestañas previas.
-	for child in tabs.get_children():
+	for child in list.get_children():
+		list.remove_child(child)
 		child.queue_free()
+	var total: int = AchievementManager.DEFINITIONS.size()
+	var unlocked: int = AchievementManager.get_unlocked_count()
+	summary_bar.max_value = total
+	summary_bar.value = unlocked
+	summary_label.text = "%d de %d" % [unlocked, total]
 
-	# Todos los logros en UNA sola lista, sin dividir por categoría (el campo
-	# "cat" es solo interno para crearlos, no se muestra). Antes de completar
-	# el juego (6.2) se filtran los logros aún NO conseguidos para no spoilearlos.
-	var all_defs: Array = []
-	for def in AchievementManager.DEFINITIONS:
-		if not _game_completed and not AchievementManager.is_unlocked(str(def.get("id", ""))):
-			continue
-		all_defs.append(def)
+	var nearest: Array = AchievementManager.DEFINITIONS.filter(func(def: Dictionary) -> bool:
+		return not def.get("secret", false) and def["kind"] == "counter" and not AchievementManager.is_unlocked(def["id"]))
+	nearest.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _ratio(a) > _ratio(b))
+	if not nearest.is_empty():
+		_add_header("A punto de conseguir")
+		for def: Dictionary in nearest.filter(func(def: Dictionary) -> bool: return nearest.find(def) < NEAREST):
+			list.add_child(_make_row(def))
 
-	_build_in_progress = true
-	if all_defs.is_empty():
-		# Sin logros aún y sin completar el juego: muestra un aviso.
-		_pending_categories.append({
-			"cat": "",
-			"tag": "Aún no hay logros",
-			"icon": "🤫",
-			"defs": [{"id": "", "name": "Completa tu primer logro durante la partida.", "desc": "", "icon": "", "cat": "", "kind": "flag", "flag": ""}],
-			"placeholder": true,
-		})
-	else:
-		_pending_categories.append({
-			"cat": "todos",
-			"tag": "TODOS LOS LOGROS",
-			"icon": "🏆",
-			"defs": all_defs,
-		})
+	_add_trail_picker()
+	var chain: String = ""
+	for def: Dictionary in AchievementManager.DEFINITIONS:
+		if def["chain"] != chain:
+			chain = def["chain"]
+			_add_header(chain)
+		list.add_child(_make_row(def))
 
-func _pump_tab_build() -> void:
-	if not _build_in_progress:
-		return
-	for _i in ROWS_PER_FRAME:
-		if _current_defs.is_empty() and not _next_tab():
-			break
-		_current_vbox.add_child(_make_row(_current_defs.pop_front()))
+func _ratio(def: Dictionary) -> float:
+	var progress: Dictionary = AchievementManager.get_progress(def["id"])
+	return clampf(progress["progress"] / maxf(progress["target"], 1.0), 0.0, 1.0)
 
-func _next_tab() -> bool:
-	if _pending_categories.is_empty():
-		_build_in_progress = false
-		_current_vbox = null
-		return false
-
-	var info: Dictionary = _pending_categories.pop_front()
-	_current_defs = info["defs"].duplicate()
-
-	var cat_unlocked: int = 0
-	for d in _current_defs:
-		if AchievementManager.is_unlocked(str(d.get("id", ""))):
-			cat_unlocked += 1
-
-	var scroll := ScrollContainer.new()
-	scroll.set_script(preload("res://src/ui/layout/touch_scroll_container.gd"))
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-
-	var vbox := VBoxContainer.new()
-	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vbox.add_theme_constant_override("separation", 8)
-	scroll.add_child(vbox)
-
+func _add_header(text: String) -> void:
 	var header := Label.new()
-	if info.get("placeholder", false):
-		header.text = str(info["icon"]) + " " + str(info["tag"])
-	else:
-		header.text = str(info["icon"]) + " " + str(info["tag"]) + "  (" + str(cat_unlocked) + "/" + str(_current_defs.size()) + ")"
-	header.theme_type_variation = &"Subtitle"
-	header.modulate = UiTheme.COLOR_ACTION
-	vbox.add_child(header)
+	header.text = text
+	header.theme_type_variation = &"Title"
+	list.add_child(header)
 
-	# Añadir la pestaña vacía (solo header) es barato; las filas llegan por lotes tras ella.
-	# El nombre del nodo es lo que TabContainer muestra como titulo de pestaña por
-	# defecto; se asigna un titulo legible para que no salga "ScrollContainer".
-	scroll.name = "Tab_" + str(randi())
-	tabs.add_child(scroll)
-	tabs.set_tab_title(tabs.get_tab_count() - 1, str(info["icon"]) + " " + str(info["tag"]))
-	_current_vbox = vbox
-	return true
+func _label(parent: Node, text: String, variation: StringName, tint: Color = Color.WHITE) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = variation
+	label.self_modulate = tint
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(label)
+	return label
 
 func _make_row(def: Dictionary) -> Control:
-	var id: String = str(def.get("id", ""))
-	var unlocked: bool = AchievementManager.is_unlocked(id)
-	var prog: Dictionary = AchievementManager.get_progress(id)
+	var unlocked: bool = AchievementManager.is_unlocked(def["id"])
+	var hidden_secret: bool = def.get("secret", false) and not unlocked
+	var tier: int = int(def["tier"])
+	var tint: Color = AchievementManager.TIER_COLORS[tier]
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"PremiumPanel" if unlocked else &"Card"
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	column.mouse_filter = Control.MOUSE_FILTER_PASS
+	card.add_child(column)
 
-	var panel := PanelContainer.new()
-	var border_color: Color = UiTheme.COLOR_SUCCESS if unlocked else UiTheme.COLOR_BORDER
-	UiTheme.apply_card(panel, border_color)
-	UiTheme.decorate_panel(panel)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 12)
+	top.mouse_filter = Control.MOUSE_FILTER_PASS
+	column.add_child(top)
+	# Medalla del nivel (bronce, plata, oro, platino); los secretos enseñan un candado.
+	var medal := TextureRect.new()
+	medal.texture = ICONS.texture("lock" if hidden_secret else MEDALS[tier])
+	medal.custom_minimum_size = Vector2(58, 58)
+	medal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	medal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	medal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	medal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	medal.self_modulate = Color.WHITE if unlocked else Color(0.55, 0.5, 0.65, 0.85)
+	top.add_child(medal)
+	var texts := VBoxContainer.new()
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.mouse_filter = Control.MOUSE_FILTER_PASS
+	top.add_child(texts)
+	_label(texts, "???" if hidden_secret else str(def["name"]), &"CardTitle")
+	_label(texts, "Logro secreto: descúbrelo jugando." if hidden_secret else str(def["desc"]), &"CaptionLabel", Color("#cbb8e6"))
+	var reward := VBoxContainer.new()
+	reward.mouse_filter = Control.MOUSE_FILTER_PASS
+	top.add_child(reward)
+	var reward_text: String = "+%d ⭐" % int(def["reward"])
+	if def.has("cosmetic"):
+		reward_text += "\nTrazo " + str(Cosmetics.trail(def["cosmetic"])["name"])
+	for entry: Array in [[AchievementManager.TIER_NAMES[tier].to_upper(), tint], [("✓ " if unlocked else "") + reward_text, Color("#ffd54a")]]:
+		var label := _label(reward, entry[0], &"HudSmall", entry[1])
+		label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 4)
-
-	# Fila superior (fila única): icono + nombre + estado. Se usa UNA sola
-	# Label para evitar el HBoxContainer anidado, que dispara un calc de layout
-	# extremadamente caro dentro de estas estructuras de scroll (ver 6.0).
-	var name_lbl := Label.new()
-	name_lbl.text = str(def.get("name", ""))
-	if not id.is_empty():
-		name_lbl.text += " · " + ("COMPLETADO" if unlocked else "PENDIENTE")
-	name_lbl.theme_type_variation = &"CardTitle"
-	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name_lbl.modulate = Color.WHITE if unlocked else UiTheme.COLOR_TEXT_DIM
-	vbox.add_child(name_lbl)
-
-	# Descripción.
-	var desc_lbl := Label.new()
-	desc_lbl.text = str(def.get("desc", ""))
-	desc_lbl.theme_type_variation = &"CaptionLabel"
-	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vbox.add_child(desc_lbl)
-
-	# Barra de progreso SOLO para logros de tipo counter (progreso gradual).
-	if prog["target"] > 1.0:
+	var progress: Dictionary = AchievementManager.get_progress(def["id"])
+	if not unlocked and not hidden_secret and progress["target"] > 1.0:
 		var bar := ProgressBar.new()
-		bar.max_value = prog["target"]
-		bar.value = minf(prog["progress"], prog["target"])
+		bar.custom_minimum_size = Vector2(0, 30)
+		bar.max_value = progress["target"]
+		bar.value = minf(progress["progress"], progress["target"])
 		bar.show_percentage = false
-		bar.custom_minimum_size = Vector2(0, 14)
-		vbox.add_child(bar)
-		var prog_lbl := Label.new()
-		prog_lbl.text = "Progreso: " + AchievementManager.get_progress_text(id)
-		prog_lbl.theme_type_variation = &"CaptionLabel"
-		prog_lbl.modulate = UiTheme.COLOR_SUCCESS
-		vbox.add_child(prog_lbl)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		column.add_child(bar)
+		var text := _label(bar, AchievementManager.get_progress_text(def["id"]), &"HudSmall")
+		text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return card
 
-	panel.add_child(vbox)
-	return panel
+# Recompensa visible: elegir el color del trazo entre los ganados.
+func _add_trail_picker() -> void:
+	_add_header("Tu trazo")
+	var grid := GridContainer.new()
+	grid.name = "TrailPicker"
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	list.add_child(grid)
+	for entry: Dictionary in Cosmetics.TRAILS:
+		var owned: bool = str(entry["achievement"]).is_empty() or AchievementManager.is_unlocked(entry["achievement"])
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(0, 62)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.disabled = not owned
+		var selected: bool = SettingsManager.get_trail() == entry["id"]
+		button.theme_type_variation = &"PrimaryButton" if selected else &"Button"
+		button.text = str(entry["name"]) if owned else "Bloqueado"
+		if not owned:
+			button.tooltip_text = "Se gana con «%s»" % AchievementManager.get_definition(entry["achievement"]).get("name", "")
+		button.pressed.connect(func():
+			SettingsManager.set_trail(entry["id"])
+			SoundManager.play_event("trail_select")
+			var at: int = scroll.scroll_vertical
+			_refresh_ui()
+			scroll.set_deferred("scroll_vertical", at)
+		)
+		grid.add_child(button)
 
 func _on_close_pressed() -> void:
-	SoundManager.play_click()
+	SoundManager.play_back()
 	visible = false

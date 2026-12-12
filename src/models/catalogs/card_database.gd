@@ -19,6 +19,34 @@ static var ALL_CARDS: Array[Dictionary] = _build_cards()
 # Orden canónico de rarezas (usado por la galería y las estadísticas).
 const RARITIES: Array[String] = ["Común", "Rara", "Épica", "Legendaria", "Mítico"]
 
+# Familias: agrupan efectos afines. Cada SET_SIZE comodines de una familia en el
+# mismo negocio conceden su bonus (ver StatsManager.apply_card_upgrade).
+const SET_SIZE: int = 3
+const FAMILIES: Dictionary = {
+	"fuerza": {"name": "Fuerza", "icon": "power", "color": Color("#ff7a45"),
+		"effects": ["damage", "crit_chance", "block_hardness"], "bonus": ["damage", 0.10], "bonus_text": "+10% potencia"},
+	"aguante": {"name": "Aguante", "icon": "energy", "color": Color("#ff5c9a"),
+		"effects": ["energy_max", "energy_cost", "first_candy_free", "candy_break_chance"], "bonus": ["energy_max", 0.10], "bonus_text": "+10% resistencia"},
+	"negocio": {"name": "Negocio", "icon": "bag", "color": Color("#ffbe2e"),
+		"effects": ["money", "reward_min", "reward_max", "tool_price", "recipe_price", "upgrade_price", "all_prices", "order_target", "prestige"], "bonus": ["money", 0.10], "bonus_text": "+10% ganancias"},
+	"suerte": {"name": "Suerte", "icon": "luck", "color": Color("#4fd68a"),
+		"effects": ["jackpot", "jackpot_multiplier", "golden_gummy_chance"], "bonus": ["jackpot", 0.02], "bonus_text": "+2% Jackpot"},
+	"ritmo": {"name": "Ritmo", "icon": "time", "color": Color("#3fb6f0"),
+		"effects": ["launch_rate", "streak_bonus", "streak_keep"], "bonus": ["streak_bonus", 0.2], "bonus_text": "+×0.2 racha"},
+}
+
+static func family_of(effect_type: String) -> String:
+	for family: String in FAMILIES:
+		if effect_type in FAMILIES[family]["effects"]:
+			return family
+	return "negocio"
+
+static func get_card(card_id: String) -> Dictionary:
+	for card: Dictionary in ALL_CARDS:
+		if str(card["id"]) == card_id:
+			return card
+	return {}
+
 static func _build_cards() -> Array[Dictionary]:
 	var cards: Array[Dictionary] = []
 	var common := "Común"
@@ -174,10 +202,11 @@ static func rarity_color(rarity: String) -> Color:
 # produce la distribución deseada de rarezas. Se elige cada carta uniformemente
 # al azar entre el total SIN pesos forzados.
 # owned_flags: efectos booleanos ya activos; repetirlos no aportaría nada.
-static func get_random_cards(count: int = 3, owned_flags: Array[String] = []) -> Array[Dictionary]:
+# min_rank: rareza mínima (premio de los pedidos especiales).
+static func get_random_cards(count: int = 3, owned_flags: Array[String] = [], min_rank: int = 0) -> Array[Dictionary]:
 	var selected: Array[Dictionary] = []
 	var available: Array[Dictionary] = ALL_CARDS.filter(
-		func(card: Dictionary) -> bool: return not card["effect_type"] in owned_flags)
+		func(card: Dictionary) -> bool: return not card["effect_type"] in owned_flags and RARITIES.find(card["rarity"]) >= min_rank)
 	var needed: int = mini(count, available.size())
 	while selected.size() < needed and available.size() > 0:
 		var pick: Dictionary = available[randi() % available.size()]

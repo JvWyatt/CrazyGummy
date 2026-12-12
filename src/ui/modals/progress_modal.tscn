@@ -52,7 +52,7 @@ text = "PROGRESO"
 [node name="CloseButton" type="Button" parent="Panel/VBox/HeaderHBox"]
 custom_minimum_size = Vector2(56, 56)
 layout_mode = 2
-text = "✖"
+text = ""
 
 [node name="HSeparator" type="HSeparator" parent="Panel/VBox"]
 layout_mode = 2

@@ -1,35 +1,54 @@
 extends Control
 # ============================================================================
-# CardSelectionModal: pantalla para elegir un comodín (carta) al completar
-# un pedido. Muestra primero el resumen del día (conseguido, impuesto,
-# ganancia) y debajo las cartas disponibles como 3 cartas verticales con
-# frente y reverso (CardFlipWidget). Al completar el pedido el impuesto
-# (objetivo del día) se paga automáticamente aquí; si no se puede pagar, el
-# negocio termina (ver Main.gd).
-# Las cartas disponibles vienen de CardDatabase.gd (get_random_cards); al
-# elegir una se aplica con StatsManager.apply_card_upgrade(). La lógica de
-# selección/efectos NO cambia; solo la presentación.
+# CardSelectionModal: cierre del día. Resume ganancias e impuesto (que se paga
+# automáticamente aquí; si no se puede, el negocio termina, ver Main.gd) y deja
+# elegir UN comodín entre cartas boca arriba. Tocar una carta la selecciona y
+# muestra qué cambia; ELEGIR la confirma.
 # ============================================================================
 
 signal card_chosen(order_num: int)
 signal unpayable
 
-@export_range(148.0, 280.0) var card_max_width: float = 220.0
+const BASE_CARDS: int = 3
+
+@export_range(120.0, 260.0) var card_max_width: float = 208.0
 
 @onready var cards_container: HBoxContainer = $Panel/VBox/CardsHBox
 @onready var title_label: Label = $Panel/VBox/TitleLabel
 @onready var subtitle_label: Label = $Panel/VBox/SubtitleLabel
-@onready var earned_value: Label = $Panel/VBox/SummaryPanel/SummaryVBox/EarnedRow/EarnedValue
-@onready var tax_value: Label = $Panel/VBox/SummaryPanel/SummaryVBox/TaxRow/TaxValue
-@onready var profit_value: Label = $Panel/VBox/SummaryPanel/SummaryVBox/ProfitRow/ProfitValue
-@onready var next_target_value: Label = $Panel/VBox/SummaryPanel/SummaryVBox/NextTargetRow/NextTargetValue
+@onready var earned_value: Label = $Panel/VBox/SummaryPanel/SummaryVBox/Columns/Earned/EarnedValue
+@onready var tax_value: Label = $Panel/VBox/SummaryPanel/SummaryVBox/Columns/Tax/TaxValue
+@onready var profit_value: Label = $Panel/VBox/SummaryPanel/SummaryVBox/Columns/Profit/ProfitValue
+@onready var next_target_value: Label = $Panel/VBox/SummaryPanel/SummaryVBox/NextTargetValue
+@onready var achievements_label: Label = $Panel/VBox/SummaryPanel/SummaryVBox/AchievementsLabel
+@onready var preview_label: Label = $Panel/VBox/PreviewPanel/PreviewLabel
+@onready var reroll_button: Button = $Panel/VBox/RerollButton
+@onready var choose_button: Button = $Panel/VBox/ChooseButton
 
 var current_completed_order: int = 1
+var selected_card: Dictionary = {}
 var _selection_committed: bool = false
+var _prize_icon: TextureRect
 
 func _ready() -> void:
 	visible = false
+	# Regalo junto al subtítulo cuando el comodín es el premio de un pedido especial.
+	_prize_icon = TextureRect.new()
+	_prize_icon.texture = preload("res://src/ui/theme/gummy_icons.gd").texture("prize")
+	_prize_icon.custom_minimum_size = Vector2(46, 46)
+	_prize_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_prize_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_prize_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prize_icon.visible = false
+	var subtitle_row := HBoxContainer.new()
+	subtitle_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	subtitle_label.get_parent().add_child(subtitle_row)
+	subtitle_label.get_parent().move_child(subtitle_row, subtitle_label.get_index())
+	subtitle_label.reparent(subtitle_row)
+	subtitle_row.add_child(_prize_icon)
 	cards_container.resized.connect(_resize_cards)
+	reroll_button.pressed.connect(_on_reroll_pressed)
+	choose_button.pressed.connect(_on_choose_pressed)
 
 func open_modal(order_completed_num: int) -> void:
 	current_completed_order = order_completed_num
@@ -37,67 +56,104 @@ func open_modal(order_completed_num: int) -> void:
 	visible = true
 	UiTheme.pop_in($Panel)
 	UiTheme.confetti_burst($Panel, Vector2(maxf($Panel.size.x * 0.5, 360.0), 70.0), 120)
-	title_label.text = "🎉 ¡DÍA #" + str(order_completed_num) + " COMPLETADO!"
-	subtitle_label.text = "Selecciona 1 comodín para mejorar tu negocio:"
+	title_label.text = "¡DÍA %d LISTO!" % order_completed_num
 
 	# Impuesto (objetivo del día): se paga automáticamente al completar el día.
 	var tax: float = GameManager.order_target
 	var earned: float = GameManager.order_progress
-
 	if not GameManager.spend_run_money(tax):
-		# No se puede pagar el impuesto: negocio en quiebra.
 		visible = false
-		emit_signal("unpayable")
+		unpayable.emit()
 		return
 
-	# Resumen del día: conseguido, impuesto y ganancia neta.
 	earned_value.text = "$" + UiTheme.format_money(earned)
-	tax_value.text = "$" + UiTheme.format_money(tax)
-	var profit: float = earned - tax
-	profit_value.text = "$" + UiTheme.format_money(profit)
-	profit_value.modulate = UiTheme.COLOR_SUCCESS if profit >= 0.0 else UiTheme.COLOR_DANGER
+	tax_value.text = "-$" + UiTheme.format_money(tax)
+	profit_value.text = "$" + UiTheme.format_money(GameManager.run_money)
+	var next_day: int = GameManager.current_order + 1
+	next_target_value.text = "Meta de mañana: $" + UiTheme.format_money(GameManager.get_order_target_for(next_day))
+	var recent: Array[String] = AchievementManager.take_recent_unlocks()
+	achievements_label.visible = not recent.is_empty()
+	achievements_label.text = "Logros de hoy: " + ", ".join(recent)
+	_deal_cards()
 
-	# Vista previa del objetivo del próximo día (debajo del impuesto del resumen).
-	next_target_value.text = "$" + UiTheme.format_money(GameManager.get_order_target_for(GameManager.current_order + 1))
-
+func _deal_cards() -> void:
+	selected_card = {}
 	for child in cards_container.get_children():
+		cards_container.remove_child(child)
 		child.queue_free()
-
-	var owned_flags: Array[String] = []
-	if StatsManager.has_first_candy_free():
-		owned_flags.append("first_candy_free")
-	if StatsManager.has_streak_keep():
-		owned_flags.append("streak_keep")
-	var cards: Array[Dictionary] = CardDatabase.get_random_cards(3, owned_flags)
-
+	var special: bool = DayOrders.is_special(current_completed_order)
+	subtitle_label.text = "Premio del pedido especial" if special else "Elige un comodín"
+	_prize_icon.visible = special
+	var count: int = BASE_CARDS + (1 if StatsManager.has_perk("perk_mano") else 0)
+	var cards: Array[Dictionary] = CardDatabase.get_random_cards(count, StatsManager.get_exhausted_card_effects(), 1 if special else 0)
 	for card_data in cards:
-		var widget := CardFlipWidget.new()
-		widget.configure(card_data)
-		widget.chosen.connect(_on_card_selected)
-		cards_container.add_child(widget)
+		var card := JokerCard.new()
+		var family: String = CardDatabase.family_of(card_data["effect_type"])
+		var info: Dictionary = CardDatabase.FAMILIES[family]
+		var progress: int = StatsManager.get_family_count(family) % CardDatabase.SET_SIZE
+		card.setup(card_data, card_max_width, "%s %d/%d" % [info["name"], progress, CardDatabase.SET_SIZE])
+		card.tapped.connect(select_card)
+		cards_container.add_child(card)
+	SoundManager.play_event("card_deal")
+	preview_label.text = "Toca una carta para ver qué cambia."
+	choose_button.disabled = true
+	_refresh_reroll()
 	_resize_cards.call_deferred()
 
+func select_card(card_data: Dictionary) -> void:
+	if _selection_committed:
+		return
+	selected_card = card_data
+	SoundManager.play_event("card_flip")
+	for card: JokerCard in cards_container.get_children():
+		card.selected = card.data == card_data
+	var text: String = StatsManager.preview_card(card_data["effect_type"], float(card_data["effect_value"]))
+	var family: String = CardDatabase.family_of(card_data["effect_type"])
+	var info: Dictionary = CardDatabase.FAMILIES[family]
+	var after: int = StatsManager.get_family_count(family) + 1
+	if after % CardDatabase.SET_SIZE == 0:
+		text += "\n¡Completa %s! %s" % [info["name"], info["bonus_text"]]
+	else:
+		text += "\n%s %d/%d para %s" % [info["name"], after % CardDatabase.SET_SIZE, CardDatabase.SET_SIZE, info["bonus_text"]]
+	preview_label.text = text
+	choose_button.disabled = false
+
+func _refresh_reroll() -> void:
+	var price: float = GameManager.get_card_reroll_price()
+	reroll_button.text = "OTRAS CARTAS · GRATIS" if price <= 0.0 else "OTRAS CARTAS · $" + UiTheme.format_money(price)
+	reroll_button.disabled = GameManager.run_money < price
+
+func _on_reroll_pressed() -> void:
+	if _selection_committed or not GameManager.spend_run_money(GameManager.get_card_reroll_price()):
+		return
+	GameManager.card_rerolls_today += 1
+	SoundManager.play_event("reroll")
+	profit_value.text = "$" + UiTheme.format_money(GameManager.run_money)
+	_deal_cards()
+
 func _resize_cards() -> void:
-	var widgets := cards_container.get_children()
-	if widgets.is_empty():
+	var cards := cards_container.get_children()
+	if cards.is_empty():
 		return
 	var gap: int = cards_container.get_theme_constant("separation")
-	var width: float = minf(card_max_width, (cards_container.size.x - gap * (widgets.size() - 1)) / widgets.size())
-	for widget in widgets:
-		if widget is CardFlipWidget and not widget.is_queued_for_deletion() and not is_equal_approx(widget.custom_minimum_size.x, width):
-			widget.set_mode(CardFlipWidget.Presentation.PICK, width)
+	var width: float = floorf(minf(card_max_width, (cards_container.size.x - gap * (cards.size() - 1) - 12.0) / cards.size()))
+	for card in cards:
+		if card is JokerCard and not is_equal_approx(card.custom_minimum_size.x, width):
+			card.set_width(width)
 
-func _on_card_selected(card_data: Dictionary) -> void:
-	if _selection_committed or not visible:
+func _on_choose_pressed() -> void:
+	if _selection_committed or not visible or selected_card.is_empty():
 		return
 	_selection_committed = true
 	visible = false
 	SoundManager.play_event("card_select")
-	var effect_value: Variant = card_data["effect_value"] if card_data.has("effect_value") else card_data["effects"]
+	var family: String = CardDatabase.family_of(selected_card["effect_type"])
+	if (StatsManager.get_family_count(family) + 1) % CardDatabase.SET_SIZE == 0:
+		SoundManager.play_event("family_complete")
 	StatsManager.apply_card_upgrade(
-		card_data["id"],
-		card_data["effect_type"],
-		effect_value,
-		card_data["title"]
+		selected_card["id"],
+		selected_card["effect_type"],
+		selected_card["effect_value"],
+		selected_card["title"]
 	)
-	emit_signal("card_chosen", current_completed_order)
+	card_chosen.emit(current_completed_order)

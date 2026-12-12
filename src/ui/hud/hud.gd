@@ -26,8 +26,9 @@ signal save_and_quit_requested
 @onready var money_bar: ProgressBar = $TopContainer/VBox/MoneyBar
 @onready var day_label: Label = $TopContainer/VBox/TopHBox/DayLabel
 @onready var status_info_label: Label = $TopContainer/VBox/TopHBox/StatusInfoLabel
-@onready var stats_btn: Button = $BottomContainer/ButtonsHBox/StatsButton
-@onready var pause_btn: Button = $BottomContainer/ButtonsHBox/PauseButton
+@onready var stats_btn: Button = $TopContainer/VBox/TopHBox/StatsButton
+@onready var pause_btn: Button = $TopContainer/VBox/TopHBox/PauseButton
+@onready var modifier_label: Label = $TopContainer/VBox/ModifierLabel
 @onready var pause_panel: Control = $PausePanel
 @onready var pause_card: PanelContainer = $PausePanel/Card
 @onready var pause_day_label: Label = $PausePanel/Card/PauseVBox/PauseDayLabel
@@ -40,20 +41,19 @@ signal save_and_quit_requested
 @onready var settings_section: SettingsSection = $PausePanel/Card/SettingsVBox/SettingsSection
 @onready var settings_back_btn: Button = $PausePanel/Card/SettingsVBox/SettingsBackButton
 @onready var pause_confirm_dialog: ConfirmDialog = $PauseConfirmDialog
-@onready var streak_ring: StreakRing = $TopContainer/VBox/Telemetry/StreakRing
+@onready var streak_ring: StreakRing = $BottomContainer/CornersHBox/StreakPanel/StreakRing
 @onready var time_bar: ProgressBar = $TopContainer/VBox/Resources/TimeBar
 @onready var time_label: Label = $TopContainer/VBox/Resources/TimeBar/TimeLabel
 @onready var energy_bar: ProgressBar = $TopContainer/VBox/Resources/EnergyBar
 @onready var energy_label: Label = $TopContainer/VBox/Resources/EnergyBar/EnergyLabel
-@onready var rate_value: Label = $TopContainer/VBox/Telemetry/RatePanel/VBox/RateValue
-@onready var multiplier_value: Label = $TopContainer/VBox/Telemetry/RatePanel/VBox/MultiplierValue
+@onready var multiplier_value: Label = $BottomContainer/CornersHBox/StreakPanel/MultiplierValue
 @onready var milestone_label: Label = $MilestoneLabel
 @onready var ach_toast: PanelContainer = $ToastLayer/AchToast
 @onready var ach_icon: Label = $ToastLayer/AchToast/HBox/AchIcon
 @onready var ach_title: Label = $ToastLayer/AchToast/HBox/VBox/AchTitle
 @onready var ach_desc: Label = $ToastLayer/AchToast/HBox/VBox/AchDesc
-@onready var tool_icon: TextureRect = $TopContainer/VBox/Telemetry/ToolPanel/VBox/ToolIcon
-@onready var tool_power_label: Label = $TopContainer/VBox/Telemetry/ToolPanel/VBox/ToolPowerLabel
+@onready var tool_icon: TextureRect = $BottomContainer/CornersHBox/ToolPanel/Badge/ToolIcon
+@onready var tool_power_label: Label = $BottomContainer/CornersHBox/ToolPanel/ToolPowerLabel
 
 # Pool de frases que se muestran en el centro al alcanzar un hito de racha.
 const STREAK_PHRASES: Array[String] = [
@@ -70,21 +70,25 @@ var _milestone_tween: Tween
 var _last_streak_multiplier: float = 1.0
 
 func _ready() -> void:
-	UiTheme.decorate_panel($TopContainer)
-	UiTheme.decorate_panel(ach_toast)
 	var icons := preload("res://src/ui/theme/gummy_icons.gd")
 	stats_btn.icon = icons.texture("stats")
 	stats_btn.expand_icon = true
-	stats_btn.text = "Datos"
-	pause_btn.text = "Pausa"
+	stats_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pause_btn.icon = icons.texture("pause")
 	pause_btn.expand_icon = true
-	settings_btn.icon = icons.texture("settings")
-	settings_btn.expand_icon = true
 	settings_btn.text = "AJUSTES"
+	continue_btn.text = "CONTINUAR"
+	save_and_quit_btn.text = "GUARDAR Y SALIR"
+	pause_quit_btn.text = "SALIR DEL NEGOCIO"
 	_resource_icon(money_bar, money_label, icons.texture("money"))
 	_resource_icon(time_bar, time_label, icons.texture("time"))
 	_resource_icon(energy_bar, energy_label, icons.texture("energy"))
+	# La racha lleva una llama en lugar de la palabra "racha".
+	var streak_caption := get_node_or_null("BottomContainer/CornersHBox/StreakPanel/StreakRing/Center/CaptionLabel") as Label
+	if streak_caption != null:
+		icons.replace_label(streak_caption, "streak_flame")
+		streak_caption.custom_minimum_size = Vector2(34, 34)
 	GameManager.money_changed.connect(_on_money_changed)
 	GameManager.order_progress_changed.connect(_on_order_progress_changed)
 	GameManager.order_goal_reached.connect(_on_order_goal_reached)
@@ -95,6 +99,8 @@ func _ready() -> void:
 	GameManager.streak_changed.connect(_on_streak_changed)
 	GameManager.streak_milestone.connect(_on_streak_milestone)
 	GameManager.streak_broken.connect(_flash_streak_break)
+	GameManager.day_started.connect(_update_day_rule)
+	StatsManager.stats_updated.connect(func(): _update_day_rule(GameManager.current_order))
 	AchievementManager.achievement_unlocked.connect(_on_achievement_unlocked)
 
 	# Las acciones secundarias conservan el tema; Continuar es la acción principal.
@@ -111,7 +117,6 @@ func _ready() -> void:
 	save_and_quit_btn.pressed.connect(_on_save_and_quit_pressed)
 	pause_confirm_dialog.confirmed.connect(_on_quit_confirmed)
 	_update_tool_display()
-	_update_launch_rate_display()
 	_last_streak_multiplier = GameManager.get_streak_multiplier()
 	_set_multiplier_display(_last_streak_multiplier)
 	_on_streak_changed(GameManager.current_streak, _last_streak_multiplier)
@@ -138,9 +143,17 @@ func _resource_icon(bar: ProgressBar, label: Label, texture: Texture2D) -> void:
 	label.offset_left = 42
 	label.offset_right = -12
 
+# Recuerda la regla del pedido especial mientras se juega.
+func _update_day_rule(day: int) -> void:
+	var modifier: Dictionary = GameManager.get_modifier_for(day)
+	modifier_label.visible = not modifier.is_empty()
+	if not modifier.is_empty():
+		modifier_label.text = str(modifier["name"]).to_upper() + " · " + str(modifier["rule"])
+		modifier_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
 func _on_stats_updated() -> void:
 	_update_tool_display()
-	_update_launch_rate_display()
+	_update_hits_label()
 	_on_streak_changed(GameManager.current_streak, GameManager.get_streak_multiplier())
 
 func _update_tool_display() -> void:
@@ -151,12 +164,6 @@ func _update_tool_display() -> void:
 	var power: float = StatsManager.get_final_damage()
 	var crit_mult: float = StatsManager.get_final_critical_multiplier()
 	tool_power_label.text = "%s | ×%s" % [UiTheme.format_compact(power), UiTheme.format_compact(crit_mult)]
-
-func _update_launch_rate_display() -> void:
-	# Contador informativo: NO es un recurso consumible, asi que va fuera del
-	# anillo de racha, en una pieza compacta con su propia jerarquia visual.
-	var rate: float = StatsManager.get_final_launch_rate()
-	rate_value.text = "Ritmo · " + UiTheme.format_stat(rate) + " cubos/s"
 
 var _last_money: float = -1.0
 var _order_target: float = 0.0
@@ -172,15 +179,15 @@ func _on_money_changed(amount: float) -> void:
 # el objetivo y pasa a mostrar la ganancia extra del día, que es lo único que
 # sigue aumentando al seguir produciendo gomitas.
 func _update_money_display(amount: float) -> void:
-	status_info_label.text = "Saldo $" + UiTheme.format_money(amount)
+	status_info_label.text = "$" + UiTheme.format_money(amount)
 	if _is_bonus_phase():
 		money_label.theme_type_variation = &"BonusValue"
 		money_label.text = "BONUS  +$" + UiTheme.format_money(GameManager.get_order_bonus())
 		money_label.modulate = Color.WHITE
 	else:
-		money_label.theme_type_variation = &"Subtitle"
+		money_label.theme_type_variation = &"BarValue"
 		# El día 1 no tiene cuota: decirlo en vez de mostrar "$0 / $0".
-		money_label.text = "Día sin cuota" if _order_target <= 0.0 else "Hoy $" + UiTheme.format_money(GameManager.order_progress) + " / $" + UiTheme.format_money(_order_target)
+		money_label.text = "Día sin cuota" if _order_target <= 0.0 else "Meta  $" + UiTheme.format_money(GameManager.order_progress) + " / $" + UiTheme.format_money(_order_target)
 		money_label.modulate = Color.WHITE
 
 # ¿Se ha cumplido ya la cuota del día? A partir de ese momento todo el dinero que
@@ -191,7 +198,7 @@ func _is_bonus_phase() -> bool:
 func _on_order_progress_changed(progress: float, target: float) -> void:
 	_order_target = target
 	var bonus_phase: bool = _is_bonus_phase()
-	day_label.text = ("Día " + str(GameManager.current_order) + " · BONUS") if bonus_phase else ("Día " + str(GameManager.current_order))
+	day_label.text = ("DÍA " + str(GameManager.current_order) + " · BONUS") if bonus_phase else ("DÍA " + str(GameManager.current_order))
 	day_label.modulate = UiTheme.COLOR_ACCENT if bonus_phase else Color.WHITE
 	money_bar.theme_type_variation = &"BonusBar" if bonus_phase else &"MoneyBar"
 	money_bar.tooltip_text = "Generado $" + UiTheme.format_money(progress) + " · Meta $" + UiTheme.format_money(target)
@@ -210,7 +217,7 @@ func _on_order_goal_reached(_bonus: float) -> void:
 	_on_order_progress_changed(GameManager.order_progress, GameManager.order_target)
 
 func _show_bonus_banner() -> void:
-	milestone_label.text = "🎯 ¡META CUMPLIDA!  BONUS"
+	milestone_label.text = "¡META CUMPLIDA!"
 	milestone_label.modulate = UiTheme.COLOR_ACCENT
 	milestone_label.scale = Vector2(0.85, 0.85)
 	if _milestone_tween and _milestone_tween.is_valid():
@@ -221,11 +228,17 @@ func _show_bonus_banner() -> void:
 	_milestone_tween.tween_property(milestone_label, "scale", Vector2(1.0, 1.0), 0.3).set_delay(0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_milestone_tween.tween_property(milestone_label, "modulate:a", 0.0, 0.45).set_delay(1.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
+# La resistencia se lee mejor como "golpes que quedan".
+func _update_hits_label() -> void:
+	var cost: float = maxf(StatsManager.get_final_energy_cost(), 0.01)
+	var hits: int = int(floor(GameManager.current_energy / cost + 0.001))
+	energy_label.text = UiTheme.format_count(hits) + (" golpe" if hits == 1 else " golpes")
+
 func _on_energy_changed(current_e: float, max_e: float) -> void:
 	# La estamina es estado de partida: barra propia en el panel superior.
 	energy_bar.max_value = max_e
 	energy_bar.value = clampf(current_e, 0.0, max_e)
-	energy_label.text = UiTheme.format_count(ceili(current_e)) + " / " + UiTheme.format_count(ceili(max_e))
+	_update_hits_label()
 	var low: bool = current_e <= max_e * 0.2
 	energy_label.modulate = Color(1, 0.55, 0.55) if low else Color.WHITE
 	if low and not _last_energy_low and GameManager.is_round_active:
@@ -287,7 +300,7 @@ func _on_streak_changed(streak: int, multiplier: float) -> void:
 	_last_streak_multiplier = multiplier
 
 func _set_multiplier_display(multiplier: float) -> void:
-	multiplier_value.text = "🔥 x" + UiTheme.format_stat(multiplier)
+	multiplier_value.text = "x" + UiTheme.format_stat(multiplier)
 
 func _cancel_multiplier_fly() -> void:
 	if _multiplier_fly_tween and _multiplier_fly_tween.is_valid():
@@ -352,7 +365,7 @@ func _on_streak_milestone(_milestone: int) -> void:
 	if STREAK_PHRASES.is_empty():
 		return
 	var phrase: String = STREAK_PHRASES[randi() % STREAK_PHRASES.size()]
-	milestone_label.text = "🔥 " + phrase
+	milestone_label.text = phrase
 	milestone_label.modulate = Color(1, 1, 1, 1)
 	milestone_label.scale = Vector2(0.8, 0.8)
 	if _milestone_tween and _milestone_tween.is_valid():
@@ -382,9 +395,18 @@ func _show_next_achievement() -> void:
 		return
 	_ach_showing = true
 	var def: Dictionary = _ach_queue.pop_front()
-	preload("res://src/ui/theme/gummy_icons.gd").replace_label(ach_icon, "achievement")
-	ach_title.text = "Logro completado"
-	ach_desc.text = str(def.get("name", "¡Logro conseguido!"))
+	var tier: int = clampi(int(def.get("tier", 1)), 1, 4)
+	preload("res://src/ui/theme/gummy_icons.gd").replace_label(ach_icon, ["", "medal_bronze", "medal_silver", "medal_gold", "medal_platinum"][tier])
+	ach_icon.custom_minimum_size = Vector2(72, 72)
+	ach_title.text = "Logro · " + AchievementManager.TIER_NAMES[tier]
+	ach_title.self_modulate = AchievementManager.TIER_COLORS[tier]
+	ach_desc.text = "%s   +%d ⭐" % [str(def.get("name", "¡Logro conseguido!")), int(def.get("reward", 0))]
+	if _ach_queue.size() > 0:
+		var reward: int = 0
+		for pending: Dictionary in _ach_queue:
+			reward += int(pending.get("reward", 0))
+		ach_desc.text += "\ny %d más (+%d ⭐)" % [_ach_queue.size(), reward]
+		_ach_queue.clear()
 	# Entrada y salida discretas sin procesar la partida (fade + escala suave,
 	# sin mover la posición para no chocar con los anchors del panel).
 	if _ach_toast_tween and _ach_toast_tween.is_valid():
@@ -415,7 +437,7 @@ func _on_pause_button_pressed() -> void:
 ## También lo usan el botón Atrás y el paso a segundo plano.
 func open_pause() -> void:
 	GameManager.pause_turn()
-	pause_day_label.text = "📋 Día " + str(GameManager.current_order)
+	pause_day_label.text = "Día " + str(GameManager.current_order)
 	pause_vbox.visible = true
 	settings_vbox.visible = false
 	pause_panel.visible = true

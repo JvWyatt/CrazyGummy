@@ -11,3 +11,6 @@ damage = 10.0
 unlock_order = 2
 price = 100
 icon = "🍴"
+trait_name = "Filo largo"
+trait_desc = "Alcanza cubos un 35% más lejos."
+reach = 1.35

@@ -9,3 +9,5 @@ name = "Ritmo Veloz"
 desc = "+10% ritmo de cubos"
 cost = 1
 icon = "🚀"
+branch = "negocio"
+order = 1

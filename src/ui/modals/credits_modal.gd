@@ -24,7 +24,7 @@ func _ready() -> void:
 func open_modal(completed_order: int) -> void:
 	visible = true
 	UiTheme.pop_in($Panel)
-	title_label.text = "🎬 ¡CRÉDITOS!"
+	title_label.text = "¡CRÉDITOS!"
 	subtitle_label.text = "¡Completaste los " + str(completed_order) + " días del juego!"
 	# Muestra la cuota del día alcanzado (objetivo cumplido). Los días siguen
 	# creciendo tras el 100 para quien quiera batir nuevos récords.

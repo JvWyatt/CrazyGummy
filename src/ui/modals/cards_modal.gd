@@ -3,13 +3,11 @@ extends Control
 # CardsModal: galería de comodines (descubiertos históricamente, o los activos
 # en la partida actual). Solo lectura, no modifica balance.
 #
-# PRESENTACION: rejilla de miniaturas reales —el mismo CardFlipWidget que se usa
-# en la pantalla de elección, en modo THUMBNAIL— en lugar del listado de texto.
+# PRESENTACION: rejilla de cartas reales (JokerCard), las mismas de la elección.
 # PC: descripción al pasar el ratón. Móvil: panel de texto al tocar la carta.
-# No hay reversos ni cartas ampliadas en esta sección.
 # ============================================================================
 
-@export_range(104.0, 240.0) var thumbnail_width: float = 128.0
+@export_range(104.0, 240.0) var thumbnail_width: float = 164.0
 
 @onready var title_label: Label = $Panel/VBox/HeaderHBox/TitleLabel
 @onready var close_button: Button = $Panel/VBox/HeaderHBox/CloseButton
@@ -28,13 +26,13 @@ func _input(event: InputEvent) -> void:
 		_close_detail()
 
 func open_discovered_cards() -> void:
-	title_label.text = "🃏 Comodines descubiertos"
+	title_label.text = "COMODINES"
 	visible = true
 	UiTheme.pop_in($Panel)
 	_refresh_cards(SaveManager.get_discovered_cards())
 
 func open_active_cards() -> void:
-	title_label.text = "ⓘ Comodines activos"
+	title_label.text = "ACTIVOS"
 	visible = true
 	UiTheme.pop_in($Panel)
 	var active_ids: Array = []
@@ -68,14 +66,12 @@ func _refresh_cards(card_ids: Array) -> void:
 
 	_update_rarity_legend(found_cards)
 
-# Miniatura de la rejilla: el MISMO componente de carta de la pantalla de
-# elección, en modo THUMBNAIL (sin botón: al tocarla pide abrirla en grande).
-func _make_thumbnail(card_data: Dictionary) -> CardFlipWidget:
-	var thumb := CardFlipWidget.new()
-	thumb.set_mode(CardFlipWidget.Presentation.THUMBNAIL, thumbnail_width)
-	thumb.configure(card_data)
+# Miniatura de la rejilla: la misma carta de la elección, en pequeño.
+func _make_thumbnail(card_data: Dictionary) -> JokerCard:
+	var thumb := JokerCard.new()
+	thumb.setup(card_data, thumbnail_width)
 	thumb.set_meta("card_id", str(card_data.get("id", "")))
-	thumb.previewed.connect(_on_thumbnail_pressed)
+	thumb.tapped.connect(_on_thumbnail_pressed)
 	return thumb
 
 # --- Vista de detalle -------------------------------------------------------
@@ -87,7 +83,7 @@ func _on_thumbnail_pressed(card_data: Dictionary) -> void:
 func _open_detail(card_data: Dictionary) -> void:
 	var anchor_rect := Rect2(get_global_mouse_position(), Vector2.ZERO)
 	for thumb in cards_grid.get_children():
-		if thumb is CardFlipWidget and not thumb.is_queued_for_deletion() and thumb.get_meta("card_id", "") == str(card_data.get("id", "")):
+		if thumb is JokerCard and not thumb.is_queued_for_deletion() and thumb.get_meta("card_id", "") == str(card_data.get("id", "")):
 			anchor_rect = thumb.get_global_rect()
 			break
 	card_tooltip.show_at(str(card_data.get("title", "Comodín")) + "\n" + str(card_data.get("desc", "")), anchor_rect, get_viewport().get_visible_rect())
@@ -121,6 +117,6 @@ func _sort_by_rarity(a: Dictionary, b: Dictionary) -> bool:
 # --- Cierre -----------------------------------------------------------------
 
 func _on_close_pressed() -> void:
-	SoundManager.play_click()
+	SoundManager.play_back()
 	_close_detail()
 	visible = false

@@ -2,7 +2,7 @@
 
 Cada tipo de recurso tiene una sola jerarquía:
 
-- `audio/`: música y SFX por contexto; [mapa de eventos](audio/AUDIO_MAP.md).
+- `audio/`: música y SFX por contexto; [mapa](audio/AUDIO_MAP.md) y [informe de diseño sonoro](../AUDIO_DESIGN_REPORT.md).
 - `models/`: 7 cubos, 16 geometrías de gomitas para 20 recetas y 1 obstáculo.
 - `materials/`: paleta, acabados gummy/azúcar/oro y material del obstáculo.
 - `effects/`: malla de fragmentos compartida por las partículas.

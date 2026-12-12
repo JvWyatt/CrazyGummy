@@ -6,7 +6,7 @@
 script = ExtResource("1_run")
 id = "launch_rate"
 name = "Ritmo"
-desc = "+5% ritmo de cubos"
+desc = "+8% cubos y +3% ganancias"
 base_cost = 3
 cost_mult = 1.5
 icon = "🚀"

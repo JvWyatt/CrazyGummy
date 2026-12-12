@@ -53,13 +53,13 @@ autowrap_mode = 3
 
 [node name="PrestigeLabel" type="Label" parent="Panel/VBox/HeaderHBox" unique_id=337771644]
 layout_mode = 2
-theme_type_variation = &"Body"
-text = "⭐ 0 Rep."
+theme_type_variation = &"HudMoney"
+text = "0 ⭐"
 
 [node name="CloseButton" type="Button" parent="Panel/VBox/HeaderHBox" unique_id=1674309861]
 custom_minimum_size = Vector2(56, 56)
 layout_mode = 2
-text = "✖"
+text = ""
 
 [node name="HSeparator" type="HSeparator" parent="Panel/VBox" unique_id=1053700887]
 layout_mode = 2
@@ -67,20 +67,16 @@ layout_mode = 2
 [node name="HelpLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2
 theme_type_variation = &"CaptionLabel"
-text = "Mejoras permanentes para todos tus negocios."
+text = "Mejoras permanentes. Gana ⭐ con días, pedidos y logros."
 autowrap_mode = 3
 
 [node name="ScrollContainer" type="ScrollContainer" parent="Panel/VBox" unique_id=1404349458]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 script = ExtResource("2_touch_scroll")
 
-[node name="ItemsGrid" type="Container" parent="Panel/VBox/ScrollContainer" unique_id=433537826]
+[node name="Branches" type="VBoxContainer" parent="Panel/VBox/ScrollContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
-script = ExtResource("3_grid")
-min_card_width = 240.0
-max_columns = 2
-uniform_card_size = true
-h_separation = 16
-v_separation = 16
+theme_override_constants/separation = 14

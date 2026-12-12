@@ -114,7 +114,7 @@ func _number(value: float) -> String:
 	return UiTheme.format_stat(value)
 
 func _on_close_pressed() -> void:
-	SoundManager.play_click()
+	SoundManager.play_back()
 	visible = false
 	emit_signal("modal_closed")
 

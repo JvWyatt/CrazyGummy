@@ -11,3 +11,6 @@ damage = 95.0
 unlock_order = 9
 price = 15218847
 icon = "⚔️"
+trait_name = "Cadena"
+trait_desc = "Al romper un cubo, el golpe salta al más cercano."
+chain = 1.0

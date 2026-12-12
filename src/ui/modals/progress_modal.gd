@@ -33,5 +33,5 @@ func _add_row(label_text: String, value_text: String) -> void:
 	progress_container.add_child(card)
 
 func _on_close_pressed() -> void:
-	SoundManager.play_click()
+	SoundManager.play_back()
 	visible = false

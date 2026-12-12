@@ -21,7 +21,6 @@ static func create(border_color: Variant = null) -> ShopCard:
 func _ready() -> void:
 	_bind_nodes()
 	UiTheme.add_hover_scale(action_button)
-	UiTheme.decorate_panel(self)
 
 func _bind_nodes() -> void:
 	action_button = get_node("Content/ActionButton")

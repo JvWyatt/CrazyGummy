@@ -26,6 +26,24 @@ shadow_color = Color(0, 0, 0, 0.5)
 shadow_size = 12
 shadow_offset = Vector2(0, 4)
 
+[sub_resource type="StyleBoxEmpty" id="SB_empty"]
+
+[sub_resource type="StyleBoxFlat" id="SB_badge"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.14, 0.08, 0.25, 0.95)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(1, 0.835, 0.29, 1)
+corner_radius_top_left = 54
+corner_radius_top_right = 54
+corner_radius_bottom_right = 54
+corner_radius_bottom_left = 54
+
 [node name="HUD" type="Control" unique_id=141023235]
 layout_mode = 3
 anchors_preset = 15
@@ -41,203 +59,129 @@ script = ExtResource("1_hud")
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_left = 24.0
-offset_top = 32.0
-offset_right = -24.0
-offset_bottom = 32.0
+offset_left = 20.0
+offset_top = 24.0
+offset_right = -20.0
+offset_bottom = 24.0
 grow_horizontal = 2
 mouse_filter = 2
+theme_override_styles/panel = SubResource("SB_empty")
 
 [node name="VBox" type="VBoxContainer" parent="TopContainer" unique_id=1582016736]
 layout_mode = 2
-theme_override_constants/separation = 10
+mouse_filter = 2
+theme_override_constants/separation = 12
 
 [node name="TopHBox" type="HBoxContainer" parent="TopContainer/VBox" unique_id=779290170]
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
 
-[node name="DayLabel" type="Label" parent="TopContainer/VBox/TopHBox" unique_id=1629777134]
+[node name="DayLabel" type="Label" parent="TopContainer/VBox/TopHBox"]
 layout_mode = 2
-theme_type_variation = &"Subtitle"
-text = " Día 1"
+theme_type_variation = &"HudPill"
+text = "DÍA 1"
+horizontal_alignment = 1
+vertical_alignment = 1
+custom_minimum_size = Vector2(150, 68)
 
-[node name="Spacer" type="Control" parent="TopContainer/VBox/TopHBox" unique_id=1902699329]
+[node name="Spacer" type="Control" parent="TopContainer/VBox/TopHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 2
 
-[node name="StatusInfoLabel" type="Label" parent="TopContainer/VBox/TopHBox" unique_id=237710360]
+[node name="StatusInfoLabel" type="Label" parent="TopContainer/VBox/TopHBox"]
 layout_mode = 2
-theme_type_variation = &"Body"
-text = "Negocio 1"
+theme_type_variation = &"HudMoney"
+text = "$0"
+horizontal_alignment = 1
+vertical_alignment = 1
+custom_minimum_size = Vector2(170, 68)
+
+[node name="StatsButton" type="Button" parent="TopContainer/VBox/TopHBox"]
+custom_minimum_size = Vector2(72, 68)
+layout_mode = 2
+tooltip_text = "Datos del negocio"
+
+[node name="PauseButton" type="Button" parent="TopContainer/VBox/TopHBox"]
+custom_minimum_size = Vector2(72, 68)
+layout_mode = 2
+tooltip_text = "Pausa"
 
 [node name="MoneyBar" type="ProgressBar" parent="TopContainer/VBox" unique_id=439166215]
-custom_minimum_size = Vector2(0, 42)
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
+mouse_filter = 2
 theme_type_variation = &"MoneyBar"
 show_percentage = false
 
-[node name="MoneyLabel" type="Label" parent="TopContainer/VBox/MoneyBar" unique_id=270897453]
+[node name="MoneyLabel" type="Label" parent="TopContainer/VBox/MoneyBar"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_bottom = -4.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_type_variation = &"Subtitle"
-text = "💰   $0 / $0"
+theme_type_variation = &"BarValue"
+text = "Meta $0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Resources" type="HBoxContainer" parent="TopContainer/VBox" unique_id=1094963397]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 14
 
 [node name="TimeBar" type="ProgressBar" parent="TopContainer/VBox/Resources" unique_id=379273241]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 2
 theme_type_variation = &"TimeBar"
 show_percentage = false
 
-[node name="TimeLabel" type="Label" parent="TopContainer/VBox/Resources/TimeBar" unique_id=912004471]
+[node name="TimeLabel" type="Label" parent="TopContainer/VBox/Resources/TimeBar"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_bottom = -4.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_type_variation = &"Body"
-text = "⏱ 60s / 60s"
+theme_type_variation = &"BarValue"
+text = "60 s"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="EnergyBar" type="ProgressBar" parent="TopContainer/VBox/Resources" unique_id=1030244770]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 2
 theme_type_variation = &"EnergyBar"
 show_percentage = false
 
-[node name="EnergyLabel" type="Label" parent="TopContainer/VBox/Resources/EnergyBar" unique_id=154738206]
+[node name="EnergyLabel" type="Label" parent="TopContainer/VBox/Resources/EnergyBar"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_bottom = -4.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_type_variation = &"Body"
-text = "⚡ 100 / 100"
+theme_type_variation = &"BarValue"
+text = "100 golpes"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Telemetry" type="HBoxContainer" parent="TopContainer/VBox" unique_id=9110354]
+[node name="ModifierLabel" type="Label" parent="TopContainer/VBox"]
 layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 0
-
-[node name="ToolPanel" type="HBoxContainer" parent="TopContainer/VBox/Telemetry" unique_id=548176259]
-custom_minimum_size = Vector2(200, 96)
-layout_mode = 2
-size_flags_horizontal = 0
-mouse_filter = 2
-theme_override_constants/separation = 12
-alignment = 1
-
-[node name="VBox" type="VBoxContainer" parent="TopContainer/VBox/Telemetry/ToolPanel" unique_id=954260135]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-theme_override_constants/separation = 6
-alignment = 1
-
-[node name="ToolIcon" type="TextureRect" parent="TopContainer/VBox/Telemetry/ToolPanel/VBox" unique_id=154738208]
-custom_minimum_size = Vector2(64, 64)
-layout_mode = 2
-size_flags_horizontal = 4
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="ToolPowerLabel" type="Label" parent="TopContainer/VBox/Telemetry/ToolPanel/VBox" unique_id=1806806473]
-layout_mode = 2
-theme_type_variation = &"Body"
-text = "5 | ×1.5"
+theme_type_variation = &"HudRule"
+text = ""
 horizontal_alignment = 1
-
-[node name="LeftSpace" type="Control" parent="TopContainer/VBox/Telemetry" unique_id=2094695337]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="StreakRing" type="Control" parent="TopContainer/VBox/Telemetry" unique_id=1418186780]
-custom_minimum_size = Vector2(96, 96)
-layout_mode = 2
-mouse_filter = 2
-script = ExtResource("5_ring")
-ring_width = 7.0
-inner_width = 2.0
-
-[node name="Center" type="VBoxContainer" parent="TopContainer/VBox/Telemetry/StreakRing" unique_id=34174651]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-theme_override_constants/separation = 0
-alignment = 1
-
-[node name="CaptionLabel" type="Label" parent="TopContainer/VBox/Telemetry/StreakRing/Center" unique_id=1463241179]
-layout_mode = 2
-theme_type_variation = &"Body"
-text = "RACHA"
-horizontal_alignment = 1
-
-[node name="ValueLabel" type="Label" parent="TopContainer/VBox/Telemetry/StreakRing/Center" unique_id=2085544077]
-layout_mode = 2
-theme_type_variation = &"Subtitle"
-text = "0"
-horizontal_alignment = 1
-
-[node name="MultiplierLabel" type="Label" parent="TopContainer/VBox/Telemetry/StreakRing/Center" unique_id=477832939]
+vertical_alignment = 1
 visible = false
-layout_mode = 2
-theme_type_variation = &"Subtitle"
-text = "x1.0"
-horizontal_alignment = 1
-
-[node name="RightSpace" type="Control" parent="TopContainer/VBox/Telemetry" unique_id=1794167727]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="RatePanel" type="HBoxContainer" parent="TopContainer/VBox/Telemetry" unique_id=548176260]
-custom_minimum_size = Vector2(200, 96)
-layout_mode = 2
-size_flags_horizontal = 0
-mouse_filter = 2
-theme_override_constants/separation = 12
-alignment = 2
-
-[node name="VBox" type="VBoxContainer" parent="TopContainer/VBox/Telemetry/RatePanel" unique_id=954260136]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-theme_override_constants/separation = 6
-alignment = 1
-
-[node name="RateValue" type="Label" parent="TopContainer/VBox/Telemetry/RatePanel/VBox" unique_id=154738207]
-layout_mode = 2
-theme_type_variation = &"Body"
-text = "🧊   1 cubos/s"
-horizontal_alignment = 1
-
-[node name="MultiplierValue" type="Label" parent="TopContainer/VBox/Telemetry/RatePanel/VBox" unique_id=1806806472]
-layout_mode = 2
-theme_type_variation = &"Subtitle"
-text = "🔥   Multi: x1"
-horizontal_alignment = 1
 
 [node name="BottomContainer" type="VBoxContainer" parent="." unique_id=193488530]
 layout_mode = 1
@@ -246,28 +190,105 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 20.0
-offset_top = -81.0
+offset_top = -184.0
 offset_right = -20.0
-offset_bottom = -25.0
+offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_constants/separation = 10
+mouse_filter = 2
+alignment = 2
+
+[node name="CornersHBox" type="HBoxContainer" parent="BottomContainer"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ToolPanel" type="VBoxContainer" parent="BottomContainer/CornersHBox"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Badge" type="PanelContainer" parent="BottomContainer/CornersHBox/ToolPanel"]
+custom_minimum_size = Vector2(108, 108)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("SB_badge")
+
+[node name="ToolIcon" type="TextureRect" parent="BottomContainer/CornersHBox/ToolPanel/Badge"]
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ToolPowerLabel" type="Label" parent="BottomContainer/CornersHBox/ToolPanel"]
+layout_mode = 2
+theme_type_variation = &"HudSmall"
+text = "5 | ×1.5"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Spacer" type="Control" parent="BottomContainer/CornersHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="StreakPanel" type="VBoxContainer" parent="BottomContainer/CornersHBox"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="StreakRing" type="Control" parent="BottomContainer/CornersHBox/StreakPanel"]
+custom_minimum_size = Vector2(112, 112)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("5_ring")
+ring_width = 9.0
+inner_width = 2.0
+
+[node name="Center" type="VBoxContainer" parent="BottomContainer/CornersHBox/StreakPanel/StreakRing"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = -4
 alignment = 1
 
-[node name="ButtonsHBox" type="HBoxContainer" parent="BottomContainer" unique_id=1636912296]
+[node name="CaptionLabel" type="Label" parent="BottomContainer/CornersHBox/StreakPanel/StreakRing/Center"]
 layout_mode = 2
-theme_override_constants/separation = 10
-alignment = 1
+theme_type_variation = &"HudSmall"
+text = "racha"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="StatsButton" type="Button" parent="BottomContainer/ButtonsHBox" unique_id=934254969]
-custom_minimum_size = Vector2(148, 56)
+[node name="ValueLabel" type="Label" parent="BottomContainer/CornersHBox/StreakPanel/StreakRing/Center"]
 layout_mode = 2
-text = "📊 Datos"
+theme_type_variation = &"HudValue"
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="PauseButton" type="Button" parent="BottomContainer/ButtonsHBox" unique_id=1983840188]
-custom_minimum_size = Vector2(148, 56)
+[node name="MultiplierLabel" type="Label" parent="BottomContainer/CornersHBox/StreakPanel/StreakRing/Center"]
 layout_mode = 2
-text = "⏸ Pausa"
+theme_type_variation = &"HudValue"
+text = "x1.0"
+horizontal_alignment = 1
+vertical_alignment = 1
+visible = false
+
+[node name="MultiplierValue" type="Label" parent="BottomContainer/CornersHBox/StreakPanel"]
+layout_mode = 2
+theme_type_variation = &"HudSmall"
+text = "x1.0"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="ToastLayer" type="CanvasLayer" parent="." unique_id=1660901840]
 layer = 10
@@ -291,6 +312,7 @@ layout_mode = 2
 theme_override_constants/separation = 16
 
 [node name="AchIcon" type="Label" parent="ToastLayer/AchToast/HBox" unique_id=1949139159]
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 theme_type_variation = &"IconLabel"
 text = "🏆"
@@ -337,7 +359,7 @@ offset_top = -80.0
 offset_bottom = 20.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_type_variation = &"Title"
+theme_type_variation = &"Banner"
 text = "¡DULCE RACHA!"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -382,7 +404,7 @@ theme_override_constants/separation = 16
 [node name="PauseTitle" type="Label" parent="PausePanel/Card/PauseVBox" unique_id=1364902588]
 layout_mode = 2
 theme_type_variation = &"TitleLabel"
-text = "⏸ PAUSA"
+text = "PAUSA"
 horizontal_alignment = 1
 
 [node name="PauseDayLabel" type="Label" parent="PausePanel/Card/PauseVBox" unique_id=606148712]
@@ -394,23 +416,23 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
-text = "▶ CONTINUAR"
+text = "CONTINUAR"
 
 [node name="SettingsButton" type="Button" parent="PausePanel/Card/PauseVBox" unique_id=369007885]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
-text = "⚙️ AJUSTES"
+text = "AJUSTES"
 
 [node name="SaveExitButton" type="Button" parent="PausePanel/Card/PauseVBox" unique_id=2159973340]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-text = "💾 GUARDAR Y SALIR"
+text = "GUARDAR Y SALIR"
 
 [node name="PauseQuitButton" type="Button" parent="PausePanel/Card/PauseVBox" unique_id=11446429]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 theme_type_variation = &"DangerButton"
-text = "🚪 SALIR"
+text = "SALIR DEL NEGOCIO"
 
 [node name="SettingsVBox" type="VBoxContainer" parent="PausePanel/Card" unique_id=1935636313]
 visible = false
@@ -429,7 +451,7 @@ layout_mode = 2
 [node name="SettingsBackButton" type="Button" parent="PausePanel/Card/SettingsVBox" unique_id=430230446]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
-text = "← VOLVER"
+text = "VOLVER"
 
 [node name="PauseConfirmDialog" parent="." unique_id=43942158 instance=ExtResource("3_cd")]
 layout_mode = 1

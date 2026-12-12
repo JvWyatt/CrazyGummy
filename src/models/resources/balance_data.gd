@@ -24,7 +24,9 @@ extends Resource
 # La frecuencia final = base x (1 + bonus run)^nivel x (1 + bonus prestigio)^nivel x comodines.
 @export var base_launch_rate: float = 1.0
 # +5% de ritmo de cubos por cada compra de Ritmo en el mercado.
-@export var run_launch_bonus_per_level: float = 0.05
+@export var run_launch_bonus_per_level: float = 0.08
+## Ganancias que añade además cada nivel de Ritmo.
+@export var run_launch_money_per_level: float = 0.03
 # +10% de frecuencia por cada nivel de prestigio "Ritmo Veloz".
 @export var prestige_launch_bonus_per_level: float = 0.10
 
@@ -43,7 +45,10 @@ extends Resource
 # ---- Progresión del negocio (días/pedidos) ----------------------------------
 # Cuota del día 1 = $0 (regalo); desde el día 2 la cuota es base × growth^(N-2).
 @export var base_order_target: float = 10.0
-@export var order_target_growth: float = 1.21
+@export var order_target_growth: float = 1.3
+## A partir de este día la meta se acelera: así el último tramo exige prestigio.
+@export var order_target_ramp_start: int = 15
+@export var order_target_ramp: float = 0.0025
 # Duración de cada ronda en segundos (límite FIJO, no mejorable).
 @export var round_time_seconds: float = 60.0
 # Día de victoria (al completarlo se muestran los créditos; luego se puede
@@ -54,7 +59,7 @@ extends Resource
 @export var base_max_energy: float = 100.0
 
 # ---- Bonos por nivel de las mejoras del mercado --------------------------------
-@export var run_damage_bonus_per_level: float = 0.05
+@export var run_damage_bonus_per_level: float = 0.1
 # Umbral exclusivo del mercado: por debajo, el incremento porcentual tiene
 # un mínimo de damage_pity_flat_per_level; desde el umbral solo se multiplica.
 @export var damage_pity_floor: float = 10.0
@@ -62,7 +67,9 @@ extends Resource
 @export var run_energy_bonus_per_level: float = 0.05
 @export var run_money_bonus_per_level: float = 0.05
 # +0.1 puntos porcentuales por nivel (probabilidad expresada de 0.0 a 1.0).
-@export var run_jackpot_bonus_per_level: float = 0.001
+@export var run_jackpot_bonus_per_level: float = 0.01
+## Probabilidad de gomita dorada que añade cada nivel de Golpe de Suerte.
+@export var run_luck_golden_per_level: float = 0.002
 
 # ---- Bonos por nivel de prestigio ---------------------------------------------
 @export var prestige_damage_bonus_per_level: float = 0.10

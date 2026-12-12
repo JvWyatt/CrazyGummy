@@ -9,3 +9,5 @@ name = "Buen Proveedor"
 desc = "+10% Multiplicador de Ganancias"
 cost = 1
 icon = "📦"
+branch = "negocio"
+order = 0

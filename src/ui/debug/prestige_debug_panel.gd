@@ -90,13 +90,13 @@ func _build_tools() -> void:
 	var sound_selector := _selector(audio, "Sonido real", catalog.SOUNDS.keys(), func(id: String): return id)
 	_action(audio, "Reproducir (silencio si falta)", func():
 		var id := _selected(sound_selector)
-		if id == "menu_music": SoundManager.play_menu_music()
-		elif id == "game_music": SoundManager.play_game_music()
+		if id.ends_with("_music"): SoundManager.play_music(id)
+		elif id.begins_with("ambient_"): SoundManager._play_ambient(id)
 		else: SoundManager.play_event(id))
 	_action(audio, "Música de menú", SoundManager.play_menu_music)
 	_action(audio, "Música de juego", SoundManager.play_game_music)
 	_action(audio, "Detener audio", func():
-		SoundManager.music_player.stop()
+		SoundManager.stop_music()
 		for sound: AudioStreamPlayer in SoundManager.player_pool:
 			sound.stop()
 	)

@@ -9,3 +9,5 @@ name = "Experiencia"
 desc = "+10% Resistencia Máxima"
 cost = 1
 icon = "🧤"
+branch = "fuerza"
+order = 1

@@ -1,0 +1,52 @@
+Lecho  menú: -32.2 dB RMS   partida: -27.9 dB RMS
+evento                pico     rms  vs lecho  (medias de las tomas aisladas; rango entre variantes)
+button_press         -9.5             +3.2  [-1.2 a +8.2]
+tab_change           -6.6             +3.4
+modal_open           -9.8             +4.9
+button_back         -12.8             +5.3
+modal_close         -11.9             +6.0
+purchase            -10.6             +7.1
+unlock              -16.4             +6.4
+block_launch        -10.4             +3.6  [+0.9 a +6.9]
+stroke               -9.5             +2.6  [+1.0 a +3.9]
+gummy_hit            -5.9             +3.3  [+1.2 a +4.6]
+gummy_break          -7.3             +4.2  [+2.9 a +5.8]
+coin_reward          -7.3             +4.0  [+1.4 a +6.6]
+critical_hit         -6.3             +5.3  [+3.5 a +7.5]
+hard_candy_hit       -3.8             +5.0  [+4.2 a +6.5]
+hard_candy_break     -1.1             +6.1  [+4.2 a +7.5]
+block_miss           -4.3             +3.6  [+2.1 a +6.2]
+chain_pop            -7.0             +4.1  [+3.2 a +5.9]
+tool_equip          -10.8             +5.8
+gold_spawn          -10.4             +7.5
+combo               -12.0             +6.0
+streak_milestone    -11.9             +6.2
+streak_break         -7.1             +5.4
+warning             -11.5             +6.2
+low_energy          -10.6             +5.5
+countdown_tick      -13.6             +4.3
+day_start           -11.5             +5.8
+obstacle_launch     -11.5             +4.8
+offer_reserve        -4.4             +5.7
+special_order       -13.1             +6.1
+trail_select        -12.4             +4.9
+card_flip            -7.7             +1.5
+card_select          -2.6             +6.3
+card_deal            -2.1             +5.4
+reroll               -3.5             +6.1
+family_complete     -10.7             +6.5
+pause_in            -14.1             +5.6
+resume_out           -9.7             +5.9
+action_success      -12.9             +5.8
+prestige_earned     -11.3             +6.3
+jackpot              -8.2            +10.0
+jackpot_grand        -4.9            +15.0
+bonus_start          -9.4             +6.5
+day_complete         -8.0             +6.7
+achievement          -9.1             +6.6
+prestige_purchase    -5.9             +8.9
+run_success         -11.4             +6.6
+run_failure          -7.5             +6.0
+Pico máximo de toda la sesión: -1.1 dBFS
+
+Nota: tras esta medición se bajó jackpot_grand 1,5 dB (3,1 → 1,6 en el catálogo): queda en ≈ +13,5 dB sobre el lecho, aún 3,5 dB por encima del jackpot.

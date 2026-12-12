@@ -9,3 +9,5 @@ name = "Buena Fortuna"
 desc = "+1% Probabilidad de Jackpot"
 cost = 1
 icon = "⭐"
+branch = "suerte"
+order = 0

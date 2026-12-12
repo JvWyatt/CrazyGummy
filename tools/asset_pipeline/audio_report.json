@@ -1,0 +1,457 @@
+{
+ "cards/card_deal.wav": {
+  "centroid": 1619,
+  "dur": 0.86,
+  "hf4k": 12.6,
+  "peak": -1.8,
+  "rms": -23.2
+ },
+ "cards/card_flip.wav": {
+  "centroid": 1438,
+  "dur": 0.15,
+  "hf4k": 2.3,
+  "peak": -7.5,
+  "rms": -27.0
+ },
+ "cards/card_flip_2.wav": {
+  "centroid": 1715,
+  "dur": 0.21,
+  "hf4k": 4.7,
+  "peak": -8.1,
+  "rms": -27.0
+ },
+ "cards/card_select.wav": {
+  "centroid": 831,
+  "dur": 0.7,
+  "hf4k": 8.3,
+  "peak": -1.7,
+  "rms": -23.1
+ },
+ "cards/family_complete.wav": {
+  "centroid": 1418,
+  "dur": 1.49,
+  "hf4k": 0.1,
+  "peak": -8.7,
+  "rms": -23.9
+ },
+ "cards/reroll.wav": {
+  "centroid": 1094,
+  "dur": 0.91,
+  "hf4k": 5.8,
+  "peak": -1.6,
+  "rms": -23.7
+ },
+ "gameplay/block_launch.wav": {
+  "centroid": 556,
+  "dur": 0.3,
+  "hf4k": 4.0,
+  "peak": -12.3,
+  "rms": -24.1
+ },
+ "gameplay/block_launch_2.wav": {
+  "centroid": 547,
+  "dur": 0.3,
+  "hf4k": 0.1,
+  "peak": -11.5,
+  "rms": -24.0
+ },
+ "gameplay/block_launch_3.wav": {
+  "centroid": 569,
+  "dur": 0.3,
+  "hf4k": 0.1,
+  "peak": -8.4,
+  "rms": -24.0
+ },
+ "gameplay/block_miss.wav": {
+  "centroid": 1819,
+  "dur": 0.6,
+  "hf4k": 2.6,
+  "peak": -7.9,
+  "rms": -21.2
+ },
+ "gameplay/block_miss_2.wav": {
+  "centroid": 1794,
+  "dur": 0.6,
+  "hf4k": 7.4,
+  "peak": -5.6,
+  "rms": -22.4
+ },
+ "gameplay/block_miss_3.wav": {
+  "centroid": 2229,
+  "dur": 0.22,
+  "hf4k": 9.7,
+  "peak": -2.1,
+  "rms": -21.7
+ },
+ "gameplay/chain_pop.wav": {
+  "centroid": 541,
+  "dur": 0.55,
+  "hf4k": 0.1,
+  "peak": -7.4,
+  "rms": -21.0
+ },
+ "gameplay/combo.wav": {
+  "centroid": 502,
+  "dur": 0.9,
+  "hf4k": 0.1,
+  "peak": -12.7,
+  "rms": -23.9
+ },
+ "gameplay/countdown_tick.wav": {
+  "centroid": 263,
+  "dur": 0.25,
+  "hf4k": 0.0,
+  "peak": -12.0,
+  "rms": -21.0
+ },
+ "gameplay/critical_hit.wav": {
+  "centroid": 1215,
+  "dur": 0.7,
+  "hf4k": 2.6,
+  "peak": -6.4,
+  "rms": -25.0
+ },
+ "gameplay/critical_hit_2.wav": {
+  "centroid": 406,
+  "dur": 0.7,
+  "hf4k": 0.4,
+  "peak": -6.0,
+  "rms": -25.0
+ },
+ "gameplay/day_start.wav": {
+  "centroid": 506,
+  "dur": 1.79,
+  "hf4k": 0.0,
+  "peak": -9.8,
+  "rms": -23.9
+ },
+ "gameplay/gold_spawn.wav": {
+  "centroid": 1812,
+  "dur": 1.28,
+  "hf4k": 0.0,
+  "peak": -7.2,
+  "rms": -23.0
+ },
+ "gameplay/gold_spawn_2.wav": {
+  "centroid": 2440,
+  "dur": 1.28,
+  "hf4k": 0.0,
+  "peak": -7.2,
+  "rms": -23.0
+ },
+ "gameplay/gummy_break.wav": {
+  "centroid": 3262,
+  "dur": 0.7,
+  "hf4k": 12.7,
+  "peak": -1.7,
+  "rms": -20.3
+ },
+ "gameplay/gummy_break_2.wav": {
+  "centroid": 2363,
+  "dur": 0.7,
+  "hf4k": 21.7,
+  "peak": -1.8,
+  "rms": -21.0
+ },
+ "gameplay/gummy_break_3.wav": {
+  "centroid": 3564,
+  "dur": 0.7,
+  "hf4k": 36.7,
+  "peak": -1.5,
+  "rms": -21.6
+ },
+ "gameplay/gummy_hit.wav": {
+  "centroid": 2192,
+  "dur": 0.4,
+  "hf4k": 4.6,
+  "peak": -1.8,
+  "rms": -21.4
+ },
+ "gameplay/gummy_hit_2.wav": {
+  "centroid": 1324,
+  "dur": 0.39,
+  "hf4k": 14.1,
+  "peak": -3.7,
+  "rms": -20.0
+ },
+ "gameplay/gummy_hit_3.wav": {
+  "centroid": 2739,
+  "dur": 0.26,
+  "hf4k": 3.8,
+  "peak": -2.3,
+  "rms": -20.2
+ },
+ "gameplay/hard_candy_break.wav": {
+  "centroid": 1530,
+  "dur": 0.68,
+  "hf4k": 3.8,
+  "peak": -2.3,
+  "rms": -21.5
+ },
+ "gameplay/hard_candy_break_2.wav": {
+  "centroid": 2420,
+  "dur": 0.61,
+  "hf4k": 8.3,
+  "peak": -2.0,
+  "rms": -21.4
+ },
+ "gameplay/hard_candy_hit.wav": {
+  "centroid": 298,
+  "dur": 0.35,
+  "hf4k": 0.1,
+  "peak": -4.8,
+  "rms": -22.1
+ },
+ "gameplay/hard_candy_hit_2.wav": {
+  "centroid": 253,
+  "dur": 0.35,
+  "hf4k": 1.6,
+  "peak": -2.0,
+  "rms": -22.0
+ },
+ "gameplay/low_energy.wav": {
+  "centroid": 57,
+  "dur": 0.95,
+  "hf4k": 0.0,
+  "peak": -11.3,
+  "rms": -27.0
+ },
+ "gameplay/obstacle_launch.wav": {
+  "centroid": 80,
+  "dur": 0.45,
+  "hf4k": 0.0,
+  "peak": -10.3,
+  "rms": -21.1
+ },
+ "gameplay/streak_break.wav": {
+  "centroid": 1908,
+  "dur": 0.8,
+  "hf4k": 6.3,
+  "peak": -2.3,
+  "rms": -22.2
+ },
+ "gameplay/stroke.wav": {
+  "centroid": 710,
+  "dur": 0.45,
+  "hf4k": 0.2,
+  "peak": -8.9,
+  "rms": -26.0
+ },
+ "gameplay/stroke_2.wav": {
+  "centroid": 833,
+  "dur": 0.45,
+  "hf4k": 0.0,
+  "peak": -17.0,
+  "rms": -26.0
+ },
+ "gameplay/tool_equip.wav": {
+  "centroid": 2706,
+  "dur": 0.55,
+  "hf4k": 15.9,
+  "peak": -10.5,
+  "rms": -25.8
+ },
+ "gameplay/warning.wav": {
+  "centroid": 307,
+  "dur": 0.69,
+  "hf4k": 0.0,
+  "peak": -13.2,
+  "rms": -26.8
+ },
+ "prestige/prestige_earned.wav": {
+  "centroid": 628,
+  "dur": 1.71,
+  "hf4k": 0.3,
+  "peak": -10.1,
+  "rms": -22.9
+ },
+ "prestige/prestige_purchase.wav": {
+  "centroid": 2549,
+  "dur": 2.2,
+  "hf4k": 0.3,
+  "peak": -6.9,
+  "rms": -25.0
+ },
+ "rewards/achievement.wav": {
+  "centroid": 2064,
+  "dur": 1.87,
+  "hf4k": 6.0,
+  "peak": -7.3,
+  "rms": -23.9
+ },
+ "rewards/bonus_start.wav": {
+  "centroid": 1175,
+  "dur": 1.24,
+  "hf4k": 2.4,
+  "peak": -6.5,
+  "rms": -22.9
+ },
+ "rewards/coin_reward.wav": {
+  "centroid": 1168,
+  "dur": 0.4,
+  "hf4k": 0.2,
+  "peak": -3.4,
+  "rms": -20.0
+ },
+ "rewards/coin_reward_2.wav": {
+  "centroid": 1463,
+  "dur": 0.35,
+  "hf4k": 0.1,
+  "peak": -2.2,
+  "rms": -20.2
+ },
+ "rewards/coin_reward_3.wav": {
+  "centroid": 988,
+  "dur": 0.35,
+  "hf4k": 0.8,
+  "peak": -2.6,
+  "rms": -20.2
+ },
+ "rewards/day_complete.wav": {
+  "centroid": 1247,
+  "dur": 1.98,
+  "hf4k": 7.2,
+  "peak": -6.2,
+  "rms": -22.9
+ },
+ "rewards/jackpot.wav": {
+  "centroid": 612,
+  "dur": 2.71,
+  "hf4k": 2.7,
+  "peak": -7.0,
+  "rms": -22.0
+ },
+ "rewards/jackpot_grand.wav": {
+  "centroid": 791,
+  "dur": 4.47,
+  "hf4k": 1.1,
+  "peak": -7.1,
+  "rms": -20.0
+ },
+ "rewards/run_failure.wav": {
+  "centroid": 301,
+  "dur": 1.88,
+  "hf4k": 0.0,
+  "peak": -2.8,
+  "rms": -23.1
+ },
+ "rewards/run_success.wav": {
+  "centroid": 1048,
+  "dur": 3.8,
+  "hf4k": 0.2,
+  "peak": -5.7,
+  "rms": -21.0
+ },
+ "rewards/streak_milestone.wav": {
+  "centroid": 1796,
+  "dur": 0.95,
+  "hf4k": 0.0,
+  "peak": -8.6,
+  "rms": -22.1
+ },
+ "ui/action_success.wav": {
+  "centroid": 2104,
+  "dur": 0.89,
+  "hf4k": 0.0,
+  "peak": -10.1,
+  "rms": -25.8
+ },
+ "ui/button_back.wav": {
+  "centroid": 144,
+  "dur": 0.2,
+  "hf4k": 0.0,
+  "peak": -7.7,
+  "rms": -22.0
+ },
+ "ui/button_press.wav": {
+  "centroid": 569,
+  "dur": 0.2,
+  "hf4k": 0.1,
+  "peak": -10.3,
+  "rms": -22.0
+ },
+ "ui/button_press_2.wav": {
+  "centroid": 602,
+  "dur": 0.15,
+  "hf4k": 0.2,
+  "peak": -7.7,
+  "rms": -22.0
+ },
+ "ui/button_press_3.wav": {
+  "centroid": 492,
+  "dur": 0.2,
+  "hf4k": 2.5,
+  "peak": -11.1,
+  "rms": -22.1
+ },
+ "ui/modal_close.wav": {
+  "centroid": 91,
+  "dur": 0.31,
+  "hf4k": 0.0,
+  "peak": -3.8,
+  "rms": -22.0
+ },
+ "ui/modal_open.wav": {
+  "centroid": 256,
+  "dur": 0.35,
+  "hf4k": 0.2,
+  "peak": -5.2,
+  "rms": -21.0
+ },
+ "ui/offer_reserve.wav": {
+  "centroid": 2382,
+  "dur": 0.35,
+  "hf4k": 9.0,
+  "peak": -2.4,
+  "rms": -22.3
+ },
+ "ui/pause_in.wav": {
+  "centroid": 52,
+  "dur": 0.69,
+  "hf4k": 0.0,
+  "peak": -15.0,
+  "rms": -26.8
+ },
+ "ui/purchase.wav": {
+  "centroid": 1528,
+  "dur": 0.65,
+  "hf4k": 16.9,
+  "peak": -2.0,
+  "rms": -20.1
+ },
+ "ui/resume_out.wav": {
+  "centroid": 492,
+  "dur": 0.59,
+  "hf4k": 0.4,
+  "peak": -9.8,
+  "rms": -26.7
+ },
+ "ui/special_order.wav": {
+  "centroid": 687,
+  "dur": 1.46,
+  "hf4k": 0.2,
+  "peak": -11.9,
+  "rms": -23.0
+ },
+ "ui/tab_change.wav": {
+  "centroid": 1951,
+  "dur": 0.12,
+  "hf4k": 1.9,
+  "peak": -4.6,
+  "rms": -23.0
+ },
+ "ui/trail_select.wav": {
+  "centroid": 2186,
+  "dur": 0.6,
+  "hf4k": 17.6,
+  "peak": -9.1,
+  "rms": -22.9
+ },
+ "ui/unlock.wav": {
+  "centroid": 972,
+  "dur": 1.2,
+  "hf4k": 0.1,
+  "peak": -7.5,
+  "rms": -22.2
+ }
+}

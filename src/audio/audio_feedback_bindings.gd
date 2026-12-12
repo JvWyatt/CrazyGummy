@@ -2,6 +2,8 @@ extends Node
 ## Enlaces UI centralizados: aperturas/cierres reales y navegación por pestañas.
 ## Las pulsaciones existentes conservan play_click(); no se conectan otra vez.
 
+# Mientras se elige comodín o se compra, suena la música tranquila del mercado.
+const MARKET_MODALS: Array[StringName] = [&"RunUpgradeModal", &"CardSelectionModal"]
 const MODAL_NAMES: Array[StringName] = [
 	&"PrestigeShopModal", &"ProgressModal", &"AchievementsModal", &"CardsModal",
 	&"StatsModal", &"RunUpgradeModal", &"CardSelectionModal", &"ResultsModal",
@@ -35,8 +37,17 @@ func _watch(reference: WeakRef) -> void:
 			if control.visible == previous[0]:
 				return
 			previous[0] = control.visible
-			if control.visible and control.is_visible_in_tree():
+			var opened: bool = control.visible and control.is_visible_in_tree()
+			if control.name == &"PausePanel":
+				# La pausa tiene su propio par de sonidos y apaga la música.
+				SoundManager.set_paused_mix(opened)
+				if opened or not control.visible:
+					SoundManager.play_event("pause_in" if opened else "resume_out")
+				return
+			if opened:
 				SoundManager.play_event("modal_open")
+				if control.name in MARKET_MODALS:
+					SoundManager.play_market_music()
 			elif not control.visible:
 				SoundManager.play_event("modal_close")
 		)

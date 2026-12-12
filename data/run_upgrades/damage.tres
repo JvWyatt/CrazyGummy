@@ -6,7 +6,7 @@
 script = ExtResource("1_run")
 id = "damage"
 name = "Potencia"
-desc = "+1 potencia por debajo de 10; +5% desde 10"
+desc = "+1 potencia por debajo de 10; +10% desde 10"
 base_cost = 3
 cost_mult = 1.5
 icon = "💥"

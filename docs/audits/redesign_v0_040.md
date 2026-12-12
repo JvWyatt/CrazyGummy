@@ -37,7 +37,7 @@ está arriba a la derecha y sustituye al contador de negocios.
 - Resultados explica por qué se perdió el día.
 - Audio: variación de tono, atenuación de música en jingles, fundido de entrada,
   limitador en Master y cuatro cues sintetizados
-  (`tools/asset_pipeline/synthesize_audio.py`).
+  (script sustituido por la renovación de audio v0.042).
 - Brillo y translucidez en `gummy.gdshader`.
 - Decoración renderizada de los modelos reales
   (`tools/captures/render_floaters.gd`).

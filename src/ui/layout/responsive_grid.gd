@@ -26,7 +26,7 @@ extends Container
 # patron que documenta Godot para contenedores propios).
 #
 # Lo usan: tiendas de MEJORAS y de PRESTIGIO (ShopCard), coleccion de
-# recetas/herramientas (CollectionCard), galeria de comodines (CardFlipWidget en
+# galeria de comodines (JokerCard en
 # miniatura) y las secciones de ESTADISTICAS (StatCard).
 #
 # REVERTIR el diseno en rejilla de cualquier sitio: sustituir este nodo por un

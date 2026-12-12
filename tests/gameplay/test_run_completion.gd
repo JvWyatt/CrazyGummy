@@ -37,7 +37,7 @@ func _expect_end(completed: int, successful: bool, reason: String, bankrupt_befo
 	_check(not game.is_round_active and game.current_state == game.GameState.RESULTS, "Run cerrada en resultados")
 	_check(main.results_modal.visible and not main.credits_modal.visible and not main.card_selection_modal.visible and not main.run_upgrade_modal.visible, "Resultados sin otros modales activos")
 	var title: String = main.results_modal.title_label.text
-	_check(title == ("🏆 NEGOCIO EXITOSO" if successful else ("NEGOCIO EN QUIEBRA" if reason == "failed" else "NEGOCIO FINALIZADO")), "Título distingue éxito, cierre y quiebra")
+	_check(title == ("NEGOCIO EXITOSO" if successful else ("NEGOCIO EN QUIEBRA" if reason == "failed" else "NEGOCIO FINALIZADO")), "Título distingue éxito, cierre y quiebra")
 	var achievements := root.get_node("AchievementManager")
 	var expected_bankrupt: float = bankrupt_before + (1 if reason == "failed" and not successful else 0)
 	_check(achievements.get_metric("runs_bankrupt") == expected_bankrupt, "Solo quiebra real antes de victoria suma quiebras")
@@ -83,7 +83,8 @@ func _run() -> void:
 	var events_before := summaries.size()
 	main.credits_modal.continue_btn.pressed.emit()
 	_check(summaries.size() == events_before and main.card_selection_modal.visible, "Continuar créditos no termina la run")
-	main.card_selection_modal._on_card_selected(CardDatabase.ALL_CARDS[0])
+	main.card_selection_modal.select_card(CardDatabase.ALL_CARDS[0])
+	main.card_selection_modal.choose_button.pressed.emit()
 	main.run_upgrade_modal.continue_button.pressed.emit()
 	main.block_spawner.disable_spawning()
 	_check(game.current_order == 101, "Continúa al día 101")

@@ -193,7 +193,11 @@ func _on_day_started(day: int) -> void:
 	reset()
 	_banner_title.text = "DÍA %d" % day
 	var target: float = GameManager.order_target
+	var modifier: Dictionary = GameManager.get_modifier_for(day)
 	_banner_subtitle.text = "¡Rompe y gana!" if target <= 0.0 else "Meta $" + UiTheme.format_money(target)
+	if not modifier.is_empty():
+		_banner_title.text = "PEDIDO ESPECIAL"
+		_banner_subtitle.text = str(modifier["name"]) + "\nMeta $" + UiTheme.format_money(target)
 	_banner_subtitle.modulate = Color(1.0, 0.86, 0.35)
 	_banner.pivot_offset = _banner.size * 0.5
 	_banner.scale = Vector2.ONE * 0.6
@@ -202,7 +206,7 @@ func _on_day_started(day: int) -> void:
 	_banner_tween.parallel().tween_property(_banner, "modulate:a", 1.0, 0.12)
 	_banner_tween.tween_interval(0.85)
 	_banner_tween.tween_property(_banner, "modulate:a", 0.0, 0.3)
-	SoundManager.play_event("day_start")
+	SoundManager.play_event("day_start" if modifier.is_empty() else "special_order")
 
 func _on_round_time_changed(time_left: float) -> void:
 	var seconds: int = ceili(time_left)

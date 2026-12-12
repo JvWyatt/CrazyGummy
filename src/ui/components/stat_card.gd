@@ -13,7 +13,6 @@ static func create() -> StatCard:
 
 func _ready() -> void:
 	_bind_nodes()
-	UiTheme.decorate_panel(self)
 
 func _bind_nodes() -> void:
 	value_label = get_node("Content/ValueLabel")

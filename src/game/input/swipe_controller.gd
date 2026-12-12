@@ -12,6 +12,9 @@ signal candy_struck(position: Vector2, outcome: String)
 ## Dos o más cubos rotos con un mismo trazo (solo celebración visual).
 signal stroke_combo(count: int, position: Vector2)
 
+## Alcance de ondas y cadenas, en píxeles entre centros.
+const SPLASH_RADIUS: float = 210.0
+
 const FLOATING_TEXT_SCENE: PackedScene = preload("res://src/game/effects/floating_text.tscn")
 
 @export var trail_lifetime: float = 0.2
@@ -35,12 +38,17 @@ var _stroke_sound_started: bool = false
 
 func _ready() -> void:
 	z_index = 15
+	_apply_trail()
+	SettingsManager.cosmetics_changed.connect(_apply_trail)
 	# Get reference to BlockSpawner
 	var parent = get_parent()
 	if parent:
 		block_spawner = parent.get_node("BlockSpawner")
 	if not block_spawner or not is_instance_valid(block_spawner):
 		block_spawner = get_tree().root.find_child("BlockSpawner", true, false)
+
+func _apply_trail() -> void:
+	line_2d.gradient = Cosmetics.gradient(SettingsManager.get_trail())
 
 func _unhandled_input(event: InputEvent) -> void:
 	if GameManager.current_state != GameManager.GameState.PLAYING or not GameManager.is_round_active:
@@ -135,6 +143,7 @@ func _check_stroke_segment(seg_a: Vector2, seg_b: Vector2) -> bool:
 		# Radio efectivo: el de RecipeData por la escala del nodo (GummyBlock.tscn usa
 		# scale 1.5). Asi el area de golpe coincide con el modelo 3D.
 		var radius: float = (block.recipe_data.radius * block.scale.x) if block.recipe_data else 40.0 * block.scale.x
+		radius *= StatsManager.get_equipped_tool_data().reach
 		var fid: int = block.get_instance_id()
 
 		# Comportamiento "impacto": mientras el dedo siga DENTRO del área de la
@@ -166,7 +175,11 @@ func _check_stroke_segment(seg_a: Vector2, seg_b: Vector2) -> bool:
 				var debug := get_tree().get_first_node_in_group("temporary_debug_session")
 				if debug != null:
 					is_crit = debug.resolve_roll("critical", is_crit)
+				var tool: ToolData = StatsManager.get_equipped_tool_data()
 				var dmg: float = StatsManager.get_final_damage() * (StatsManager.get_final_critical_multiplier() if is_crit else 1.0)
+				if block.current_hp >= block.max_hp:
+					dmg *= tool.first_hit_mult
+				var trait_splash: float = RecipeTraits.value(block.recipe_data.id, "splash")
 				block.take_damage(dmg, is_crit, seg_b - seg_a)
 				block_struck.emit(block, dmg, is_crit)
 				if not block.is_dying:
@@ -181,10 +194,21 @@ func _check_stroke_segment(seg_a: Vector2, seg_b: Vector2) -> bool:
 					if GameManager._candies_hit_this_day == 0:
 						AchievementManager.set_flag("esoteric_calm")
 				# Logro "Cinco en Uno": 5 cubos destruidas con un mismo trazo.
+				var splashed: int = 0
+				if tool.splash > 0.0:
+					splashed += _splash_neighbours(block, dmg * tool.splash, 8)
+				if block.is_dying:
+					if tool.chain > 0.0:
+						splashed += _splash_neighbours(block, dmg * tool.chain, 1)
+					if trait_splash > 0.0:
+						splashed += _splash_neighbours(block, dmg * trait_splash, 8)
+				_destroyed_this_stroke += splashed
 				if block.is_dying:
 					_destroyed_this_stroke += 1
 					if _destroyed_this_stroke >= 5:
 						AchievementManager.record_metric("multi_break_5", 1)
+					if _destroyed_this_stroke >= 3:
+						AchievementManager.record_metric("big_combos", 1)
 					if _destroyed_this_stroke >= 2:
 						stroke_combo.emit(_destroyed_this_stroke, block_pos)
 				GameManager.consume_energy(energy_cost)
@@ -228,12 +252,7 @@ func _check_stroke_segment(seg_a: Vector2, seg_b: Vector2) -> bool:
 
 			# Comodín raro "primera caramelo endurecido del día gratis": la primera caramelo endurecido
 			# del día NO quita resistencia (pero sigue rompiendo la racha).
-			var free_candy: bool = (
-				StatsManager.has_first_candy_free()
-				and not GameManager._first_candy_consumed_this_day
-			)
-			if free_candy:
-				GameManager._first_candy_consumed_this_day = true
+			var free_candy: bool = GameManager.use_free_candy()
 
 			# La caramelo endurecido SIEMPRE rompe la racha (incluso con comodín mítico).
 			GameManager.break_streak()
@@ -261,6 +280,23 @@ func _spawn_damage_number(pos: Vector2, damage: float, is_critical: bool) -> voi
 		ft.setup("¡CRÍTICO! " + amount, Color(1.0, 0.72, 0.2), 1.15, 0.55)
 	else:
 		ft.setup(amount, Color(0.92, 0.95, 1.0), 0.8, 0.4)
+
+# Reparte daño a los cubos vivos más cercanos; devuelve cuántos rompió.
+func _splash_neighbours(source: GummyBlock, amount: float, limit: int) -> int:
+	var neighbours: Array = get_tree().get_nodes_in_group("gummy_blocks").filter(func(node: Node) -> bool:
+		return node != source and node is GummyBlock and not node.is_dying and not node.is_queued_for_deletion() \
+			and node.global_position.distance_to(source.global_position) <= SPLASH_RADIUS)
+	neighbours.sort_custom(func(a: Node2D, b: Node2D) -> bool:
+		return a.global_position.distance_squared_to(source.global_position) < b.global_position.distance_squared_to(source.global_position))
+	var broken: int = 0
+	if not neighbours.is_empty():
+		SoundManager.play_event("chain_pop")
+	for index in mini(limit, neighbours.size()):
+		var node: GummyBlock = neighbours[index]
+		node.take_splash(amount)
+		if node.is_dying:
+			broken += 1
+	return broken
 
 func _segment_intersects_circle(p1: Vector2, p2: Vector2, center: Vector2, radius: float) -> bool:
 	var d: Vector2 = p2 - p1

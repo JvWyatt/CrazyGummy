@@ -11,6 +11,8 @@ extends Node
 
 const SETTINGS_FILE: String = "user://settings.cfg"
 
+signal cosmetics_changed
+
 const SAVE_DEBOUNCE: float = 0.5
 
 var _cfg := ConfigFile.new()
@@ -100,6 +102,14 @@ func set_vibration_enabled(enabled: bool) -> void:
 
 func mark_tutorial_seen() -> void:
 	_set_flag("help", "tutorial_seen", true)
+
+func get_trail() -> String:
+	return str(_cfg.get_value("cosmetic", "trail", "clasico"))
+
+func set_trail(trail_id: String) -> void:
+	_cfg.set_value("cosmetic", "trail", trail_id)
+	_request_save()
+	cosmetics_changed.emit()
 
 func vibrate(milliseconds: int) -> void:
 	if is_vibration_enabled() and OS.has_feature("mobile"):

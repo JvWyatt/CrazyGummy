@@ -57,7 +57,9 @@ func refresh_typography() -> void:
 	set_type_variation("PremiumTitle", "Label")
 	_apply_style("PremiumTitle", title, title_font, false)
 	set_type_variation("BonusValue", "Label")
-	_apply_style("BonusValue", subtitle, subtitle_font, false)
+	_apply_style("BonusValue", title, title_font, false)
+	set_font_size("font_size", "BonusValue", 28)
+	set_constant("outline_size", "BonusValue", 0)
 	for variant in ["Subtitle", "SubtitleLabel", "CardTitle", "ValueLabel", "JokerTitle"]:
 		set_type_variation(variant, "Label")
 		_apply_style(variant, subtitle, subtitle_font)
@@ -74,6 +76,20 @@ func refresh_typography() -> void:
 		set_constant("outline_size", variant, maxi(profile.outline_size, 4))
 	# Rótulos de espectáculo: mismo tipo display que Title, a mayor tamaño y con
 	# contorno grueso para leerse sobre arte y gameplay en movimiento.
+	# HUD: cifras en display sobre píldoras o barras, sin depender de paneles.
+	var hud_sizes := {"HudPill": 32, "HudMoney": 32, "BarValue": 26, "HudValue": 40, "HudSmall": 19, "HudRule": 20}
+	var pill: StyleBox = preload("res://src/ui/theme/gummy_design_system.gd").raised(Color(0.14, 0.08, 0.25, 0.95), Color("#7a58b0"), 24, Vector2(16, 2), 5)
+	for variant: String in hud_sizes:
+		set_type_variation(variant, "Label")
+		_apply_style(variant, title, title_font)
+		set_font_size("font_size", variant, hud_sizes[variant])
+		set_color("font_color", variant, Color.WHITE)
+		set_color("font_outline_color", variant, Color("#2a1244"))
+		set_constant("outline_size", variant, 8 if variant in ["BarValue", "HudSmall", "HudValue", "HudRule"] else 0)
+	set_color("font_color", "HudMoney", Color("#ffd54a"))
+	set_color("font_color", "HudRule", Color("#ffd54a"))
+	set_stylebox("normal", "HudPill", pill)
+	set_stylebox("normal", "HudMoney", pill)
 	var display_sizes := {"Wordmark": 84, "BigNumber": 120, "Banner": 52, "FloatingValue": 30}
 	for variant: String in display_sizes:
 		set_type_variation(variant, "Label")
@@ -91,9 +107,16 @@ func refresh_typography() -> void:
 	set_type_variation("IconLabel", "Label")
 	_apply_style("IconLabel", body, body_font)
 	set_font_size("font_size", "IconLabel", get_constant("icon_size", "TypographyMetrics") if has_constant("icon_size", "TypographyMetrics") else 32)
-	for variant in ["PrimaryButton", "DangerButton", "PremiumButton", "CloseButton"]:
-		set_type_variation(variant, "Button")
-		_apply_style(variant, body, body_font, false)
+	# Los botones hablan con la tipografía display, a tamaño de acción.
+	var button_font := title.make_font(emoji_fallback)
+	for variant in ["Button", "PrimaryButton", "DangerButton", "PremiumButton", "BuyButton", "TabButton", "CloseButton"]:
+		if variant != "Button":
+			set_type_variation(variant, "Button")
+		set_font("font", variant, button_font)
+		set_font_size("font_size", variant, 22)
+		set_constant("line_spacing", variant, 0)
+		set_color("font_outline_color", variant, Color(0.1, 0.02, 0.2, 0.55))
+		set_constant("outline_size", variant, 0 if variant == "PremiumButton" else 4)
 	# Acción principal del menú: el acabado de PrimaryButton con tipografía display.
 	set_type_variation("HeroButton", "Button")
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:

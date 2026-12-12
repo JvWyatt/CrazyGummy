@@ -11,3 +11,5 @@ damage = 5.0
 unlock_order = 1
 price = 0
 icon = "👊"
+trait_name = "Ágiles"
+trait_desc = "Sin rasgo: fiables para empezar."

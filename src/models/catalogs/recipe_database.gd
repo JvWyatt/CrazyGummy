@@ -100,7 +100,7 @@ static func get_sorted_recipe_ids() -> Array[String]:
 static func create_block_recipe(recipe_id: String) -> RecipeData:
 	var base := get_recipe_data(recipe_id)
 	var fd: RecipeData = base.duplicate()
-	fd.max_hp = floor(base.max_hp * StatsManager.get_block_hardness_multiplier())
+	fd.max_hp = floor(base.max_hp * StatsManager.get_block_hardness_multiplier() * (1.0 + RecipeTraits.value(base.id, "hardness")))
 	fd.min_reward = base.min_reward * StatsManager.get_recipe_min_reward_multiplier()
 	fd.max_reward = base.max_reward * StatsManager.get_recipe_max_reward_multiplier()
 	# Recetas x2 de tamaño: el radio de la DB se duplica en runtime para que los

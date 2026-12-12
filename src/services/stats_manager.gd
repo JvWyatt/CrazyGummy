@@ -61,6 +61,22 @@ var run_upgrade_definitions: Dictionary = {}
 # actual de esa compra, no con la base del herramienta ni con un valor redondeado.
 var run_damage_multiplier: float = 1.0
 
+# Efectos que solo duran el día en curso (compras de Ofertas + regla del
+# pedido especial). Claves: energy_max, money, hardness, launch, golden, time,
+# candy_free, obstacle_interval, insurance, target. Los fija GameManager.
+var day_effects: Dictionary = {}
+
+func set_day_effects(effects: Dictionary) -> void:
+	day_effects = effects.duplicate()
+	invalidate_stat_cache()
+	emit_signal("stats_updated")
+
+func day_effect(key: String) -> float:
+	return float(day_effects.get(key, 0.0))
+
+func _day_mult(key: String) -> float:
+	return maxf(0.3, 1.0 + day_effect(key))
+
 # ----------------------------------------------------------------------------
 # BONOS DE COMODINES (CARTAS) - también se resetean cada partida
 # ----------------------------------------------------------------------------
@@ -209,6 +225,7 @@ func reset_run_stats() -> void:
 	card_block_hardness_multiplier = 1.0
 	card_energy_cost_multiplier = 1.0
 	card_tool_price_multiplier = 1.0
+	day_effects = {}
 	card_recipe_price_multiplier = 1.0
 	card_upgrade_price_multiplier = 1.0
 	card_order_target_multiplier = 1.0
@@ -237,7 +254,7 @@ const RUN_STAT_SCALARS: Array[String] = [
 ]
 
 func capture_run_stats() -> Dictionary:
-	var snapshot: Dictionary = {"run_upgrade_levels": run_upgrade_levels.duplicate(), "active_cards": active_cards.duplicate(true)}
+	var snapshot: Dictionary = {"run_upgrade_levels": run_upgrade_levels.duplicate(), "active_cards": active_cards.duplicate(true), "day_effects": day_effects.duplicate()}
 	for key: String in RUN_STAT_SCALARS:
 		snapshot[key] = get(key)
 	return snapshot
@@ -271,6 +288,8 @@ func restore_run_stats(snapshot: Dictionary) -> bool:
 	else:
 		push_error("restore_run_stats: active_cards no es array")
 		return false
+	var effects: Variant = snapshot.get("day_effects", {})
+	day_effects = effects.duplicate() if effects is Dictionary else {}
 	invalidate_stat_cache()
 	emit_signal("stats_updated")
 	return true
@@ -346,7 +365,7 @@ func _compute_final_max_energy() -> float:
 	var base_energy: float = balance.base_max_energy
 	var run_bonus: float = pow(1.0 + balance.run_energy_bonus_per_level, run_upgrade_levels["energy_max"])
 	var prestige_bonus: float = get_prestige_multiplier("expert_hand", balance.prestige_energy_bonus_per_level)
-	return base_energy * run_bonus * card_energy_multiplier * prestige_bonus
+	return base_energy * run_bonus * maxf(0.02, card_energy_multiplier) * prestige_bonus * _day_mult("energy_max")
 
 # Resistencia por golpe: estadística global, independiente de la herramienta.
 func get_final_energy_cost() -> float:
@@ -355,7 +374,7 @@ func get_final_energy_cost() -> float:
 	return _final_energy_cost
 
 func _compute_final_energy_cost() -> float:
-	return balance.base_energy_cost * balance.resistance_cost_multiplier * card_energy_cost_multiplier
+	return balance.base_energy_cost * balance.resistance_cost_multiplier * _capped(card_energy_cost_multiplier, "energy_cost") * get_equipped_tool_data().energy_mult
 
 # Multiplicador final aplicado al dinero ganado por cada gomita producida.
 func get_final_money_multiplier() -> float:
@@ -366,7 +385,10 @@ func get_final_money_multiplier() -> float:
 func _compute_final_money_multiplier() -> float:
 	var run_bonus: float = pow(1.0 + balance.run_money_bonus_per_level, run_upgrade_levels["money"])
 	var prestige_bonus: float = get_prestige_multiplier("good_provider", balance.prestige_money_bonus_per_level)
-	return 1.0 * run_bonus * card_money_multiplier * prestige_bonus
+	# El nivel de Ritmo aporta además ganancias: así rinde también cuando la
+	# resistencia, y no la cantidad de cubos, es el límite.
+	var rhythm_bonus: float = pow(1.0 + balance.run_launch_money_per_level, run_upgrade_levels["launch_rate"])
+	return run_bonus * rhythm_bonus * card_money_multiplier * prestige_bonus * _day_mult("money")
 
 # Probabilidad total de "Gran Venta"/Jackpot: base más bonos aditivos.
 func get_final_jackpot_bonus() -> float:
@@ -383,7 +405,7 @@ func get_final_jackpot_multiplier() -> float:
 	return balance.base_jackpot_multiplier + card_jackpot_multiplier_bonus
 
 func get_golden_gummy_chance() -> float:
-	return balance.golden_gummy_chance + card_golden_gummy_chance
+	return balance.golden_gummy_chance + card_golden_gummy_chance + day_effect("golden") + run_upgrade_levels["luck"] * balance.run_luck_golden_per_level
 
 # Bonus ADITIVO acumulado por comodines de racha (p.ej. +0.5 con un Épico).
 func get_streak_bonus() -> float:
@@ -391,7 +413,7 @@ func get_streak_bonus() -> float:
 
 # Probabilidad total (0.0 a 1.0) de romper una caramelo endurecido al golpearla.
 func get_candy_break_chance() -> float:
-	return card_candy_break_chance
+	return minf(0.9, card_candy_break_chance + get_equipped_tool_data().candy_break)
 
 # Bonus de puntos de prestigio (reputación) por día completado: se suma al
 # punto base de 1 ⭐. Solo los comodines ACTIVOS pueden aumentarlo (ver
@@ -409,7 +431,7 @@ func has_streak_keep() -> bool:
 	return card_streak_keep > 0
 
 func get_block_hardness_multiplier() -> float:
-	return card_block_hardness_multiplier
+	return _capped(card_block_hardness_multiplier, "block_hardness") * _day_mult("hardness")
 
 func get_recipe_min_reward_multiplier() -> float:
 	return card_reward_min_multiplier * balance.reward_rebalance_multiplier
@@ -418,13 +440,42 @@ func get_recipe_max_reward_multiplier() -> float:
 	return card_reward_max_multiplier * balance.reward_rebalance_multiplier
 
 func get_tool_price(price: int) -> int:
-	return int(round(price * card_tool_price_multiplier))
+	return int(round(price * _capped(card_tool_price_multiplier, "tool_price")))
 
 func get_recipe_price(price: int) -> int:
-	return int(round(price * card_recipe_price_multiplier))
+	return int(round(price * _capped(card_recipe_price_multiplier, "recipe_price")))
+
+# ----------------------------------------------------------------------------
+# TOPES: los comodines que restan se acumulan sumando; sin suelo llegaban a
+# coste, precio o meta NEGATIVOS (golpear daba resistencia, comprar daba dinero).
+# ----------------------------------------------------------------------------
+const MULTIPLIER_FLOORS: Dictionary = {
+	"energy_cost": 0.4, "tool_price": 0.5, "recipe_price": 0.5, "upgrade_price": 0.5,
+	"order_target": 0.6, "block_hardness": 0.5,
+}
+
+func _capped(value: float, effect_type: String) -> float:
+	return maxf(value, float(MULTIPLIER_FLOORS[effect_type]))
+
+# Efectos que ya no pueden mejorar: no deben volver a ofrecerse.
+func get_exhausted_card_effects() -> Array[String]:
+	var exhausted: Array[String] = []
+	for effect: String in MULTIPLIER_FLOORS:
+		if float(get("card_" + effect + "_multiplier")) <= float(MULTIPLIER_FLOORS[effect]) + 0.0001:
+			exhausted.append(effect)
+	if "tool_price" in exhausted and "recipe_price" in exhausted and "upgrade_price" in exhausted:
+		exhausted.append("all_prices")
+	if has_first_candy_free():
+		exhausted.append("first_candy_free")
+	if has_streak_keep():
+		exhausted.append("streak_keep")
+	return exhausted
 
 func get_final_critical_chance() -> float:
-	return card_crit_chance
+	return card_crit_chance + get_equipped_tool_data().crit_bonus + (0.05 if has_perk("perk_crit") else 0.0)
+
+func has_perk(perk_id: String) -> bool:
+	return SaveManager.get_prestige_level(perk_id) > 0
 
 # El multiplicador crítico es FIJO (x1.5, editable en data/config/game_balance.tres). Los
 # comodines solo pueden aumentar la probabilidad de crítico (card_crit_chance).
@@ -440,12 +491,12 @@ func get_final_launch_rate() -> float:
 func _compute_final_launch_rate() -> float:
 	var run_bonus: float = pow(1.0 + balance.run_launch_bonus_per_level, run_upgrade_levels["launch_rate"])
 	var prestige_bonus: float = get_prestige_multiplier("launch_speed", balance.prestige_launch_bonus_per_level)
-	return balance.base_launch_rate * run_bonus * card_launch_rate_multiplier * prestige_bonus
+	return balance.base_launch_rate * run_bonus * maxf(0.3, card_launch_rate_multiplier) * prestige_bonus * _day_mult("launch")
 
 # Intervalo ALEATORIO (en segundos) entre obstáculos: 1 a 2 s. Independiente
 # de la frecuencia de cubos y de todas las mejoras/comodines/prestigio.
 func get_obstacle_interval() -> float:
-	return randf_range(balance.obstacle_interval_min, balance.obstacle_interval_max)
+	return randf_range(balance.obstacle_interval_min, balance.obstacle_interval_max) * _day_mult("obstacle_interval")
 
 # Penalización de resistencia por golpear un obstáculo (fracción de la máxima).
 func get_obstacle_resistance_penalty() -> float:
@@ -459,10 +510,10 @@ func get_run_upgrade_cost(upgrade_id: String) -> float:
 		return 999999.0
 	var def: RunUpgradeData = run_upgrade_definitions[upgrade_id]
 	var level: int = run_upgrade_levels[upgrade_id]
-	return snappedf(float(def.base_cost) * pow(float(def.cost_mult), float(level)) * card_upgrade_price_multiplier, 0.01)
+	return snappedf(float(def.base_cost) * pow(float(def.cost_mult), float(level)) * _capped(card_upgrade_price_multiplier, "upgrade_price"), 0.01)
 
 func get_order_target_multiplier() -> float:
-	return card_order_target_multiplier
+	return _capped(card_order_target_multiplier, "order_target")
 
 func buy_run_upgrade(upgrade_id: String) -> void:
 	if run_upgrade_levels.has(upgrade_id):
@@ -478,6 +529,60 @@ func buy_run_upgrade(upgrade_id: String) -> void:
 			AchievementManager.set_flag("bought_all_upgrade_types")
 		invalidate_stat_cache()
 		emit_signal("stats_updated")
+
+# Efecto de negocio con las mismas reglas que un comodín (especialidades).
+func apply_run_effect(effect_type: String, effect_value: float) -> void:
+	_apply_card_effect(effect_type, effect_value)
+	invalidate_stat_cache()
+	emit_signal("stats_updated")
+
+# Comodines de una familia activos en este negocio.
+func get_family_count(family: String) -> int:
+	var count: int = 0
+	for entry: Dictionary in active_cards:
+		var card: Dictionary = CardDatabase.get_card(str(entry.get("id", "")))
+		if not card.is_empty() and CardDatabase.family_of(card["effect_type"]) == family:
+			count += 1
+	return count
+
+# Texto "antes → después" del dato que cambia un comodín, calculado con las
+# fórmulas reales (aplica y revierte el mismo efecto).
+func preview_card(effect_type: String, effect_value: float) -> String:
+	var before: Array = _stat_readout(effect_type)
+	_apply_card_effect(effect_type, effect_value)
+	invalidate_stat_cache()
+	var after: Array = _stat_readout(effect_type)
+	_apply_card_effect(effect_type, -effect_value)
+	invalidate_stat_cache()
+	if before[1] == after[1]:
+		return str(before[0]) + ": " + str(after[1])
+	return "%s:  %s  →  %s" % [before[0], before[1], after[1]]
+
+func _stat_readout(effect_type: String) -> Array:
+	var percent := func(value: float) -> String: return UiTheme.format_stat(value * 100.0) + "%"
+	var times := func(value: float) -> String: return "x%.2f" % value
+	match effect_type:
+		"damage": return ["Potencia", UiTheme.format_stat(get_final_damage())]
+		"energy_max": return ["Resistencia", UiTheme.format_stat(get_final_max_energy())]
+		"energy_cost": return ["Coste por golpe", "%.2f" % get_final_energy_cost()]
+		"money": return ["Ganancias", times.call(get_final_money_multiplier())]
+		"reward_min": return ["Premio mínimo", times.call(card_reward_min_multiplier)]
+		"reward_max": return ["Premio máximo", times.call(card_reward_max_multiplier)]
+		"jackpot": return ["Jackpot", percent.call(get_final_jackpot_bonus())]
+		"jackpot_multiplier": return ["Premio Jackpot", times.call(get_final_jackpot_multiplier())]
+		"crit_chance": return ["Crítico", percent.call(get_final_critical_chance())]
+		"golden_gummy_chance": return ["Doradas", "%.2f%%" % (get_golden_gummy_chance() * 100.0)]
+		"launch_rate": return ["Cubos por segundo", "%.2f" % get_final_launch_rate()]
+		"block_hardness": return ["Dureza", times.call(get_block_hardness_multiplier())]
+		"order_target": return ["Meta", times.call(get_order_target_multiplier())]
+		"tool_price": return ["Precio herramientas", times.call(_capped(card_tool_price_multiplier, "tool_price"))]
+		"recipe_price": return ["Precio recetas", times.call(_capped(card_recipe_price_multiplier, "recipe_price"))]
+		"upgrade_price", "all_prices": return ["Precio mejoras", times.call(_capped(card_upgrade_price_multiplier, "upgrade_price"))]
+		"streak_bonus": return ["Bonus de racha", "+%.1f" % card_streak_bonus]
+		"candy_break_chance": return ["Romper caramelo", percent.call(card_candy_break_chance)]
+		"first_candy_free": return ["Caramelo gratis", "sí" if has_first_candy_free() else "no"]
+		"streak_keep": return ["Racha entre días", "sí" if has_streak_keep() else "no"]
+	return ["Reputación diaria", UiTheme.format_stat(1.0 + card_prestige_bonus)]
 
 func apply_card_upgrade(card_id: String, effect_type: String, effect_value: Variant, card_title: String = "") -> void:
 	active_cards.append({"id": card_id, "title": card_title})
@@ -506,6 +611,17 @@ func apply_card_upgrade(card_id: String, effect_type: String, effect_value: Vari
 		_apply_card_effect(effect_type, float(effect_value))
 	invalidate_stat_cache()
 	emit_signal("stats_updated")
+	_grant_family_bonus(effect_type)
+
+# Cada tercer comodín de una familia concede su bonus (acumulable).
+func _grant_family_bonus(effect_type: String) -> void:
+	var family: String = CardDatabase.family_of(effect_type)
+	var count: int = get_family_count(family)
+	if count > 0 and count % CardDatabase.SET_SIZE == 0:
+		var bonus: Array = CardDatabase.FAMILIES[family]["bonus"]
+		_apply_card_effect(str(bonus[0]), float(bonus[1]))
+		invalidate_stat_cache()
+		emit_signal("stats_updated")
 
 func _apply_card_effect(effect_type: String, effect_value: float) -> void:
 	match effect_type:
@@ -578,10 +694,28 @@ func get_prestige_upgrade_cost(upgrade_id: String) -> float:
 	return snappedf(float(def.cost) * pow(balance.prestige_price_growth, current_lvl), 0.01)
 
 func is_prestige_upgrade_maxed(upgrade_id: String) -> bool:
-	return not prestige_definitions.has(upgrade_id)
+	if not prestige_definitions.has(upgrade_id):
+		return true
+	var def: PrestigeUpgradeData = prestige_definitions[upgrade_id]
+	return def.max_level > 0 and SaveManager.get_prestige_level(upgrade_id) >= def.max_level
+
+# Niveles de mejora (no de ventajas) comprados en una rama del árbol.
+func get_branch_levels(branch: String) -> int:
+	var total: int = 0
+	for key: String in prestige_definitions:
+		var def: PrestigeUpgradeData = prestige_definitions[key]
+		if def.branch == branch and def.max_level == 0:
+			total += SaveManager.get_prestige_level(key)
+	return total
+
+func is_prestige_upgrade_unlocked(upgrade_id: String) -> bool:
+	if not prestige_definitions.has(upgrade_id):
+		return false
+	var def: PrestigeUpgradeData = prestige_definitions[upgrade_id]
+	return get_branch_levels(def.branch) >= def.required_branch_levels
 
 func buy_prestige_upgrade(upgrade_id: String) -> bool:
-	if is_prestige_upgrade_maxed(upgrade_id):
+	if is_prestige_upgrade_maxed(upgrade_id) or not is_prestige_upgrade_unlocked(upgrade_id):
 		return false
 	var cost: float = get_prestige_upgrade_cost(upgrade_id)
 	if SaveManager.spend_prestige_points(cost):

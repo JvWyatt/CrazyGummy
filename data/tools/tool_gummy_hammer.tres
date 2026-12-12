@@ -11,3 +11,6 @@ damage = 20.0
 unlock_order = 4
 price = 3025
 icon = "✂️"
+trait_name = "Onda"
+trait_desc = "Cada golpe salpica a los cubos cercanos."
+splash = 0.35

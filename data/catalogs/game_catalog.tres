@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="GameCatalog" load_steps=46 format=3]
+[gd_resource type="Resource" script_class="GameCatalog" load_steps=53 format=3]
 
 [ext_resource type="Script" path="res://src/models/resources/game_catalog.gd" id="1_catalog"]
 [ext_resource type="Script" path="res://src/models/resources/recipe_data.gd" id="2_recipedata"]
@@ -46,9 +46,17 @@
 [ext_resource type="Resource" path="res://data/prestige/good_provider.tres" id="40_good_provider"]
 [ext_resource type="Resource" path="res://data/prestige/launch_speed.tres" id="40_launch_speed"]
 
+[ext_resource type="Resource" path="res://data/prestige/perk_kit.tres" id="40_perk_kit"]
+[ext_resource type="Resource" path="res://data/prestige/perk_crit.tres" id="40_perk_crit"]
+[ext_resource type="Resource" path="res://data/prestige/perk_regateo.tres" id="40_perk_regateo"]
+[ext_resource type="Resource" path="res://data/prestige/perk_carreta.tres" id="40_perk_carreta"]
+[ext_resource type="Resource" path="res://data/prestige/perk_recetario.tres" id="40_perk_recetario"]
+[ext_resource type="Resource" path="res://data/prestige/perk_baraja.tres" id="40_perk_baraja"]
+[ext_resource type="Resource" path="res://data/prestige/perk_mano.tres" id="40_perk_mano"]
+
 [resource]
 script = ExtResource("1_catalog")
 recipes = Array[ExtResource("2_recipedata")]([ExtResource("10_bear_classic"), ExtResource("10_ring"), ExtResource("10_ring_premium"), ExtResource("10_worm"), ExtResource("10_worm_premium"), ExtResource("10_bottle"), ExtResource("10_bottle_premium"), ExtResource("10_heart"), ExtResource("10_heart_premium"), ExtResource("10_fish"), ExtResource("10_fish_premium"), ExtResource("10_crocodile"), ExtResource("10_crocodile_premium"), ExtResource("10_shark"), ExtResource("10_shark_premium"), ExtResource("10_dragon"), ExtResource("10_dragon_premium"), ExtResource("10_unicorn"), ExtResource("10_unicorn_premium"), ExtResource("10_bear_crown")])
 tools = Array[ExtResource("2_tooldata")]([ExtResource("20_tool_fists"), ExtResource("20_tool_confectioner_knife"), ExtResource("20_tool_confectioner_hatchet"), ExtResource("20_tool_gummy_hammer"), ExtResource("20_tool_sugar_mallet"), ExtResource("20_tool_shredder_axe"), ExtResource("20_tool_candy_crusher"), ExtResource("20_tool_hydraulic_hammer"), ExtResource("20_tool_gummy_crusher"), ExtResource("20_tool_crazy_hammer")])
 run_upgrades = Array[ExtResource("2_runupgradedata")]([ExtResource("30_damage"), ExtResource("30_energy_max"), ExtResource("30_launch_rate"), ExtResource("30_luck"), ExtResource("30_money")])
-prestige_upgrades = Array[ExtResource("2_prestigeupgradedata")]([ExtResource("40_experience"), ExtResource("40_expert_hand"), ExtResource("40_good_fortune"), ExtResource("40_good_provider"), ExtResource("40_launch_speed")])
+prestige_upgrades = Array[ExtResource("2_prestigeupgradedata")]([ExtResource("40_experience"), ExtResource("40_expert_hand"), ExtResource("40_good_fortune"), ExtResource("40_good_provider"), ExtResource("40_launch_speed"), ExtResource("40_perk_kit"), ExtResource("40_perk_crit"), ExtResource("40_perk_regateo"), ExtResource("40_perk_carreta"), ExtResource("40_perk_recetario"), ExtResource("40_perk_baraja"), ExtResource("40_perk_mano")])

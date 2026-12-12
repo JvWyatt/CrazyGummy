@@ -20,10 +20,6 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 3.0
-offset_top = 50.0
-offset_right = 3.0
-offset_bottom = 50.0
 grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 0.65)
@@ -31,21 +27,18 @@ color = Color(0, 0, 0, 0.65)
 [node name="Panel" type="PanelContainer" parent="." unique_id=861302991]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.04
+anchor_left = 0.02
 anchor_top = 0.5
-anchor_right = 0.96
+anchor_right = 0.98
 anchor_bottom = 0.5
-offset_top = -182.0
-offset_bottom = 182.0
 grow_horizontal = 2
 grow_vertical = 2
-pivot_offset = Vector2(331.2, 182)
 theme_type_variation = &"ModalPanel"
 script = ExtResource("fit")
 
 [node name="VBox" type="VBoxContainer" parent="Panel" unique_id=108456681]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 alignment = 1
 
 [node name="TitleLabel" type="Label" parent="Panel/VBox" unique_id=732008669]
@@ -63,87 +56,107 @@ theme_type_variation = &"SummaryPanel"
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="SummaryTitle" type="Label" parent="Panel/VBox/SummaryPanel/SummaryVBox" unique_id=1132556494]
+[node name="Columns" type="HBoxContainer" parent="Panel/VBox/SummaryPanel/SummaryVBox"]
 layout_mode = 2
-theme_type_variation = &"Body"
-text = "📊 RESUMEN DEL DÍA"
+
+[node name="Earned" type="VBoxContainer" parent="Panel/VBox/SummaryPanel/SummaryVBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="EarnedLabel" type="Label" parent="Panel/VBox/SummaryPanel/SummaryVBox/Columns/Earned"]
+layout_mode = 2
+theme_type_variation = &"CaptionLabel"
+text = "Ganado"
 horizontal_alignment = 1
 
-[node name="EarnedRow" type="HBoxContainer" parent="Panel/VBox/SummaryPanel/SummaryVBox" unique_id=157972037]
+[node name="EarnedValue" type="Label" parent="Panel/VBox/SummaryPanel/SummaryVBox/Columns/Earned"]
 layout_mode = 2
+theme_type_variation = &"HudValue"
+text = "$0"
+horizontal_alignment = 1
 
-[node name="EarnedLabel" type="Label" parent="Panel/VBox/SummaryPanel/SummaryVBox/EarnedRow" unique_id=800131827]
+[node name="Tax" type="VBoxContainer" parent="Panel/VBox/SummaryPanel/SummaryVBox/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"Body"
-text = "Conseguido:"
+theme_override_constants/separation = 0
 
-[node name="EarnedValue" type="Label" parent="Panel/VBox/SummaryPanel/SummaryVBox/EarnedRow" unique_id=763557197]
+[node name="TaxLabel" type="Label" parent="Panel/VBox/SummaryPanel/SummaryVBox/Columns/Tax"]
 layout_mode = 2
-theme_type_variation = &"Body"
+theme_type_variation = &"CaptionLabel"
+text = "Impuesto"
+horizontal_alignment = 1
+
+[node name="TaxValue" type="Label" parent="Panel/VBox/SummaryPanel/SummaryVBox/Columns/Tax"]
+layout_mode = 2
+theme_type_variation = &"HudValue"
 text = "$0"
-horizontal_alignment = 2
+horizontal_alignment = 1
 
-[node name="TaxRow" type="HBoxContainer" parent="Panel/VBox/SummaryPanel/SummaryVBox" unique_id=1319439625]
-layout_mode = 2
-
-[node name="TaxLabel" type="Label" parent="Panel/VBox/SummaryPanel/SummaryVBox/TaxRow" unique_id=746254239]
+[node name="Profit" type="VBoxContainer" parent="Panel/VBox/SummaryPanel/SummaryVBox/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"Body"
-text = "Impuesto:"
+theme_override_constants/separation = 0
 
-[node name="TaxValue" type="Label" parent="Panel/VBox/SummaryPanel/SummaryVBox/TaxRow" unique_id=690944307]
+[node name="ProfitLabel" type="Label" parent="Panel/VBox/SummaryPanel/SummaryVBox/Columns/Profit"]
 layout_mode = 2
-theme_type_variation = &"Body"
+theme_type_variation = &"CaptionLabel"
+text = "Te queda"
+horizontal_alignment = 1
+
+[node name="ProfitValue" type="Label" parent="Panel/VBox/SummaryPanel/SummaryVBox/Columns/Profit"]
+layout_mode = 2
+theme_type_variation = &"HudValue"
 text = "$0"
-horizontal_alignment = 2
+horizontal_alignment = 1
 
-[node name="ProfitRow" type="HBoxContainer" parent="Panel/VBox/SummaryPanel/SummaryVBox" unique_id=893620802]
-layout_mode = 2
-
-[node name="ProfitLabel" type="Label" parent="Panel/VBox/SummaryPanel/SummaryVBox/ProfitRow" unique_id=591061677]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"Body"
-text = "Ganancia:"
-
-[node name="ProfitValue" type="Label" parent="Panel/VBox/SummaryPanel/SummaryVBox/ProfitRow" unique_id=1726311689]
-layout_mode = 2
-theme_type_variation = &"Subtitle"
-text = "$0"
-horizontal_alignment = 2
-
-[node name="Control" type="Control" parent="Panel/VBox/SummaryPanel/SummaryVBox" unique_id=976522875]
-layout_mode = 2
-
-[node name="NextTargetRow" type="HBoxContainer" parent="Panel/VBox/SummaryPanel/SummaryVBox" unique_id=577718316]
-layout_mode = 2
-
-[node name="NextTargetLabel" type="Label" parent="Panel/VBox/SummaryPanel/SummaryVBox/NextTargetRow" unique_id=1814385068]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"Body"
-text = "Siguiente objetivo:"
-
-[node name="NextTargetValue" type="Label" parent="Panel/VBox/SummaryPanel/SummaryVBox/NextTargetRow" unique_id=596642765]
+[node name="NextTargetValue" type="Label" parent="Panel/VBox/SummaryPanel/SummaryVBox"]
 layout_mode = 2
 theme_type_variation = &"Body"
-text = "$0"
-horizontal_alignment = 2
+text = "Meta de mañana: $0"
+horizontal_alignment = 1
+autowrap_mode = 3
 
-[node name="HSeparator" type="HSeparator" parent="Panel/VBox" unique_id=1481114250]
+[node name="AchievementsLabel" type="Label" parent="Panel/VBox/SummaryPanel/SummaryVBox"]
+visible = false
+modulate = Color(1, 0.835, 0.29, 1)
 layout_mode = 2
+theme_type_variation = &"Body"
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="SubtitleLabel" type="Label" parent="Panel/VBox" unique_id=1933329000]
 layout_mode = 2
 theme_type_variation = &"SubtitleLabel"
-text = "Selecciona 1 comodín para mejorar tu negocio:"
+text = "Elige un comodín"
 horizontal_alignment = 1
 autowrap_mode = 2
 
 [node name="CardsHBox" type="HBoxContainer" parent="Panel/VBox" unique_id=1487350501]
 layout_mode = 2
 size_flags_vertical = 0
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
 alignment = 1
+
+[node name="PreviewPanel" type="PanelContainer" parent="Panel/VBox"]
+custom_minimum_size = Vector2(0, 84)
+layout_mode = 2
+theme_type_variation = &"Card"
+
+[node name="PreviewLabel" type="Label" parent="Panel/VBox/PreviewPanel"]
+layout_mode = 2
+theme_type_variation = &"Body"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="RerollButton" type="Button" parent="Panel/VBox"]
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+text = "OTRAS CARTAS"
+
+[node name="ChooseButton" type="Button" parent="Panel/VBox"]
+custom_minimum_size = Vector2(0, 78)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "ELEGIR"

@@ -43,19 +43,10 @@ func _setup_button(reference: WeakRef) -> void:
 	if is_instance_valid(button) and button.is_inside_tree():
 		if button.name == "CloseButton":
 			button.theme_type_variation = &"CloseButton"
-			button.text = ""
+			button.text = "X"
 			button.tooltip_text = "Cerrar"
 			button.accessibility_name = "Cerrar"
 		add_hover_scale(button)
-
-func decorate_panel(panel: PanelContainer) -> void:
-	if panel.has_node("GummySurface"):
-		return
-	var surface := Control.new()
-	surface.name = "GummySurface"
-	surface.set_script(preload("res://src/ui/components/gummy_surface.gd"))
-	surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(surface)
 
 # ---------------------------------------------------------------------------
 # Tema global

@@ -35,11 +35,11 @@ func _run() -> void:
 	root.add_child(market)
 	_check(market._upgrade_effect_text("damage") == "+1.0 Potencia", "Mercado muestra el valor real de la mejora")
 	_near(stats.get_final_damage(), 5.0, "Daño inicial")
-	for expected: float in [6.0, 7.0, 8.0, 9.0, 10.0, 10.5, 11.025, 11.57625]:
+	for expected: float in [6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.1, 13.31]:
 		stats.buy_run_upgrade("damage")
 		_near(stats.get_final_damage(), expected, "Mínimo solo debajo de 10 y precisión acumulada")
-	_check(market._upgrade_effect_text("damage") == "+5.0% Potencia", "Mercado muestra solo el porcentaje tras el umbral")
-	_check(market._upgrade_effect_text("luck") == "+0.1% Jackpot", "Jackpot del mercado muestra porcentaje")
+	_check(market._upgrade_effect_text("damage") == "+10.0% Potencia", "Mercado muestra solo el porcentaje tras el umbral")
+	_check(market._upgrade_effect_text("luck") == "+1.0% Jackpot", "Jackpot del mercado muestra porcentaje")
 
 	_reset()
 	stats.card_damage_multiplier = 1.99
@@ -47,14 +47,14 @@ func _run() -> void:
 	stats.buy_run_upgrade("damage")
 	_near(stats.get_final_damage(), 10.95, "Compra que cruza el umbral")
 	stats.buy_run_upgrade("damage")
-	_near(stats.get_final_damage(), 11.4975, "Porcentaje tras cruzar el umbral")
+	_near(stats.get_final_damage(), 12.045, "Porcentaje tras cruzar el umbral")
 
 	_reset()
 	save.save_data["prestige_levels"] = {"experience": 8}
 	stats.invalidate_stat_cache()
 	_near(stats.get_final_damage(), 10.71794405, "Prestigio sitúa el daño inicial por encima del umbral")
 	stats.buy_run_upgrade("damage")
-	_near(stats.get_final_damage(), 11.2538412525, "Con prestigio se aplica 5%, nunca +1 sobre el umbral")
+	_near(stats.get_final_damage(), 11.789738455, "Con prestigio se aplica 10%, nunca +1 sobre el umbral")
 
 	_reset()
 	stats.card_damage_multiplier = 0.5
@@ -69,24 +69,24 @@ func _run() -> void:
 	stats.invalidate_stat_cache()
 	for key: String in ["money", "energy_max", "launch_rate"]:
 		stats.buy_run_upgrade(key)
-	_near(stats.get_final_money_multiplier(), 2.63865, "Dinero sobre valor real")
+	_near(stats.get_final_money_multiplier(), 2.7178095, "Dinero sobre valor real (Ritmo también paga)")
 	_near(stats.get_final_max_energy(), 2.63865, "Resistencia sobre valor real")
-	_near(stats.get_final_launch_rate(), 2.63865, "Frecuencia sobre valor real")
+	_near(stats.get_final_launch_rate(), 2.71404, "Frecuencia sobre valor real")
 	for key: String in ["money", "energy_max", "launch_rate"]:
 		stats.buy_run_upgrade(key)
-	_near(stats.get_final_money_multiplier(), 2.7705825, "Dinero conserva decimales entre compras")
+	_near(stats.get_final_money_multiplier(), 2.939310975, "Dinero conserva decimales entre compras")
 	_near(stats.get_final_max_energy(), 2.7705825, "Resistencia conserva decimales entre compras")
-	_near(stats.get_final_launch_rate(), 2.7705825, "Frecuencia conserva decimales entre compras")
+	_near(stats.get_final_launch_rate(), 2.9311632, "Frecuencia conserva decimales entre compras")
 
 	_reset()
 	_near(stats.get_final_jackpot_bonus(), 0.01, "Jackpot base del 1% sin mejoras")
-	for expected: float in [0.011, 0.012, 0.013]:
+	for expected: float in [0.02, 0.03, 0.04]:
 		stats.buy_run_upgrade("luck")
-		_near(stats.get_final_jackpot_bonus(), expected, "Mercado suma 0.1 puntos porcentuales por nivel")
+		_near(stats.get_final_jackpot_bonus(), expected, "Mercado suma 1 punto porcentual por nivel")
 	stats.apply_card_upgrade("jackpot_test", "jackpot", 0.003)
-	_near(stats.get_final_jackpot_bonus(), 0.016, "Jackpot conserva los bonos de comodines sin modificarlos")
+	_near(stats.get_final_jackpot_bonus(), 0.043, "Jackpot conserva los bonos de comodines sin modificarlos")
 	save.save_data["prestige_points"] = 10000.0
-	for expected: float in [0.026, 0.036, 0.046]:
+	for expected: float in [0.053, 0.063, 0.073]:
 		_check(stats.buy_prestige_upgrade("good_fortune"), "Compra de Jackpot combinado")
 		_near(stats.get_final_jackpot_bonus(), expected, "Base, mercado, prestigio y comodines se suman una sola vez")
 
@@ -143,13 +143,13 @@ func _run() -> void:
 	for tool_id: String in stats.get_sorted_tool_ids():
 		game.run_equipped_tool = tool_id
 		stats.invalidate_stat_cache()
-		_near(stats.get_final_energy_cost(), expected_cost, "Todas las armas consumen la resistencia global: " + tool_id)
+		_near(stats.get_final_energy_cost(), expected_cost * stats.tools_db[tool_id].energy_mult, "Coste global, salvo el rasgo Ligero: " + tool_id)
 		_near(stats.get_final_jackpot_bonus(), expected_chance, "Cambiar arma no cambia el jackpot global")
 	stats.apply_card_upgrade("cost_test", "energy_cost", -0.12, "Corte Eficiente")
 	for tool_id: String in stats.get_sorted_tool_ids():
 		game.run_equipped_tool = tool_id
 		stats.invalidate_stat_cache()
-		_near(stats.get_final_energy_cost(), expected_cost * 0.88, "Bonificación global igual para todas las armas")
+		_near(stats.get_final_energy_cost(), expected_cost * 0.88 * stats.tools_db[tool_id].energy_mult, "La bonificación se aplica a todas las armas")
 	shop.queue_free()
 	market.queue_free()
 	# Detener el sonido de derrota antes de cerrar el servidor de audio.

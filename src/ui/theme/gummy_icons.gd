@@ -1,37 +1,64 @@
 extends RefCounted
-## Biblioteca brillante seleccionada por función; atlas para símbolos sin equivalente.
-const SYMBOLS: Texture2D = preload("res://assets/ui/icons/atlases/symbols.svg")
-const TOOLS: Texture2D = preload("res://assets/ui/icons/atlases/tools.svg")
-const TOOL_IDS := ["tool_fists", "tool_confectioner_knife", "tool_confectioner_hatchet", "tool_gummy_hammer", "tool_sugar_mallet", "tool_shredder_axe", "tool_candy_crusher", "tool_hydraulic_hammer", "tool_gummy_crusher", "tool_crazy_hammer"]
-const KEYS := ["prestige", "progress", "achievement", "card", "settings", "stats", "power", "energy", "rate", "recipe", "money", "lock"]
+## Biblioteca única de iconos de la interfaz. Todos comparten el mismo lenguaje que
+## las ilustraciones de las tiendas (gelatina translúcida, luz suave, sin contorno):
+## se generaron con PixelLab a partir de ellas (ver tools/asset_pipeline/icons_spec.md).
+## Las herramientas y las gomitas no tienen icono propio: se usa su ilustración de la
+## tienda (CollectionArt), de modo que icono y producto son siempre la misma imagen.
+const ART: Script = preload("res://src/ui/theme/collection_art.gd")
+const ROOT: String = "res://assets/ui/icons/"
 const LIBRARY_ICONS := {
-	"prestige": preload("res://assets/ui/icons/prestige_star.png"), # Estrella, pese al nombre del archivo.
-	"achievement": preload("res://assets/ui/icons/achievement_trophy.png"), # Trofeo de la biblioteca.
-	"settings": preload("res://assets/ui/icons/settings.png"),
-	"stats": preload("res://assets/ui/icons/info.png"),
-	"power": preload("res://assets/ui/icons/power.png"),
-	"energy": preload("res://assets/ui/icons/power.png"),
-	"rate": preload("res://assets/ui/icons/cube.png"),
-	"recipe": preload("res://assets/ui/icons/cube.png"),
-	"money": preload("res://assets/ui/icons/money.png"),
-	"lock": preload("res://assets/ui/icons/lock.png"),
-	"luck": preload("res://assets/ui/icons/luck.png"),
-	"pause": preload("res://assets/ui/icons/pause.png"),
-	"play": preload("res://assets/ui/icons/play.png"),
-	"time": preload("res://assets/ui/icons/time.png"),
+	# Recursos y estadísticas
+	"money": preload("res://assets/ui/icons/resources/coin.png"),
+	"time": preload("res://assets/ui/icons/resources/time.png"),
+	"luck": preload("res://assets/ui/icons/resources/luck.png"),
+	"energy": preload("res://assets/ui/icons/resources/heart.png"),   # Resistencia y familia Aguante
+	"power": preload("res://assets/ui/icons/resources/glove.png"),    # Potencia y familia Fuerza
+	"rate": preload("res://assets/ui/icons/resources/cube.png"),      # Ritmo (cubos por segundo)
+	"prestige": preload("res://assets/ui/icons/resources/star.png"),
+	"bag": preload("res://assets/ui/icons/resources/bag.png"),        # Negocio
+	"streak_flame": preload("res://assets/ui/icons/resources/streak_flame.png"),
+	# Navegación y botones
+	"settings": preload("res://assets/ui/icons/nav/gear.png"),
+	"stats": preload("res://assets/ui/icons/nav/info.png"),
+	"pause": preload("res://assets/ui/icons/nav/pause.png"),
+	"lock": preload("res://assets/ui/icons/nav/lock.png"),
+	"progress": preload("res://assets/ui/icons/nav/progress.png"),
+	"card": preload("res://assets/ui/icons/nav/cards.png"),
+	"achievement": preload("res://assets/ui/icons/nav/trophy.png"),
+	# Tienda
+	"tab_cart": preload("res://assets/ui/icons/shop/tab_cart.png"),
+	"tab_upgrade": preload("res://assets/ui/icons/shop/tab_upgrade.png"),
+	"tab_recipe": preload("res://assets/ui/icons/shop/tab_recipe.png"),
+	"tab_workshop": preload("res://assets/ui/icons/shop/tab_workshop.png"),
+	"tag": preload("res://assets/ui/icons/shop/offer_tag.png"),
+	"perk_case": preload("res://assets/ui/icons/shop/perk_case.png"),
+	"perk_crit": preload("res://assets/ui/icons/shop/perk_crit.png"),
+	"offer_coffee": preload("res://assets/ui/icons/shop/offer_coffee.png"),
+	"offer_tips": preload("res://assets/ui/icons/shop/offer_tips.png"),
+	"offer_sugar": preload("res://assets/ui/icons/shop/offer_sugar.png"),
+	"offer_mitt": preload("res://assets/ui/icons/shop/offer_mitt.png"),
+	"offer_magnet": preload("res://assets/ui/icons/shop/offer_magnet.png"),
+	"offer_shield": preload("res://assets/ui/icons/shop/offer_shield.png"),
+	"offer_scroll": preload("res://assets/ui/icons/shop/offer_scroll.png"),
+	"offer_amulet": preload("res://assets/ui/icons/shop/offer_amulet.png"),
+	"offer_handshake": preload("res://assets/ui/icons/shop/offer_handshake.png"),
+	"offer_pot": preload("res://assets/ui/icons/shop/offer_pot.png"),
+	# Recompensas
+	"medal_bronze": preload("res://assets/ui/icons/rewards/medal_bronze.png"),
+	"medal_silver": preload("res://assets/ui/icons/rewards/medal_silver.png"),
+	"medal_gold": preload("res://assets/ui/icons/rewards/medal_gold.png"),
+	"medal_platinum": preload("res://assets/ui/icons/rewards/medal_platinum.png"),
+	"special_bell": preload("res://assets/ui/icons/rewards/special_bell.png"),
+	"prize": preload("res://assets/ui/icons/rewards/prize_gift.png"),
 }
 
 static func texture(key: String) -> Texture2D:
 	if LIBRARY_ICONS.has(key):
 		return LIBRARY_ICONS[key]
-	var tool_index: int = TOOL_IDS.find(key)
-	var index: int = tool_index if tool_index >= 0 else KEYS.find(key)
-	if index < 0:
-		return null
-	var atlas := AtlasTexture.new()
-	atlas.atlas = TOOLS if tool_index >= 0 else SYMBOLS
-	atlas.region = Rect2(index * 64, 0, 64, 64)
-	return atlas
+	# "recipe" = la gomita básica; las herramientas y recetas usan su ilustración de tienda.
+	if key == "recipe":
+		return ART.texture_for("bear_classic")
+	return ART.texture_for(key)
 
 static func for_title(title: String) -> String:
 	if "Suerte" in title or "Jackpot" in title or "Fortuna" in title or "dorada" in title:

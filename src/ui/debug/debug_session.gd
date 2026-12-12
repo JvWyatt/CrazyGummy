@@ -267,9 +267,9 @@ func cards_of_rarity(rarity: String) -> void:
 	var count := 0
 	for card: Dictionary in CardDatabase.ALL_CARDS:
 		if card["rarity"] == rarity and count < 3:
-			var widget: Control = load("res://src/ui/components/card_flip_widget.gd").new()
-			widget.configure(card)
-			widget.chosen.connect(modal._on_card_selected)
+			var widget := JokerCard.new()
+			widget.setup(card, modal.card_max_width)
+			widget.tapped.connect(modal.select_card)
 			modal.cards_container.add_child(widget)
 			count += 1
 	modal._resize_cards.call_deferred()

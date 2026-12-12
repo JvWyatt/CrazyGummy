@@ -11,3 +11,7 @@ damage = 130.0
 unlock_order = 10
 price = 83703658
 icon = "🪚"
+trait_name = "Frenesí"
+trait_desc = "Más alcance y una onda enorme."
+reach = 1.25
+splash = 0.5
