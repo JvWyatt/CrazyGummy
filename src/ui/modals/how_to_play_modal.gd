@@ -30,7 +30,7 @@ func _build_steps() -> void:
 		"Pasa el dedo por los cubos para romperlos.")
 	_add_step(ICONS.texture("time"), "2 · Cumple la meta del día",
 		"Tienes %d s. Cada golpe gasta resistencia. Lo que pases de la meta es BONUS." % int(GameManager.get_round_time()))
-	_add_step(preload("res://assets/ui/backgrounds/floaters/hard_candy.png"), "3 · Evita el caramelo duro",
+	_add_step(preload("res://assets/ui/backgrounds/floaters/hard_candy.png"), "3 · Evita el terrón de azúcar",
 		"Te quita resistencia y rompe tu racha.")
 	_add_step(COLLECTION_ART.texture_for("bear_classic"), "4 · Haz crecer el negocio",
 		"Cada día eliges un comodín y compras mejoras.")

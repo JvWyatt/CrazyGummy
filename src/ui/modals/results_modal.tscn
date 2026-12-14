@@ -69,24 +69,24 @@ autowrap_mode = 3
 
 [node name="MoneyLabel" type="Label" parent="Panel/VBox/StatsVBox" unique_id=22937744]
 layout_mode = 2
-text = "💰 Ganancias generadas: $0"
+text = "Ganancias generadas: $0"
 theme_type_variation = &"ValueLabel"
 autowrap_mode = 3
 
 [node name="GummiesLabel" type="Label" parent="Panel/VBox/StatsVBox" unique_id=591356825]
 layout_mode = 2
-text = "🍬 Gomitas producidas: 0"
+text = "Gomitas producidas: 0"
 autowrap_mode = 3
 
 [node name="JackpotsLabel" type="Label" parent="Panel/VBox/StatsVBox" unique_id=1906522537]
 layout_mode = 2
-text = "⭐ Jackpots conseguidos: 0"
+text = "Jackpots conseguidos: 0"
 autowrap_mode = 3
 
 [node name="GoldenLabel" type="Label" parent="Panel/VBox/StatsVBox" unique_id=1781905948]
 layout_mode = 2
 theme_type_variation = &"Body"
-text = "✨ Gomitas doradas: 0"
+text = "Gomitas doradas: 0"
 autowrap_mode = 3
 
 [node name="PrestigeContainer" type="PanelContainer" parent="Panel/VBox" unique_id=1620532939]
@@ -106,7 +106,7 @@ horizontal_alignment = 1
 [node name="PrestigeEarnedLabel" type="Label" parent="Panel/VBox/PrestigeContainer/VBox" unique_id=315647514]
 layout_mode = 2
 theme_type_variation = &"PremiumTitle"
-text = "+ 0 ⭐"
+text = "+ 0"
 horizontal_alignment = 1
 
 [node name="ContinueButton" type="Button" parent="Panel/VBox" unique_id=1420832934]

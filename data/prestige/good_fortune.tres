@@ -6,8 +6,8 @@
 script = ExtResource("1_prestige")
 id = "good_fortune"
 name = "Buena Fortuna"
-desc = "+1% Probabilidad de Jackpot"
-cost = 1
-icon = "⭐"
+desc = "+0,25 p.p. de probabilidad de Jackpot por nivel (máx. 20)"
+cost = 6
+icon = ""
 branch = "suerte"
 order = 0

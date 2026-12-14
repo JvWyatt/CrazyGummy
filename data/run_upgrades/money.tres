@@ -6,7 +6,9 @@
 script = ExtResource("1_run")
 id = "money"
 name = "Negociación"
-desc = "+5% multiplicador de ganancias"
-base_cost = 3
-cost_mult = 1.5
+desc = "Cada cubo paga más."
+base_cost = 5.0
 icon = "💰"
+max_level = 10
+cost_growth = 1.2
+cost_floor = 5.0

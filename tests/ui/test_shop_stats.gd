@@ -18,6 +18,12 @@ func _check(condition: bool, message: String) -> void:
 		failures += 1
 		push_error(message)
 
+# Compra un nivel resolviendo la elección de especialización si el nivel la exige.
+func _buy(upgrade_id: String) -> void:
+	var tier: int = stats.run_upgrade_requires_choice(upgrade_id)
+	var pick: String = stats.get_choice_offers(upgrade_id, tier)[0].id if tier > 0 else ""
+	stats.buy_run_upgrade(upgrade_id, pick)
+
 func _near(actual: float, expected: float, message: String) -> void:
 	_check(absf(actual - expected) < 0.000000001, message + ": %s != %s" % [actual, expected])
 
@@ -30,36 +36,39 @@ func _run() -> void:
 	stats = root.get_node("StatsManager")
 	save = root.get_node("SaveManager")
 	game = root.get_node("GameManager")
+	# Estos checks cubren la matemática base por nivel: las especializaciones (cada 5 niveles) tienen su
+	# propio test (tests/gameplay/test_run_upgrades.gd) y aquí se retiran para aislarla.
+	stats._milestone_index = {}
 	_reset()
 	var market: Control = load("res://src/ui/modals/run_upgrade_modal.tscn").instantiate()
 	root.add_child(market)
-	_check(market._upgrade_effect_text("damage") == "+1.0 Potencia", "Mercado muestra el valor real de la mejora")
+	var damage_preview: Dictionary = stats.preview_run_upgrade("damage")
+	_check(str(damage_preview["text"]).contains("golpes") and int(damage_preview["after"]) <= int(damage_preview["before"]), "La vista previa muestra golpes antes → después")
 	_near(stats.get_final_damage(), 5.0, "Daño inicial")
-	for expected: float in [6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.1, 13.31]:
-		stats.buy_run_upgrade("damage")
+	for expected: float in [6.0, 7.0, 8.0, 9.0, 10.0, 10.6, 11.236, 11.91016]:
+		_buy("damage")
 		_near(stats.get_final_damage(), expected, "Mínimo solo debajo de 10 y precisión acumulada")
-	_check(market._upgrade_effect_text("damage") == "+10.0% Potencia", "Mercado muestra solo el porcentaje tras el umbral")
-	_check(market._upgrade_effect_text("luck") == "+1.0% Jackpot", "Jackpot del mercado muestra porcentaje")
+	_check(str(stats.preview_run_upgrade("luck")["text"]).begins_with("Jackpot 1.0% → 1.5%"), "Jackpot del mercado muestra el cambio en porcentaje")
 
 	_reset()
 	stats.card_damage_multiplier = 1.99
 	stats.invalidate_stat_cache()
-	stats.buy_run_upgrade("damage")
+	_buy("damage")
 	_near(stats.get_final_damage(), 10.95, "Compra que cruza el umbral")
-	stats.buy_run_upgrade("damage")
-	_near(stats.get_final_damage(), 12.045, "Porcentaje tras cruzar el umbral")
+	_buy("damage")
+	_near(stats.get_final_damage(), 11.607, "Porcentaje tras cruzar el umbral")
 
 	_reset()
 	save.save_data["prestige_levels"] = {"experience": 8}
 	stats.invalidate_stat_cache()
-	_near(stats.get_final_damage(), 10.71794405, "Prestigio sitúa el daño inicial por encima del umbral")
-	stats.buy_run_upgrade("damage")
-	_near(stats.get_final_damage(), 11.789738455, "Con prestigio se aplica 10%, nunca +1 sobre el umbral")
+	_near(stats.get_final_damage(), 7.11121265723663, "Prestigio B1 sitúa el daño inicial por debajo del mínimo")
+	_buy("damage")
+	_near(stats.get_final_damage(), 8.11121265723663, "Bajo el mínimo el prestigio aplica +1, no el 6%")
 
 	_reset()
 	stats.card_damage_multiplier = 0.5
 	stats.invalidate_stat_cache()
-	stats.buy_run_upgrade("damage")
+	_buy("damage")
 	_near(stats.get_final_damage(), 3.5, "Mínimo exacto aun con modificadores")
 
 	_reset()
@@ -68,25 +77,25 @@ func _run() -> void:
 	stats.card_launch_rate_multiplier = 2.513
 	stats.invalidate_stat_cache()
 	for key: String in ["money", "energy_max", "launch_rate"]:
-		stats.buy_run_upgrade(key)
-	_near(stats.get_final_money_multiplier(), 2.7178095, "Dinero sobre valor real (Ritmo también paga)")
-	_near(stats.get_final_max_energy(), 2.63865, "Resistencia sobre valor real")
-	_near(stats.get_final_launch_rate(), 2.71404, "Frecuencia sobre valor real")
+		_buy(key)
+	_near(stats.get_final_money_multiplier(), 2.6396552, "Dinero sobre valor real (Ritmo también paga)")
+	_near(stats.get_final_max_energy(), 2.61352, "Resistencia sobre valor real")
+	_near(stats.get_final_launch_rate(), 2.61352, "Frecuencia sobre valor real")
 	for key: String in ["money", "energy_max", "launch_rate"]:
-		stats.buy_run_upgrade(key)
-	_near(stats.get_final_money_multiplier(), 2.939310975, "Dinero conserva decimales entre compras")
-	_near(stats.get_final_max_energy(), 2.7705825, "Resistencia conserva decimales entre compras")
-	_near(stats.get_final_launch_rate(), 2.9311632, "Frecuencia conserva decimales entre compras")
+		_buy(key)
+	_near(stats.get_final_money_multiplier(), 2.77269382208, "Dinero conserva decimales entre compras")
+	_near(stats.get_final_max_energy(), 2.7180608, "Resistencia conserva decimales entre compras")
+	_near(stats.get_final_launch_rate(), 2.7180608, "Frecuencia conserva decimales entre compras")
 
 	_reset()
 	_near(stats.get_final_jackpot_bonus(), 0.01, "Jackpot base del 1% sin mejoras")
-	for expected: float in [0.02, 0.03, 0.04]:
-		stats.buy_run_upgrade("luck")
-		_near(stats.get_final_jackpot_bonus(), expected, "Mercado suma 1 punto porcentual por nivel")
+	for expected: float in [0.0149175849277, 0.01967395224526, 0.02427438729461]:
+		_buy("luck")
+		_near(stats.get_final_jackpot_bonus(), expected, "Mercado suma con rendimientos decrecientes por nivel")
 	stats.apply_card_upgrade("jackpot_test", "jackpot", 0.003)
-	_near(stats.get_final_jackpot_bonus(), 0.043, "Jackpot conserva los bonos de comodines sin modificarlos")
+	_near(stats.get_final_jackpot_bonus(), 0.02727438729461, "Jackpot conserva los bonos de comodines sin modificarlos")
 	save.save_data["prestige_points"] = 10000.0
-	for expected: float in [0.053, 0.063, 0.073]:
+	for expected: float in [0.02977438729461, 0.03227438729461, 0.03477438729461]:
 		_check(stats.buy_prestige_upgrade("good_fortune"), "Compra de Jackpot combinado")
 		_near(stats.get_final_jackpot_bonus(), expected, "Base, mercado, prestigio y comodines se suman una sola vez")
 
@@ -96,7 +105,7 @@ func _run() -> void:
 	root.add_child(shop)
 	# Contaminar todas las estadísticas de la run y sus cachés antes de perder.
 	for key: String in ["damage", "energy_max", "money", "luck", "launch_rate"]:
-		stats.buy_run_upgrade(key)
+		_buy(key)
 	stats.apply_card_upgrade("test", "multi", [
 		{"type": "damage", "value": 1.0}, {"type": "energy_max", "value": 1.0},
 		{"type": "money", "value": 1.0}, {"type": "jackpot", "value": 0.1},
@@ -113,23 +122,25 @@ func _run() -> void:
 	game.end_run_failed()
 	shop.open_modal()
 	var expected_base: Dictionary = {"experience": 5.0, "expert_hand": 100.0, "good_provider": 1.0, "good_fortune": 0.01, "launch_speed": 1.0}
-	var bonuses: Dictionary = {"experience": 0.1, "expert_hand": 0.1, "good_provider": 0.1, "good_fortune": 0.01, "launch_speed": 0.1}
+	# B1: rendimientos decrecientes sin techo para Potencia, Resistencia y Ganancias.
+	var expected_level_1: Dictionary = {"experience": 5.4, "expert_hand": 105.0, "good_provider": 1.06, "good_fortune": 0.0125, "launch_speed": 1.03}
+	var expected_level_2: Dictionary = {"experience": 5.696440450636899, "expert_hand": 108.40896415253715, "good_provider": 1.1009075698304458, "good_fortune": 0.015, "launch_speed": 1.06}
 	var base_labels: Dictionary = {"experience": "Potencia: 5.0", "expert_hand": "Resistencia: 100.0", "good_provider": "Ganancias: x1.0", "good_fortune": "Jackpot: 1.0%", "launch_speed": "Ritmo: 1.0 cubos/s"}
-	var purchased_labels: Dictionary = {"experience": "Potencia: 5.5", "expert_hand": "Resistencia: 110.0", "good_provider": "Ganancias: x1.1", "good_fortune": "Jackpot: 2.0%", "launch_speed": "Ritmo: 1.1 cubos/s"}
+	var purchased_labels: Dictionary = {"experience": "Potencia: 5.4", "expert_hand": "Resistencia: 105.0", "good_provider": "Ganancias: x1.1", "good_fortune": "Jackpot: 1.3%", "launch_speed": "Ritmo: 1.0 cubos/s"}
 	for key: String in expected_base:
 		_near(stats.get_permanent_stat(key), expected_base[key], "Prestigio sin restos temporales: " + key)
 		var card: Node = shop._upgrade_cards[key]
 		var before_text: String = card.current_stat_label.text
 		_check(before_text == base_labels[key], "Valor visual base tras perder: " + key)
 		_check(stats.buy_prestige_upgrade(key), "Compra permanente: " + key)
-		var expected: float = expected_base[key] * (1.0 + bonuses[key]) if key != "good_fortune" else expected_base[key] + bonuses[key]
-		_near(stats.get_permanent_stat(key), expected, "Efecto permanente exacto: " + key)
-		_check(card.current_stat_label.text != before_text, "Tarjeta actualizada en el mismo momento: " + key)
+		_near(stats.get_permanent_stat(key), expected_level_1[key], "Efecto permanente exacto: " + key)
+		# Ritmo Veloz +3% en nivel 1 se redondea a "1.0": el texto recién cambia en nivel 2.
+		if purchased_labels[key] != before_text:
+			_check(card.current_stat_label.text != before_text, "Tarjeta actualizada en el mismo momento: " + key)
 		_check(card.current_stat_label.text == purchased_labels[key], "Valor visual exacto tras comprar: " + key)
 		_check(shop._upgrade_cards[key] == card, "Se actualiza la tarjeta existente: " + key)
 		_check(stats.buy_prestige_upgrade(key), "Segunda compra permanente: " + key)
-		expected = expected * (1.0 + bonuses[key]) if key != "good_fortune" else expected + bonuses[key]
-		_near(stats.get_permanent_stat(key), expected, "Porcentaje permanente repetido: " + key)
+		_near(stats.get_permanent_stat(key), expected_level_2[key], "Porcentaje permanente repetido: " + key)
 
 	game.start_new_run()
 	_near(stats.get_final_damage(), stats.get_permanent_stat("experience"), "Nueva run coincide con daño mostrado en prestigio")

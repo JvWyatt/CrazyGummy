@@ -6,7 +6,9 @@
 script = ExtResource("1_run")
 id = "luck"
 name = "Golpe de Suerte"
-desc = "+1% Jackpot y +0.2% gomita dorada"
-base_cost = 3
-cost_mult = 1.5
+desc = "Más jackpots y gomitas doradas."
+base_cost = 6.0
 icon = "🍀"
+max_level = 10
+cost_growth = 1.2
+cost_floor = 6.0

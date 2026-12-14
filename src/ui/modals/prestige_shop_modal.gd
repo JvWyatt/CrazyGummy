@@ -15,7 +15,7 @@ const ICONS: Script = preload("res://src/ui/theme/gummy_icons.gd")
 ## Icono propio de cada ventaja de una sola compra.
 const PERK_ICONS: Dictionary = {
 	"perk_kit": "perk_case", "perk_crit": "perk_crit", "perk_regateo": "tag", "perk_carreta": "tab_cart",
-	"perk_recetario": "tab_recipe", "perk_baraja": "card", "perk_mano": "card",
+	"perk_recetario": "tab_recipe", "perk_calendario": "time", "perk_baraja": "card", "perk_mano": "card",
 }
 
 @onready var prestige_label: Label = $Panel/VBox/HeaderHBox/PrestigeLabel
@@ -73,23 +73,23 @@ func _build() -> void:
 func _refresh_ui() -> void:
 	if _upgrade_cards.is_empty():
 		_build()
-	prestige_label.text = UiTheme.format_money(SaveManager.get_prestige_points()) + " ⭐"
+	ICONS.set_text_with_icon(prestige_label, UiTheme.format_money(SaveManager.get_prestige_points()), "prestige", 28.0)
 	for branch: Dictionary in BRANCHES:
 		_branch_headers[branch["id"]].text = "%s · nivel %d" % [branch["name"], StatsManager.get_branch_levels(branch["id"])]
-	var balance: BalanceData = StatsManager.balance
-	var effects := {
-		"experience": "+" + UiTheme.format_stat(balance.prestige_damage_bonus_per_level * 100.0) + "% Potencia",
-		"expert_hand": "+" + UiTheme.format_stat(balance.prestige_energy_bonus_per_level * 100.0) + "% Resistencia",
-		"good_provider": "+" + UiTheme.format_stat(balance.prestige_money_bonus_per_level * 100.0) + "% Ganancias",
-		"good_fortune": "+" + UiTheme.format_stat(balance.prestige_jackpot_bonus_per_level * 100.0) + "% Jackpot",
-		"launch_speed": "+" + UiTheme.format_stat(balance.prestige_launch_bonus_per_level * 100.0) + "% Ritmo",
-	}
 	for key: String in _upgrade_cards:
 		var def: PrestigeUpgradeData = StatsManager.prestige_definitions[key]
 		var cost: float = StatsManager.get_prestige_upgrade_cost(key)
 		var card: ShopCard = _upgrade_cards[key]
-		card.setup(def.icon, def.name, "Nivel " + str(SaveManager.get_prestige_level(key)), effects.get(key, def.desc),
-			UiTheme.format_money(cost) + " ⭐", SaveManager.get_prestige_points() >= cost)
+		var level: int = SaveManager.get_prestige_level(key)
+		var current: float = StatsManager.get_permanent_stat(key)
+		var next: float = StatsManager.get_permanent_stat(key, level + 1)
+		var exhausted: bool = StatsManager.is_prestige_upgrade_maxed(key)
+		var impact: String = "%s → %s" % [UiTheme.format_stat(current), UiTheme.format_stat(next)]
+		if key == "good_fortune":
+			impact = "%s%% → %s%%" % [UiTheme.format_stat(current * 100.0), UiTheme.format_stat(next * 100.0)]
+		card.setup(def.icon, def.name, "Nivel " + str(level), impact,
+			"COMPLETO" if exhausted else UiTheme.format_money(cost), not exhausted and SaveManager.get_prestige_points() >= cost)
+		ICONS.set_button_icon(card.action_button, "" if exhausted else "prestige")
 		card.update_current_stat(key)
 	for key: String in _perk_rows:
 		var def: PrestigeUpgradeData = StatsManager.prestige_definitions[key]
@@ -100,7 +100,8 @@ func _refresh_ui() -> void:
 		row.setup(def.name, def.desc, "", tag)
 		row.art_rect.self_modulate = Color.WHITE if owned or unlocked else Color(0.35, 0.3, 0.45)
 		var cost: float = StatsManager.get_prestige_upgrade_cost(key)
-		row.action_button.text = "TUYA" if owned else UiTheme.format_money(cost) + " ⭐"
+		row.action_button.text = "TUYA" if owned else UiTheme.format_money(cost)
+		ICONS.set_button_icon(row.action_button, "" if owned else "prestige")
 		row.action_button.disabled = owned or not unlocked or SaveManager.get_prestige_points() < cost
 
 func _on_buy(key: String) -> void:

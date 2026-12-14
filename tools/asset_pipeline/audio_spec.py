@@ -1,122 +1,88 @@
-"""Especificación del audio "cozy ASMR" de Crazy Gummy (v0.5).
+"""Especificación del audio de Crazy Gummy (rediseño v0.6, «confitería cozy con personalidad»).
 
-Dirección: cercano, suave y cálido. Materiales: gelatina de silicona, malvavisco,
-madera, cerámica, fieltro, caja de música, celesta y arpa. Nada de whooshes, silbatos,
-vidrio agudo ni clics digitales. Cada toma se genera con ElevenLabs
-(eleven_text_to_sound_v3, prompt_influence 0.5) y process_audio.py la limpia.
+Dirección: cálido, limpio y satisfactorio. Los golpes, roturas y premios tienen cuerpo y carácter; lo
+frecuente es muy corto. Sin whooshes agresivos, sin silbatos, sin vidrio agudo y sin colas largas.
+Los cubos no suenan al salir ni al caer sin romperse; los cubos dorados no tienen sonido propio.
 
-GEN: clave -> (prompt, duración s, tomas a generar). Los prompts son los realmente enviados.
-FINAL: id de evento -> receta de mezcla. Cada receta indica:
-  take:     claves de GEN de las que salen las variantes (la mejor toma según el análisis).
-  variants: nº de archivos finales (<id>.wav, <id>_2.wav ...).
-  rms:      nivel RMS objetivo (dBFS) del archivo final; peak: techo.
-  lp:       paso bajo (Hz) que quita el brillo residual (calidez).
-  max_len:  duración máxima final (s).
-  layers:   (clave GEN, retardo s, ganancia dB) para mezclar capas (jackpot y premio mayor).
-Los eventos 'keep' conservan el audio de la versión anterior (solo se reajusta nivel y se aplica el paso bajo).
+Los efectos se generan con ElevenLabs (`eleven_text_to_sound_v3`, prompt_influence 0,5) y `process_audio.py`
+los posprocesa. La música ya no sale de ElevenLabs: la compone `compose_music.py` de forma procedural (los
+textos de MUSIC describen cada pieza compuesta a mano; `process_music.py` queda para tomas externas).
+
+GEN: evento -> (prompt, duración pedida s, duración máxima final s, variantes finales, RMS objetivo dBFS,
+                paso bajo Hz, carpeta). Los prompts son los realmente enviados.
+MUSIC: id -> (prompt, duración s, BPM orientativo).
 """
 
+# Efectos. Variantes: solo donde aportan en acciones frecuentes (ver §14 del encargo).
 GEN = {
-    # --- Gameplay --------------------------------------------------------------------
-    "stroke": ("Fingertip sliding slowly over soft glossy silicone jelly, gentle smooth rubbing, no squeak, close-mic ASMR", 0.6, 3),
-    "gummy_hit": ("Finger pressing into thick soft jelly, low rounded squishy thud, wet silicone, close-mic ASMR", 0.5, 4),
-    "critical_squish": ("Jelly cube pressed firmly and released, deep creamy squish with a soft wet pop, close-mic ASMR", 0.7, 3),
-    "critical_ting": ("Single soft celesta note, warm round tone, short gentle sparkle", 0.9, 2),
-    "gummy_break": ("Soft jelly gummy cube splitting open with a creamy wet squelch and a sticky release, close-mic ASMR", 0.8, 4),
-    "hard_candy_hit": ("Small hard candy tapped on a wooden table, soft dull tock", 0.4, 3),
-    "hard_candy_break": ("Hard rock candy cracking with a soft muffled crunch, like biting a sugar crystal, close-mic ASMR", 0.8, 3),
-    "gold_spawn": ("Soft music box, three gentle rising twinkling notes, warm, magical", 1.3, 3),
-    "block_launch": ("Soft muffled marshmallow fwump, a jelly cube gently tossed upward, low and rounded, no whoosh, no air", 0.4, 4),
-    "sugar_fall": ("Small sugar cube dropped onto a wooden table, short compact soft tock with a faint crystalline crunch and one tiny bounce", 0.7, 5),
-    "obstacle_launch": ("Hard candy thrown, low muffled thump, short, no whoosh", 0.5, 2),
-    "streak_break": ("Soft jelly deflating, gentle downward squish sigh, small", 0.8, 2),
-    "chain_pop": ("Three tiny soft bubble pops in a row, wet and gentle, close-mic", 0.6, 3),
-    "tool_equip": ("Wooden handle sliding into a soft felt pouch, gentle rustle and soft thump", 0.6, 2),
-    "countdown_tick": ("Single soft wooden tap, warm marimba-like tick", 0.3, 3),
-    # --- Recompensas -----------------------------------------------------------------
-    "coin_reward": ("A small wooden bead dropping into a ceramic bowl, soft warm clink, gentle", 0.7, 4),
-    "jackpot_chime": ("Gentle harp glissando rising, followed by soft glockenspiel chimes, warm shimmering tail, cozy", 2.8, 3),
-    "jackpot_coins": ("Coins pouring gently into a ceramic bowl, soft warm clinks", 2.0, 2),
-    "grand_harp": ("Long warm harp glissando rising through two octaves, magical, gentle", 3.5, 2),
-    "grand_bells": ("Soft celesta and glockenspiel melody, four ascending notes, finishing on a warm held chord with gentle shimmer", 4.0, 3),
-    "grand_swell": ("Warm soft pad swell rising and fading, gentle and cozy, no percussion", 4.5, 2),
-    "grand_sparkle": ("Soft shower of fine sparkling chimes, gentle glitter dust, warm", 3.0, 2),
-    "streak_milestone": ("Two soft rising celesta notes with a warm gentle shimmer", 1.2, 3),
-    "run_success": ("Warm cozy music box and marimba, short happy melody, gentle celebration, no brass", 4.0, 3),
-    "run_failure": ("Soft gentle descending three notes on a kalimba, calm and comforting", 2.0, 3),
-    # --- Interfaz --------------------------------------------------------------------
-    "button_press": ("Soft rounded tap on a squishy marshmallow, gentle muffled pop, very short, ASMR", 0.3, 5),
-    "button_back": ("Lower softer pillow tap, gentle muffled thump, very short", 0.3, 3),
-    "tab_change": ("Soft wooden tap with a tiny round click, gentle, short", 0.3, 3),
-    "modal_open": ("Soft cloth and paper rustle with a gentle pillow thump, a small panel opening", 0.6, 3),
-    "modal_close": ("Soft cloth rustle closing with a gentle low thump, small", 0.5, 3),
-    "purchase": ("Small coins dropped into a ceramic jar followed by a soft warm chime", 1.0, 3),
-    "unlock": ("Gentle music box two note rising twinkle, soft and warm", 1.2, 3),
-    "offer_reserve": ("Small sticker pressed onto paper, soft tap and gentle peel", 0.4, 3),
-    "special_order": ("Gentle shop door bell, soft two-tone ding-dong, warm", 1.5, 3),
-    "trail_select": ("Quiet soft fizzy sparkle, gentle fine bubbles, short, warm", 0.7, 3),
-    # --- Cartas y prestigio ------------------------------------------------------------
-    "card_select": ("A playing card placed down softly on green felt with a tiny soft chime", 0.8, 3),
-    "card_deal": ("Playing cards softly sliding across felt", 0.9, 3),
-    "reroll": ("Deck of cards shuffled slowly and softly on felt", 1.0, 3),
-    "prestige_purchase": ("Soft deep warm bell, one gentle strike with a calm long shimmer", 1.2, 3),
+    # --- Gameplay ---------------------------------------------------------------------------------
+    "stroke": ("Soft light whoosh of a fingertip sliding through the air, gentle smooth airy swish, very short, no whistle, no sword slash, no wet sounds", 0.5, 0.30, 1, -26.0, 7000, "gameplay"),
+    "gummy_hit": ("Short soft thump of a finger pressing into a bouncy gelatin cube, elastic muffled pop, squishy contact, clean, no splash", 0.4, 0.30, 3, -21.0, 6500, "gameplay"),
+    "critical_hit": ("Bouncy jelly impact with a bigger punchy elastic pop and a tiny inner crunchy snap, satisfying and powerful but friendly, short, not an explosion", 0.6, 0.45, 2, -18.0, 7500, "gameplay"),
+    "gummy_break": ("Satisfying jelly cube bursting, quick wet splash and squish with a cheerful candy pop, clean and short, no glass", 0.7, 0.55, 3, -19.0, 7500, "gameplay"),
+    "hard_candy_hit": ("Dry short tap of a sugar cube hitting a wooden table, hollow dry tock, no ring, no metal", 0.4, 0.25, 2, -22.0, 6500, "gameplay"),
+    "hard_candy_break": ("Sugar cube crumbling, dry granular crunch of compacted sugar disintegrating, short, not glass, not ceramic, not an explosion", 0.7, 0.50, 2, -20.0, 7500, "gameplay"),
+    "chain_pop": ("Quick sequence of four tiny bubble pops rising in pitch, cascading chain reaction, cute and bouncy, short", 0.7, 0.55, 1, -21.0, 7500, "gameplay"),
+    "combo": ("Cheerful quick ascending three-note flourish on marimba and glockenspiel, rewarding, warm, short", 0.9, 0.70, 1, -19.0, 8000, "gameplay"),
+    "streak_break": ("Small soft thud followed by a single descending muted note, gentle disappointment, not harsh, not sad", 0.9, 0.70, 1, -21.0, 6500, "gameplay"),
+    "low_energy": ("Two slow soft low heartbeat thumps, deep gentle pulse, very short", 1.0, 0.90, 1, -22.0, 3500, "gameplay"),
+    "warning": ("Two warm gentle wooden mallet taps, calm discreet reminder, not an alarm", 0.8, 0.60, 1, -21.0, 6000, "gameplay"),
+    "countdown_tick": ("Single very short clean muted wooden tick, soft click", 0.3, 0.15, 1, -24.0, 6000, "gameplay"),
+    "tool_equip": ("Wooden tool handle snapping into place with a soft solid click, satisfying fit, short", 0.5, 0.40, 1, -21.0, 6500, "gameplay"),
+    # --- Recompensas y resultados -----------------------------------------------------------------
+    "coin_reward": ("Single small gold coin scoring, short warm metallic ting with a tiny bounce, bright but soft, extremely short", 0.4, 0.30, 2, -21.0, 5800, "rewards"),
+    "jackpot": ("A handful of coins scoring like a slot machine payout, bright warm coin cascade with a cheerful chime, cozy and short", 1.2, 1.20, 1, -17.0, 8500, "rewards"),
+    "jackpot_grand": ("Short triumphant cozy celebration: a coin cascade with a bright rising melody of bells and glockenspiel ending on a warm held chord, joyful, no alarm, not harsh", 2.0, 2.00, 1, -16.0, 9000, "rewards"),
+    "streak_milestone": ("Two clean ascending bright bell notes, short rewarding ding-ding", 0.7, 0.70, 1, -19.0, 8500, "rewards"),
+    "bonus_start": ("Warm cheerful ascending chime confirming a goal reached, celesta and marimba, uplifting, short, does not sound like an ending", 1.2, 1.20, 1, -18.0, 8500, "rewards"),
+    "day_complete": ("Short warm conclusive melody of objective completed, marimba piano and music box, resolving on a pleasant final chord", 1.8, 1.80, 1, -18.0, 8500, "rewards"),
+    "run_success": ("Joyful short triumphant melody, bright bells piano and marimba, victory, warm and cozy, ends on a bright resolved chord", 2.0, 2.00, 1, -17.0, 8500, "rewards"),
+    "run_failure": ("Gentle descending soft melody of three notes, comforting and calm, kalimba and piano, not comical, not dramatic", 2.0, 2.00, 1, -21.0, 7000, "rewards"),
+    "achievement": ("Short positive two-note musical pop notification, bright pleasant chime slightly high pitched, clear and rewarding", 0.8, 0.80, 1, -19.0, 9000, "rewards"),
+    # --- Interfaz ---------------------------------------------------------------------------------
+    "button_press": ("Short rounded tactile pop, soft bubble tap, clean", 0.3, 0.15, 2, -23.0, 7000, "ui"),
+    "button_back": ("Short soft lower-pitched rounded pop, gentle tap", 0.3, 0.18, 1, -23.0, 6500, "ui"),
+    "tab_change": ("Soft light wooden click, short and clean", 0.25, 0.15, 1, -24.0, 6500, "ui"),
+    "modal_open": ("Light soft swish sliding with a gentle tap at the end, a small panel appearing", 0.5, 0.40, 1, -23.0, 7000, "ui"),
+    "modal_close": ("Reverse soft swish with a very light muted tap, a small panel closing", 0.5, 0.35, 1, -24.0, 6500, "ui"),
+    "pause_in": ("Muffled soft dull tap, gentle interruption", 0.5, 0.40, 1, -22.0, 4500, "ui"),
+    "resume_out": ("Short soft rising bubbly pop, resuming", 0.4, 0.30, 1, -22.0, 7000, "ui"),
+    "action_success": ("Short positive two-note soft chime confirmation, warm", 0.7, 0.60, 1, -21.0, 8000, "ui"),
+    "trail_select": ("Small soft sparkle fizz, tiny bubbles twinkling, short", 0.6, 0.50, 1, -24.0, 5500, "ui"),
+    # --- Mercado, herramientas y compras ---------------------------------------------------------
+    "purchase": ("Small warm cash register ka-ching, cute short bell and drawer, cozy, not harsh", 0.9, 0.90, 1, -19.0, 8500, "ui"),
+    "unlock": ("Satisfying small mechanical padlock unlocking, crisp metallic latch click and clack, short", 0.6, 0.50, 1, -20.0, 8000, "ui"),
+    "offer_reserve": ("Small rubber stamp pressed onto paper, soft light thump and paper rustle", 0.4, 0.30, 1, -23.0, 6500, "ui"),
+    "special_order": ("Warm gentle shop door bell ding-dong, a customer arriving, cozy", 1.4, 1.30, 1, -19.0, 8500, "ui"),
+    "prestige_purchase": ("A short soft confirmation tap followed by a warm sparkling celesta and chime twinkle, magical star purchase", 1.4, 1.30, 1, -19.0, 5500, "prestige"),
+    # --- Cartas y comodines ----------------------------------------------------------------------
+    "card_deal": ("Several playing cards sliding and being dealt onto a soft felt surface, quick soft swishes", 0.8, 0.70, 1, -22.0, 7000, "cards"),
+    "card_flip": ("A single playing card quick light flick on felt, short paper flap", 0.3, 0.20, 1, -23.0, 7000, "cards"),
+    "card_select": ("A playing card placed firmly onto felt with a soft thump and a tiny positive chime", 0.6, 0.50, 1, -20.0, 8000, "cards"),
+    "reroll": ("A deck of cards riffle shuffled, quick soft shuffling", 0.9, 0.80, 1, -22.0, 7000, "cards"),
+    "offer_reroll": ("Paper price tags and little labels rustling and reshuffling, light papery shuffle with tiny taps", 0.8, 0.70, 1, -22.0, 7000, "ui"),
 }
 
-# Eventos que se conservan de la versión anterior (medidos cálidos): solo reajuste de nivel.
-KEEP = {
-    # id: (rms objetivo dBFS, paso bajo Hz, duración máx s)
-    "warning": (-27.0, 5000, 0.7), "low_energy": (-27.0, 5000, 1.0), "combo": (-24.0, 6000, 0.9),
-    "day_start": (-24.0, 6000, 1.8), "pause_in": (-27.0, 5000, 0.7), "resume_out": (-27.0, 5000, 0.6),
-    "card_flip": (-27.0, 6000, 0.3), "family_complete": (-24.0, 6000, 1.5), "action_success": (-26.0, 6000, 0.9),
-    "bonus_start": (-23.0, 6000, 1.3), "day_complete": (-23.0, 6000, 2.0), "achievement": (-24.0, 6000, 1.9),
-    "prestige_earned": (-23.0, 6000, 1.8),
+# Música (eleven_music_v2_5, instrumental): id -> (prompt, duración s, BPM orientativo).
+# Identidad común: jazz cozy de cafetería, mismo tono (Fa mayor), piano de fieltro, contrabajo y escobillas.
+MUSIC = {
+    # Compuesta a mano y renderizada con tools/asset_pipeline/compose_music.py (ya no con ElevenLabs).
+    "menu_music": ("Mañana de azúcar — do mayor, 76 bpm. Caja de música y glockenspiel con eco sobre pad cálido, arpegios de campanilla y bajo suave; sin batería; armonía de séptimas; forma A B A", 76, 76),
+    "menu_music_2": ("Nube de algodón — fa mayor, 68 bpm. Piano eléctrico suave sobre pad amplio con shaker leve y chispas de campanilla; forma A B A", 85, 68),
+    "game_music": ("Fiebre de gominola — sol mayor, 128 bpm. Marimba con toque de onda cuadrada, arpegios saltarines, bajo pulsado sincopado, kick suave, palmada y shaker; intro, A, A con glockenspiel, B, puente y B final", 75, 128),
+    "game_music_2": ("Turno de noche — re menor, 138 bpm. Marimba y cuadrada suave sobre bajo en octavas y kick sincopado; algo más tenso", 70, 138),
+    "game_music_3": ("Caramelo exprés — si bemol mayor, 118 bpm. Acordes de séptima funky, marimba juguetona, piano eléctrico arpegiado y bloque de madera", 81, 118),
+    "bonus_music": ("¡Meta alcanzada! — do mayor, 150 bpm. Festiva: arpegios rápidos, marimba y glockenspiel, kick a negras", 58, 150),
+    "market_music": ("Tienda de dulces — fa mayor, 104 bpm. Ligera y juguetona: marimba, bajo saltarín, bloque de madera y brisa de shaker", 55, 104),
 }
 
-# id final: (carpeta, claves GEN de origen, variantes, rms dBFS, paso bajo Hz, duración máx s)
-FINAL = {
-    "stroke": ("gameplay", ["stroke"], 2, -33.0, 7000, 0.45),
-    "gummy_hit": ("gameplay", ["gummy_hit"], 3, -27.0, 4500, 0.4),
-    "gummy_break": ("gameplay", ["gummy_break"], 3, -25.0, 4000, 0.7),
-    "hard_candy_hit": ("gameplay", ["hard_candy_hit"], 2, -28.0, 6500, 0.35),
-    "hard_candy_break": ("gameplay", ["hard_candy_break"], 2, -26.0, 4500, 0.7),
-    "gold_spawn": ("gameplay", ["gold_spawn"], 2, -26.0, 6000, 1.3),
-    "block_launch": ("gameplay", ["block_launch"], 3, -31.0, 5000, 0.3),
-    "block_miss": ("gameplay", ["sugar_fall"], 3, -28.0, 5500, 0.6),
-    "obstacle_launch": ("gameplay", ["obstacle_launch"], 1, -28.0, 4500, 0.45),
-    "streak_break": ("gameplay", ["streak_break"], 1, -27.0, 5000, 0.8),
-    "chain_pop": ("gameplay", ["chain_pop"], 1, -28.0, 6500, 0.55),
-    "tool_equip": ("gameplay", ["tool_equip"], 1, -28.0, 4200, 0.55),
-    "countdown_tick": ("gameplay", ["countdown_tick"], 1, -28.0, 5500, 0.25),
-    "coin_reward": ("rewards", ["coin_reward"], 3, -27.0, 6500, 0.6),
-    "streak_milestone": ("rewards", ["streak_milestone"], 1, -25.0, 6500, 1.2),
-    "run_success": ("rewards", ["run_success"], 1, -24.0, 6500, 4.0),
-    "run_failure": ("rewards", ["run_failure"], 1, -26.0, 5500, 2.0),
-    "button_press": ("ui", ["button_press"], 3, -29.0, 6000, 0.2),
-    "button_back": ("ui", ["button_back"], 1, -29.0, 5000, 0.2),
-    "tab_change": ("ui", ["tab_change"], 1, -30.0, 6000, 0.2),
-    "modal_open": ("ui", ["modal_open"], 1, -28.0, 5500, 0.5),
-    "modal_close": ("ui", ["modal_close"], 1, -29.0, 5500, 0.45),
-    "purchase": ("ui", ["purchase"], 1, -25.0, 4500, 1.0),
-    "unlock": ("ui", ["unlock"], 1, -25.0, 6500, 1.2),
-    "offer_reserve": ("ui", ["offer_reserve"], 1, -29.0, 4000, 0.35),
-    "special_order": ("ui", ["special_order"], 1, -26.0, 6000, 1.5),
-    "trail_select": ("ui", ["trail_select"], 1, -30.0, 3000, 0.6),
-    "card_select": ("cards", ["card_select"], 1, -27.0, 6500, 0.8),
-    "card_deal": ("cards", ["card_deal"], 1, -28.0, 5000, 0.9),
-    "reroll": ("cards", ["reroll"], 1, -28.0, 6000, 1.0),
-    "prestige_purchase": ("prestige", ["prestige_purchase"], 1, -28.0, 5000, 2.2),
+# Ventana de brillo esperada (centroide espectral, Hz) para los efectos en los que las tomas generadas
+# pueden salir con una identidad equivocada (retumbo en lugar de aire, tintineo en lugar de golpe seco…).
+CENTROID = {
+    "stroke": (1200, 6000),
+    "hard_candy_hit": (600, 3500),
+    "hard_candy_break": (1500, 6000),
+    "gummy_hit": (400, 3500),
+    "countdown_tick": (700, 5000),
+    "pause_in": (80, 900),
 }
-
-# Mezclas por capas: id -> (carpeta, rms dBFS, paso bajo, [(clave GEN, retardo s, ganancia dB), ...], duración máx s, variantes)
-LAYERED = {
-    # Golpe crítico: apretón cremoso de gelatina + un "ting" de celesta muy suave por encima. 2 variantes (tomas distintas del apretón).
-    "critical_hit": ("gameplay", -25.0, 6000, [("critical_squish", 0.0, 0.0), ("critical_ting", 0.04, -11.0)], 0.7, 2),
-    # Jackpot: arpa ascendente + carillón suave y un chorro de monedas. ~3 s.
-    "jackpot": ("rewards", -22.0, 7500, [("jackpot_chime", 0.0, 0.0), ("jackpot_coins", 0.25, -6.0)], 3.2, 1),
-    # Premio mayor (gomita dorada): arpa larga + melodía de celesta + oleada cálida + polvo de destellos. ~5 s.
-    "jackpot_grand": ("rewards", -20.0, 8000, [("grand_swell", 0.0, -4.0), ("grand_harp", 0.0, 0.0), ("grand_bells", 1.2, 0.0),
-                                                ("grand_sparkle", 1.6, -8.0), ("jackpot_coins", 2.2, -7.0)], 5.6, 1),
-}
-
-# Cambio de velocidad (0.5 = una octava más grave y el doble de larga) aplicado a la toma antes de procesarla.
-SLOW = {"prestige_purchase": 0.5}

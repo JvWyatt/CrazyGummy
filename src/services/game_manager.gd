@@ -87,7 +87,7 @@ var _run_has_ended: bool = true
 # editable en res://data/config/game_balance.tres). Es un límite FIJO: no depende de
 # mejoras (no se puede mejorar), solo se rellena en start_new_run/advance_to_next_order.
 func get_round_time() -> float:
-	return maxf(20.0, StatsManager.balance.round_time_seconds + StatsManager.day_effect("time"))
+	return maxf(20.0, StatsManager.balance.round_time_seconds + StatsManager.day_effect("time") + StatsManager.milestone_sum("round_time"))
 
 # Día en el que el juego se considera completado (se muestran los créditos).
 # Editable en res://data/config/game_balance.tres (campo win_day).
@@ -98,6 +98,20 @@ func get_win_day() -> int:
 const BASE_RECIPE_SLOTS: int = 3
 const BASE_OFFERS: int = 3
 var run_seed: int = 0
+var run_id: String = ""
+# Fase explícita para recuperar selección/créditos sin saltarlos ni cobrar dos veces.
+var checkpoint_phase: String = "playing"
+var pending_card_ids: Array[String] = []
+var tax_paid_day: int = 0
+var specialty_counts: Dictionary = {}
+# Días que se saltarán al abrir el próximo (oferta rara de calendario) y último día en que se compró una.
+var pending_skip_days: int = 0
+var last_skip_purchase_day: int = 0
+const HOLIDAY_CHANCE: float = 0.15
+const HOLIDAY_COOLDOWN_DAYS: int = 8
+var run_play_seconds: float = 0.0
+var recovered_time_today: float = 0.0
+const MAX_RECOVERED_TIME: float = 10.0
 # Recetas que el lanzador usa de verdad (máximo get_recipe_slots()).
 var run_active_recipes: Array[String] = ["bear_classic"]
 var shop_offers: Array[Dictionary] = [] # {"id": String, "sold": bool}
@@ -122,6 +136,7 @@ var round_time_left: float = 0.0
 func _process(delta: float) -> void:
 	if not is_round_active or current_state != GameState.PLAYING:
 		return
+	run_play_seconds += delta
 	round_time_left = maxf(0.0, round_time_left - delta)
 	emit_signal("round_time_changed", round_time_left)
 	if round_time_left <= 0.0:
@@ -233,11 +248,16 @@ func get_order_target_for(order_num: int) -> float:
 	if order_num <= 1:
 		return 0.0
 	var balance: BalanceData = StatsManager.balance
-	var ramp: float = exp(balance.order_target_ramp * pow(maxf(0.0, float(order_num - balance.order_target_ramp_start)), 2.0))
-	var base: float = balance.base_order_target * pow(balance.order_target_growth, order_num - 2) * ramp
+	var base: float = StatsManager.get_base_order_target(order_num)
 	var modifier: Dictionary = get_modifier_for(order_num)
 	var rule_factor: float = 1.0 + float(modifier.get("effects", {}).get("target", 0.0))
-	return base * StatsManager.get_order_target_multiplier() * rule_factor
+	if order_num == current_order and not StatsManager.day_effects.is_empty():
+		rule_factor = maxf(0.3, 1.0 + StatsManager.day_effect("target"))
+	elif order_num == current_order + 1:
+		for offer_id: String in pending_boosts:
+			rule_factor += float(ShopOffers.find(offer_id).get("effects", {}).get("target", 0.0))
+	rule_factor = maxf(0.3, rule_factor)
+	return minf(balance.numeric_limit, base * StatsManager.get_order_target_multiplier() * rule_factor)
 
 # Dinero generado por encima de la cuota del día: la ganancia extra (BONUS) que
 # se lleva el jugador si sigue cortando cubo después de cumplir el objetivo.
@@ -263,7 +283,11 @@ func _apply_day_effects() -> void:
 	sources.append(get_modifier_for(current_order).get("effects", {}))
 	for source: Dictionary in sources:
 		for key: String in source:
-			effects[key] = float(effects.get(key, 0.0)) + float(source[key])
+			# Los seguros no se suman: se conserva el umbral más favorable.
+			if key == "insurance":
+				effects[key] = minf(float(effects.get(key, 1.0)), clampf(float(source[key]), 0.1, 1.0))
+			else:
+				effects[key] = float(effects.get(key, 0.0)) + float(source[key])
 	pending_boosts.clear()
 	StatsManager.set_day_effects(effects)
 
@@ -282,16 +306,24 @@ func prepare_shop() -> void:
 func _roll_offers(excluded: Array) -> void:
 	shop_offers.clear()
 	var count: int = get_offer_count()
+	var owned: Dictionary = get_owned_offer_counts()
+	if not reserved_offer.is_empty() and not ShopOffers.is_available(reserved_offer, current_order + 1, owned):
+		reserved_offer = ""
 	if not reserved_offer.is_empty():
 		shop_offers.append({"id": reserved_offer, "sold": false})
 		excluded = excluded + [reserved_offer]
 		count -= 1
-	for offer_id: String in ShopOffers.roll(count, _offer_rng, excluded):
+	for offer_id: String in ShopOffers.roll(count, _offer_rng, excluded, current_order + 1, owned):
 		shop_offers.append({"id": offer_id, "sold": false})
+	# Oferta rara de calendario: decidida por semilla y día, así que cambiar ofertas no la «pesca».
+	var holiday_id: String = holiday_offer_for(current_order + 1)
+	if not holiday_id.is_empty() and shop_offers.size() >= 2 and not shop_offers.any(func(entry: Dictionary) -> bool: return entry["id"] == holiday_id):
+		var slot: int = shop_offers.size() - 1
+		if shop_offers[slot]["id"] == reserved_offer:
+			slot -= 1
+		shop_offers[slot] = {"id": holiday_id, "sold": false}
 
 func get_offer_price(offer_id: String) -> float:
-	if offer_id.begins_with("upgrade:"):
-		return snappedf(StatsManager.get_run_upgrade_cost(offer_id.trim_prefix("upgrade:")) * ShopOffers.UPGRADE_DISCOUNT, 0.1)
 	var factor: float = float(ShopOffers.find(offer_id).get("price", 1.0))
 	return maxf(2.0, ceilf(get_order_target_for(current_order + 1) * factor))
 
@@ -299,7 +331,7 @@ func get_reroll_price() -> float:
 	if shop_rerolls == 0 and StatsManager.has_perk("perk_regateo"):
 		return 0.0
 	var paid: int = shop_rerolls - (1 if StatsManager.has_perk("perk_regateo") else 0)
-	return maxf(2.0, ceilf(get_order_target_for(current_order + 1) * 0.15)) * pow(2.0, maxi(paid, 0))
+	return maxf(2.0, ceilf(get_order_target_for(current_order + 1) * 0.12)) * pow(2.0, maxi(paid, 0))
 
 func reroll_offers() -> bool:
 	if not spend_run_money(get_reroll_price()):
@@ -313,34 +345,88 @@ func reroll_offers() -> bool:
 
 # La oferta reservada vuelve a aparecer en el siguiente mercado (solo una).
 func toggle_reserved_offer(offer_id: String) -> void:
+	if not ShopOffers.is_available(offer_id, current_order + 1, get_owned_offer_counts()):
+		return
 	reserved_offer = "" if reserved_offer == offer_id else offer_id
+
+# Oferta de calendario del día (o ""): requiere la ventaja «Calendario de feriados», pasar del día 8,
+# no tener otra pendiente ni haber comprado una hace poco, y que el salto no cruce el día de victoria.
+func holiday_offer_for(day: int) -> String:
+	if not StatsManager.has_perk("perk_calendario") or pending_skip_days > 0 or day < 8:
+		return ""
+	if last_skip_purchase_day > 0 and day - last_skip_purchase_day < HOLIDAY_COOLDOWN_DAYS:
+		return ""
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%d|holiday|%d" % [run_seed, day])
+	if rng.randf() >= HOLIDAY_CHANCE:
+		return ""
+	var options: Array[String] = []
+	for offer: Dictionary in ShopOffers.HOLIDAYS:
+		var skip: int = int(offer["effects"]["skip_days"])
+		if day + skip < get_win_day() or day > get_win_day():
+			options.append(str(offer["id"]))
+	return "" if options.is_empty() else options[rng.randi_range(0, options.size() - 1)]
+
+func get_owned_offer_counts() -> Dictionary:
+	var owned: Dictionary = specialty_counts.duplicate()
+	for offer_id: String in pending_boosts:
+		owned[offer_id] = int(owned.get(offer_id, 0)) + 1
+	return owned
 
 func buy_offer(index: int) -> bool:
 	if index < 0 or index >= shop_offers.size() or shop_offers[index]["sold"]:
 		return false
 	var offer_id: String = shop_offers[index]["id"]
+	if not ShopOffers.is_available(offer_id, current_order + 1, get_owned_offer_counts()):
+		return false
+	if ShopOffers.kind_of(offer_id) == "holiday" and pending_skip_days > 0:
+		return false
 	if not spend_run_money(get_offer_price(offer_id)):
 		return false
 	shop_offers[index]["sold"] = true
 	if reserved_offer == offer_id:
 		reserved_offer = ""
 	match ShopOffers.kind_of(offer_id):
+		"holiday":
+			pending_skip_days += int(ShopOffers.find(offer_id)["effects"]["skip_days"])
+			last_skip_purchase_day = current_order + 1
 		"boost":
 			pending_boosts.append(offer_id)
-		"upgrade":
-			StatsManager.buy_run_upgrade(offer_id.trim_prefix("upgrade:"))
 		_:
+			specialty_counts[offer_id] = int(specialty_counts.get(offer_id, 0)) + 1
 			for effect: Array in ShopOffers.find(offer_id)["effects"]:
 				StatsManager.apply_run_effect(str(effect[0]), float(effect[1]))
 	AchievementManager.record_metric("offers_bought", 1)
 	return true
+
+# --- Mejoras del mercado --------------------------------------------------------
+# Compra una mejora: valida el tope y la elección, cobra y sube el nivel. Si la compra lleva la
+# mejora a un nivel de elección (cada cinco niveles) hace falta `choice_id` (una de las opciones ofrecidas);
+# sin ella no cobra ni sube de nivel.
+func try_buy_run_upgrade(upgrade_id: String, choice_id: String = "") -> bool:
+	if StatsManager.is_run_upgrade_maxed(upgrade_id):
+		return false
+	if StatsManager.run_upgrade_requires_choice(upgrade_id) > 0 and choice_id.is_empty():
+		return false
+	var cost: float = StatsManager.get_run_upgrade_cost(upgrade_id)
+	if cost < 0.0 or run_money < cost:
+		return false
+	var tier: int = StatsManager.run_upgrade_requires_choice(upgrade_id)
+	if tier > 0:
+		var offered: bool = false
+		for offer: RunUpgradeMilestone in StatsManager.get_choice_offers(upgrade_id, tier):
+			offered = offered or offer.id == choice_id
+		if not offered:
+			return false
+	spend_run_money(cost)
+	return StatsManager.buy_run_upgrade(upgrade_id, choice_id)
 
 # --- Comodines ----------------------------------------------------------------
 func get_card_reroll_price() -> float:
 	if card_rerolls_today == 0 and StatsManager.has_perk("perk_baraja"):
 		return 0.0
 	var paid: int = card_rerolls_today - (1 if StatsManager.has_perk("perk_baraja") else 0)
-	return maxf(3.0, ceilf(get_order_target_for(current_order + 1) * 0.25)) * pow(2.0, maxi(paid, 0))
+	return maxf(3.0, ceilf(get_order_target_for(current_order + 1) * 0.20)) * pow(2.0, maxi(paid, 0))
 
 # --- Recetario ----------------------------------------------------------------
 func get_recipe_slots() -> int:
@@ -382,6 +468,15 @@ func get_order_bonus() -> float:
 # progreso permanente en SaveManager sobrevive a esto).
 func start_new_run() -> void:
 	StatsManager.reset_run_stats()
+	run_id = Crypto.new().generate_random_bytes(16).hex_encode()
+	checkpoint_phase = "playing"
+	pending_card_ids.clear()
+	tax_paid_day = 0
+	specialty_counts.clear()
+	pending_skip_days = 0
+	last_skip_purchase_day = 0
+	run_play_seconds = 0.0
+	recovered_time_today = 0.0
 	_offer_rng.randomize()
 	run_seed = randi() % 100000
 	shop_offers.clear()
@@ -438,6 +533,7 @@ func start_new_run() -> void:
 	emit_signal("order_progress_changed", order_progress, order_target)
 	emit_signal("energy_changed", current_energy, StatsManager.get_final_max_energy())
 
+	StatsManager.reset_round_milestones()
 	is_round_active = true
 	day_started.emit(current_order)
 
@@ -448,14 +544,28 @@ func resume_turn() -> void:
 	if current_state == GameState.PLAYING:
 		is_round_active = true
 
+# Segundo/Tercer aire (hitos de Resistencia): recupera resistencia al bajar del umbral.
+func _try_second_wind() -> bool:
+	var max_energy: float = StatsManager.get_final_max_energy()
+	var heal: float = StatsManager.milestone_take_second_wind(current_energy, max_energy)
+	if heal <= 0.0:
+		return false
+	current_energy = minf(max_energy, current_energy + heal)
+	emit_signal("energy_changed", current_energy, max_energy)
+	SoundManager.play_event("action_success")
+	return true
+
 func consume_energy(amount: float) -> bool:
 	if current_energy < amount:
+		if _try_second_wind():
+			return false
 		current_energy = 0.0
 		emit_signal("energy_changed", current_energy, StatsManager.get_final_max_energy())
 		_end_round_and_validate()
 		return false
 
 	current_energy -= amount
+	_try_second_wind()
 	emit_signal("energy_changed", current_energy, StatsManager.get_final_max_energy())
 	if current_energy <= 0.0:
 		_end_round_and_validate()
@@ -467,6 +577,7 @@ func penalize_resistance() -> float:
 	var penalty: float = StatsManager.get_obstacle_resistance_penalty()
 	var previous: float = current_energy
 	current_energy = maxf(0.0, current_energy - penalty)
+	_try_second_wind()
 	emit_signal("energy_changed", current_energy, StatsManager.get_final_max_energy())
 	if previous > 0.0 and current_energy <= 0.0:
 		_end_round_and_validate()
@@ -483,6 +594,12 @@ func register_gummy_produced(recipe_data: RecipeData, base_reward: float, is_jac
 		_apply_break_perks(recipe_data.id)
 	var streak_mult: float = get_streak_multiplier()
 	var final_reward: float = base_reward * StatsManager.get_final_money_multiplier() * streak_mult
+	# Monopolio (Maestría de Negociación): la parte de este premio que supera la meta (el Bonus) se paga extra.
+	var bonus_extra: float = StatsManager.milestone_sum("bonus_mult")
+	if bonus_extra > 0.0:
+		var excess: float = clampf(order_progress + final_reward - maxf(order_target, order_progress), 0.0, final_reward)
+		final_reward += excess * bonus_extra
+	StatsManager.milestone_on_gummy_produced(is_golden)
 	var target_unreached: bool = order_progress < order_target
 	run_money += final_reward
 	order_progress += final_reward
@@ -538,21 +655,38 @@ func register_gummy_produced(recipe_data: RecipeData, base_reward: float, is_jac
 
 	return final_reward
 
+# Doble o nada (Suerte): un Jackpot que se repite paga otra vez su premio base. No cuenta como otra gomita.
+func pay_repeat_reward(base_reward: float) -> float:
+	var reward: float = base_reward * StatsManager.get_final_money_multiplier() * get_streak_multiplier()
+	run_money += reward
+	order_progress += reward
+	total_money_generated_run += reward
+	AchievementManager.record_metric("money_total", reward)
+	if not daily_goal_reached and order_progress > 0.0 and order_progress >= order_target:
+		daily_goal_reached = true
+		emit_signal("order_goal_reached", get_order_bonus())
+	emit_signal("money_changed", run_money)
+	emit_signal("order_progress_changed", order_progress, order_target)
+	return reward
+
 # Rasgos que devuelven tiempo o resistencia al romper un cubo.
 func _apply_break_perks(recipe_id: String) -> void:
 	if not is_round_active:
 		return
 	var time_bonus: float = RecipeTraits.value(recipe_id, "time")
 	if time_bonus > 0.0:
-		round_time_left = minf(get_round_time(), round_time_left + time_bonus)
+		var recovered: float = minf(time_bonus, maxf(0.0, MAX_RECOVERED_TIME - recovered_time_today))
+		recovered = minf(recovered, maxf(0.0, get_round_time() - round_time_left))
+		recovered_time_today += recovered
+		round_time_left += recovered
 		emit_signal("round_time_changed", round_time_left)
-	var energy_bonus: float = RecipeTraits.value(recipe_id, "energy") + StatsManager.get_equipped_tool_data().energy_on_break
+	var energy_bonus: float = RecipeTraits.value(recipe_id, "energy") + StatsManager.get_equipped_tool_data().energy_on_break + StatsManager.milestone_sum("energy_on_break")
 	if energy_bonus > 0.0:
 		current_energy = minf(StatsManager.get_final_max_energy(), current_energy + energy_bonus)
 		emit_signal("energy_changed", current_energy, StatsManager.get_final_max_energy())
 
 func spend_run_money(amount: float) -> bool:
-	if run_money >= amount:
+	if is_finite(amount) and amount >= 0.0 and run_money >= amount:
 		run_money -= amount
 		emit_signal("money_changed", run_money)
 		return true
@@ -634,16 +768,23 @@ func _end_round_and_validate() -> void:
 func _on_day_completed() -> void:
 	# El día actual ya está completo incluso antes de continuar al siguiente.
 	completed_orders_run = maxi(completed_orders_run, current_order)
+	checkpoint_phase = "credits" if current_order == get_win_day() else "cards"
+	if run_id.is_empty():
+		run_id = Crypto.new().generate_random_bytes(16).hex_encode()
+	if int(SaveManager.save_data.get("run_settlements", {}).get(run_id, 0)) >= current_order:
+		return
 	# Se genera 1 ⭐ de reputación por cada día completado (economía prestigio).
 	# Solo los comodines ACTIVOS pueden aumentar la reputación diaria (+bonus);
 	# el final del negocio NO vuelve a otorgar puntos (ver end_run_failed).
-	var day_prestige: float = 1.0 + StatsManager.get_prestige_per_day_bonus()
+	var day_prestige: float = 0.20 + 0.03 * float(mini(current_order, 100) - 1) + 0.004 * float(maxi(current_order - 100, 0)) + StatsManager.get_prestige_per_day_bonus()
 	if DayOrders.is_special(current_order):
 		day_prestige += DayOrders.reputation_reward(current_order)
 		AchievementManager.record_metric("special_orders", 1)
-	SaveManager.add_prestige_points(day_prestige)
-	SoundManager.play_event("prestige_earned")
 	prestige_earned_this_run += day_prestige
+	if not SaveManager.settle_day(run_id, current_order, day_prestige, capture_run_state()):
+		prestige_earned_this_run -= day_prestige
+		push_error("No se pudo confirmar el cierre del día; se conserva el guardado anterior")
+		return
 	AchievementManager.record_metric("prestige_earned", day_prestige)
 	AchievementManager.set_metric("best_day", maxf(AchievementManager.get_metric("best_day"), current_order))
 	AchievementManager.record_metric("days_completed_total", 1)
@@ -679,12 +820,37 @@ func _on_day_completed() -> void:
 	# pudo usarse) sin haber comprado NINGUNA mejora del mercado en el negocio.
 	if _upgrades_bought_this_run == 0 and current_order >= 2:
 		AchievementManager.set_flag("no_prestige_spent_run")
+	# Hitos de Negociación al cerrar el día: Cliente fiel (racha de días con excedente) y Ahorrador (interés).
+	StatsManager.milestone_on_day_closed(order_progress, order_target)
+	var interest: float = snappedf(StatsManager.milestone_interest(run_money, get_order_target_for(current_order + 1)), 0.01)
+	if interest > 0.0:
+		run_money += interest
+		emit_signal("money_changed", run_money)
+	SaveManager.save_active_run(capture_run_state())
+
+func pay_day_tax_once() -> bool:
+	if tax_paid_day == current_order:
+		return true
+	if not spend_run_money(order_target):
+		return false
+	tax_paid_day = current_order
+	return true
 
 func _bear_and_premium_worm_today() -> bool:
 	return _recipes_this_day_set.has("bear_classic") and _recipes_this_day_set.has("worm_premium")
 
 func advance_to_next_order() -> void:
+	# Días libres comprados: pasan sin jugarse (sin meta, impuesto ni reputación) y cuentan como completados.
+	for skipped in pending_skip_days:
+		current_order += 1
+		completed_orders_run = maxi(completed_orders_run, current_order)
+		AchievementManager.record_metric("days_completed_total", 1)
+	AchievementManager.set_metric("best_day", maxf(AchievementManager.get_metric("best_day"), completed_orders_run))
+	pending_skip_days = 0
 	current_order += 1
+	checkpoint_phase = "playing"
+	pending_card_ids.clear()
+	recovered_time_today = 0.0
 	card_rerolls_today = 0
 	free_candies_used = 0
 	_apply_day_effects()
@@ -714,6 +880,7 @@ func advance_to_next_order() -> void:
 	round_time_left = get_round_time()
 	emit_signal("round_time_changed", round_time_left)
 	emit_signal("order_progress_changed", order_progress, order_target)
+	StatsManager.reset_round_milestones()
 	is_round_active = true
 	day_started.emit(current_order)
 
@@ -761,6 +928,7 @@ func end_run(reason: String = "quit") -> void:
 			fail_reason = "energy" if current_energy <= 0.0 else "time"
 
 	var summary: Dictionary = {
+		"run_id": run_id,
 		"fail_reason": fail_reason,
 		"missing_money": maxf(0.0, order_target - order_progress),
 		"successful": successful,
@@ -775,6 +943,7 @@ func end_run(reason: String = "quit") -> void:
 		"total_prestige": SaveManager.get_prestige_points()
 	}
 
+	SaveManager.register_run_reward(run_id, earned_prestige, summary)
 	emit_signal("run_ended", summary)
 
 # ----------------------------------------------------------------------------
@@ -795,6 +964,16 @@ const _RUN_SNAPSHOT_KEYS: Array[String] = [
 
 func capture_run_state() -> Dictionary:
 	return {
+		"run_id": run_id,
+		"run_play_seconds": run_play_seconds,
+		"pending_skip_days": pending_skip_days,
+		"last_skip_purchase_day": last_skip_purchase_day,
+		"specialty_counts": specialty_counts.duplicate(),
+		"checkpoint_phase": checkpoint_phase,
+		"pending_card_ids": pending_card_ids.duplicate(),
+		"tax_paid_day": tax_paid_day,
+		"recovered_time_today": recovered_time_today,
+		"offer_rng_state": str(_offer_rng.state),
 		"current_order": current_order,
 		"order_target": order_target,
 		"order_progress": order_progress,
@@ -836,11 +1015,11 @@ func capture_run_state() -> Dictionary:
 		"stats": StatsManager.capture_run_stats(),
 	}
 
-func _snapshot_string_array(value: Variant) -> Array[String]:
+func _snapshot_string_array(value: Variant, unique: bool = true) -> Array[String]:
 	var result: Array[String] = []
 	if value is Array:
 		for id: Variant in value:
-			if str(id) != "" and not str(id) in result:
+			if str(id) != "" and (not unique or not str(id) in result):
 				result.append(str(id))
 	return result
 
@@ -864,6 +1043,10 @@ func restore_run_state(snapshot: Dictionary) -> bool:
 		push_error("restore_run_state: la run guardada ya había terminado")
 		_snapshot_invalid()
 		return false
+	for key: String in ["order_target", "order_progress", "run_money", "current_energy", "round_time_left", "total_money_generated_run", "recovered_time_today", "run_play_seconds"]:
+		if snapshot.has(key) and (not snapshot[key] is float and not snapshot[key] is int or not is_finite(float(snapshot[key]))):
+			_snapshot_invalid()
+			return false
 
 	current_order = maxi(1, int(snapshot.get("current_order", 1)))
 	order_target = maxf(0.0, float(snapshot.get("order_target", 0.0)))
@@ -896,18 +1079,44 @@ func restore_run_state(snapshot: Dictionary) -> bool:
 
 	# Claves nuevas: las partidas guardadas antes las toman con valores neutros.
 	run_seed = int(snapshot.get("run_seed", 0))
+	run_play_seconds = maxf(0.0, float(snapshot.get("run_play_seconds", 0.0)))
+	pending_skip_days = clampi(int(snapshot.get("pending_skip_days", 0)), 0, 3)
+	last_skip_purchase_day = maxi(0, int(snapshot.get("last_skip_purchase_day", 0)))
+	var saved_counts: Variant = snapshot.get("specialty_counts", {})
+	specialty_counts = saved_counts.duplicate() if saved_counts is Dictionary else {}
+	run_id = str(snapshot.get("run_id", "legacy_%d_%d" % [run_seed, int(snapshot.get("total_gummies_produced_run", 0))]))
+	checkpoint_phase = str(snapshot.get("checkpoint_phase", "market" if state == GameState.ORDER_CLEARED_CARD_SELECT else "playing"))
+	if not checkpoint_phase in ["playing", "cards", "credits", "market"]:
+		checkpoint_phase = "playing"
+	pending_card_ids = _snapshot_string_array(snapshot.get("pending_card_ids", []))
+	tax_paid_day = int(snapshot.get("tax_paid_day", current_order if checkpoint_phase == "market" else 0))
+	recovered_time_today = clampf(float(snapshot.get("recovered_time_today", 0.0)), 0.0, MAX_RECOVERED_TIME)
+	if snapshot.has("offer_rng_state"):
+		_offer_rng.state = int(str(snapshot["offer_rng_state"]))
 	run_active_recipes = _snapshot_string_array(snapshot.get("run_active_recipes", []))
 	run_active_recipes = run_active_recipes.filter(func(id: String) -> bool: return id in run_unlocked_recipes)
 	if run_active_recipes.is_empty():
 		run_active_recipes = _latest_recipes(BASE_RECIPE_SLOTS)
 	shop_offers.clear()
+	var dropped_offers: int = 0
 	for offer: Variant in snapshot.get("shop_offers", []):
 		if offer is Dictionary and not ShopOffers.find(str(offer.get("id", ""))).is_empty():
 			shop_offers.append({"id": str(offer["id"]), "sold": bool(offer.get("sold", false))})
+		else:
+			dropped_offers += 1
 	shop_day = int(snapshot.get("shop_day", 0))
 	shop_rerolls = int(snapshot.get("shop_rerolls", 0))
 	reserved_offer = str(snapshot.get("reserved_offer", ""))
-	pending_boosts = _snapshot_string_array(snapshot.get("pending_boosts", []))
+	# Ofertas retiradas (p. ej. las antiguas "upgrade:*"): fuera la reserva y se rellena el hueco sin cobrar reroll.
+	if ShopOffers.find(reserved_offer).is_empty():
+		reserved_offer = ""
+	if dropped_offers > 0:
+		var kept: Array = []
+		for offer: Dictionary in shop_offers:
+			kept.append(offer["id"])
+		for offer_id: String in ShopOffers.roll(dropped_offers, _offer_rng, kept):
+			shop_offers.append({"id": offer_id, "sold": false})
+	pending_boosts = _snapshot_string_array(snapshot.get("pending_boosts", []), false)
 	card_rerolls_today = int(snapshot.get("card_rerolls_today", 0))
 	free_candies_used = int(snapshot.get("free_candies_used", 0))
 

@@ -22,6 +22,9 @@ var _save_timer: float = 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_cfg.load(SETTINGS_FILE)
+	# Migración: el ambiente sonoro independiente se retiró; se descarta su preferencia guardada.
+	if _cfg.has_section_key("audio", "ambient_enabled"):
+		_cfg.erase_section_key("audio", "ambient_enabled")
 	_apply_audio()
 
 # Guarda en disco refrescando 0.5s después del último cambio (así mover el
@@ -124,9 +127,11 @@ func _set_flag(section: String, key: String, value: bool) -> void:
 # ---------------------------------------------------------------------------
 
 func _apply_audio() -> void:
-	set_master_volume(get_master_volume())
-	set_music_volume(get_music_volume())
-	set_sfx_volume(get_sfx_volume())
+	# Los setters comparan contra el ConfigFile ya cargado y saldrían por igualdad.
+	# Aplicar sin reescribir preferencias ni activar el debounce al arrancar.
+	_apply_volume("Master", get_master_volume())
+	_apply_volume("Music", get_music_volume())
+	_apply_volume("SFX", get_sfx_volume())
 
 # Convierte el valor lineal (0..1) a dB y lo aplica al bus. 0 = silencio total
 # (-80 dB) para que el interruptor "mute" sea de verdad silencio.
@@ -134,7 +139,10 @@ func _apply_volume(bus_name: String, linear: float) -> void:
 	var idx := AudioServer.get_bus_index(bus_name)
 	if idx == -1:
 		return
+	if not is_finite(linear):
+		linear = 1.0
 	var db: float = -80.0 if linear <= 0.0001 else linear_to_db(clampf(linear, 0.0001, 1.0))
+	AudioServer.set_bus_mute(idx, linear <= 0.0001)
 	AudioServer.set_bus_volume_db(idx, db)
 
 func _request_save() -> void:

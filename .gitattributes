@@ -1,0 +1,12 @@
+# Normaliza finales de línea del texto y marca los binarios para evitar diffs/merges de texto.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.glb binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
+*.ttf binary
+*.keystore binary
+*.jks binary

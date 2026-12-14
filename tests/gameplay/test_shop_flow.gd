@@ -128,7 +128,7 @@ func _run() -> void:
 
 	# Rasgos de herramienta y receta.
 	var hammer: ToolData = stats.tools_db["tool_gummy_hammer"]
-	_check(hammer.splash > 0.0 and stats.tools_db["tool_hydraulic_hammer"].first_hit_mult == 2.0, "Rasgos de herramienta cargados")
+	_check(hammer.splash > 0.0 and stats.tools_db["tool_hydraulic_hammer"].first_hit_mult == 1.5, "Rasgos de herramienta cargados")
 	_check(RecipeTraits.value("ring", "streak") == 1.0 and RecipeTraits.value("ring_premium", "streak") == 2.0, "Rasgos de receta por variante")
 
 	# Compatibilidad: una instantánea sin claves nuevas se restaura.

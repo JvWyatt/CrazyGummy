@@ -106,13 +106,18 @@ func _make_row(def: Dictionary) -> Control:
 	var reward := VBoxContainer.new()
 	reward.mouse_filter = Control.MOUSE_FILTER_PASS
 	top.add_child(reward)
-	var reward_text: String = "+%d ⭐" % int(def["reward"])
+	var tier_label := _label(reward, AchievementManager.TIER_NAMES[tier].to_upper(), &"HudSmall", tint)
+	tier_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	tier_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# Recompensa con el icono real de la estrella; verde y «OBTENIDO» cuando ya se cobró.
+	var reward_label := _label(reward, "", &"HudSmall", Color("#8be9a8") if unlocked else Color("#ffd54a"))
+	reward_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	reward_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	preload("res://src/ui/theme/gummy_icons.gd").set_text_with_icon(reward_label, ("Obtenido +%d" if unlocked else "+%d") % int(def["reward"]), "prestige", 22.0, 4.0)
 	if def.has("cosmetic"):
-		reward_text += "\nTrazo " + str(Cosmetics.trail(def["cosmetic"])["name"])
-	for entry: Array in [[AchievementManager.TIER_NAMES[tier].to_upper(), tint], [("✓ " if unlocked else "") + reward_text, Color("#ffd54a")]]:
-		var label := _label(reward, entry[0], &"HudSmall", entry[1])
-		label.autowrap_mode = TextServer.AUTOWRAP_OFF
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var trail_label := _label(reward, "Trazo " + str(Cosmetics.trail(def["cosmetic"])["name"]), &"HudSmall", Color("#ffd54a"))
+		trail_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		trail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 	var progress: Dictionary = AchievementManager.get_progress(def["id"])
 	if not unlocked and not hidden_secret and progress["target"] > 1.0:

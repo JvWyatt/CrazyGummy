@@ -6,8 +6,8 @@
 script = ExtResource("1_prestige")
 id = "launch_speed"
 name = "Ritmo Veloz"
-desc = "+10% ritmo de cubos"
-cost = 1
+desc = "+3% ritmo de cubos por nivel (máx. 12)"
+cost = 4
 icon = "🚀"
 branch = "negocio"
 order = 1

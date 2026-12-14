@@ -12,6 +12,9 @@ const PROJECTILE3D_WORLD_SCENE: PackedScene = preload("res://src/game/visuals/pr
 # Respuesta sensorial del gameplay (sacudida, destellos, combos, avisos).
 var game_feel: GameFeel
 var _projectile_world: Node3D
+var session_access: SessionAccess
+var access_modal: Control
+var _saving_access: bool = false
 
 # Diagnóstico de cierres SOLO en móvil (no reproducibles en escritorio): cada
 # cambio de pantalla y un latido periódico se vuelcan a user://crashlog.txt.
@@ -57,6 +60,34 @@ var _projectile3d_viewport: SubViewport
 @onready var how_to_play_modal: Control = $Modals/HowToPlayModal
 
 func _ready() -> void:
+	session_access = SessionAccess.new()
+	session_access.name = "SessionAccess"
+	add_child(session_access)
+	session_access.initialize(SaveManager.save_data.get("access_profile", {}))
+	session_access.bind_prestige_rewards(SaveManager.get_run_reward, SaveManager.claim_run_reward)
+	session_access.bind_profile_writer(SaveManager.store_access_profile)
+	access_modal = preload("res://src/ui/modals/access_modal.tscn").instantiate()
+	access_modal.name = "AccessModal"
+	$Modals.add_child(access_modal)
+	access_modal.bind_access(session_access)
+	$SafeAreaLayout.register_target(access_modal.get_node("Panel"))
+	session_access.profile_changed.connect(_persist_access)
+	session_access.tickets_changed.connect(func(_tickets: int, _unlimited: bool): _refresh_access())
+	main_menu.open_access_requested.connect(func(): access_modal.open_modal())
+	results_modal.bind_access(session_access)
+	results_modal.tickets_requested.connect(func(): access_modal.open_modal())
+	var access_timer := Timer.new()
+	access_timer.wait_time = 1.0
+	access_timer.timeout.connect(func():
+		if main_menu.is_visible_in_tree() or results_modal.visible:
+			session_access.refresh()
+			_refresh_access()
+			results_modal.refresh_access()
+	)
+	add_child(access_timer)
+	access_timer.start()
+	_persist_access()
+	_refresh_access()
 	# El fondo sigue la visibilidad del gameplay y conserva anchors al viewport.
 	game_world.visibility_changed.connect(func():
 		gummy_background.visible = game_world.visible
@@ -186,13 +217,22 @@ func _unhandled_input(event: InputEvent) -> void:
 # El sistema puede matar la app en segundo plano: se conserva el negocio vivo
 # para "Continuar". No termina la partida ni cuenta como derrota.
 func _autosave_run() -> void:
-	if not game_world.visible or card_selection_modal.visible or credits_modal.visible or results_modal.visible:
+	_persist_access()
+	if not game_world.visible or results_modal.visible:
 		return
 	if GameManager.current_state in [GameManager.GameState.PLAYING, GameManager.GameState.ORDER_CLEARED_CARD_SELECT]:
 		SaveManager.save_active_run(GameManager.capture_run_state())
 
 # Cierra lo que esté más arriba. Nunca confirma acciones destructivas.
 func _handle_back(can_quit: bool) -> void:
+	if is_instance_valid(access_modal) and access_modal.visible:
+		access_modal.close_modal()
+		return
+	for path: NodePath in [NodePath("MainMenu/PrestigeDebugPanel"), NodePath("Modals/PrestigeDebugPanel")]:
+		var debug := get_node_or_null(path) as FoldableContainer
+		if is_instance_valid(debug) and not debug.folded:
+			debug.folded = true
+			return
 	for dialog: Control in [main_menu.new_run_confirm_dialog, main_menu.reset_confirm_dialog, hud.pause_confirm_dialog]:
 		if dialog.is_visible_in_tree():
 			dialog.hide()
@@ -234,6 +274,10 @@ func _show_main_menu() -> void:
 	_log("show_menu")
 	main_menu.visible = true
 	SoundManager.play_menu_music()
+	SoundManager.set_paused_mix(false)
+	if is_instance_valid(session_access):
+		session_access.refresh()
+		_refresh_access()
 	game_world.visible = false
 	hud.visible = false
 	block_spawner.disable_spawning()
@@ -250,6 +294,9 @@ func _show_main_menu() -> void:
 	how_to_play_modal.visible = false
 
 func _on_start_game_requested() -> void:
+	if not session_access.can_start_run():
+		access_modal.open_modal()
+		return
 	main_menu.visible = false
 	game_world.visible = true
 	hud.visible = true
@@ -262,7 +309,10 @@ func _on_start_game_requested() -> void:
 # run_ended), así que "Continuar" puede recuperarla desde donde se quedó.
 func _on_save_and_quit_requested() -> void:
 	if not SaveManager.save_active_run(GameManager.capture_run_state()):
-		hud.pause_panel.show()
+		if GameManager.checkpoint_phase == "market":
+			run_upgrade_modal.show()
+		else:
+			hud.pause_panel.show()
 		return
 	GameManager.abandon_run_to_menu()
 	SoundManager.play_event("save_success")
@@ -287,8 +337,13 @@ func _on_continue_run_requested() -> void:
 	hud.pause_panel.hide()
 	if GameManager.current_state == GameManager.GameState.PLAYING:
 		GameManager.resume_turn()
+		if GameManager.daily_goal_reached:
+			SoundManager.play_bonus_music()
 	elif GameManager.current_state == GameManager.GameState.ORDER_CLEARED_CARD_SELECT:
-		run_upgrade_modal.open_modal(GameManager.current_order)
+		match GameManager.checkpoint_phase:
+			"cards": card_selection_modal.open_modal(GameManager.current_order)
+			"credits": credits_modal.open_modal(GameManager.current_order)
+			_: run_upgrade_modal.open_modal(GameManager.current_order)
 
 func _on_open_prestige_shop_requested() -> void:
 	_log("open", "prestige")
@@ -337,6 +392,7 @@ func _on_order_completed(order_num: int) -> void:
 func _on_credits_continue_requested() -> void:
 	# Tras los créditos, retomar el flujo normal de fin de día (comodín + tienda)
 	# para seguir haciendo récords a partir del día 100.
+	GameManager.checkpoint_phase = "cards"
 	card_selection_modal.open_modal(GameManager.current_order)
 
 func _on_credits_exit_requested() -> void:
@@ -344,6 +400,7 @@ func _on_credits_exit_requested() -> void:
 
 func _on_card_chosen(order_num: int) -> void:
 	# After choosing blessing card, open in-run upgrades shop between rounds
+	GameManager.checkpoint_phase = "market"
 	run_upgrade_modal.open_modal(order_num)
 
 func _on_start_next_order_from_shop() -> void:
@@ -361,6 +418,21 @@ func _on_run_ended(summary: Dictionary) -> void:
 	cards_modal.hide()
 	hud.pause_panel.hide()
 	results_modal.open_modal(summary)
+	SoundManager.play_menu_music()
+	SoundManager.set_paused_mix(false)
+	var defeated: bool = str(summary.get("end_reason", "quit")) == "failed"
+	session_access.register_run_end(GameManager.run_id, defeated, GameManager.run_play_seconds)
+	_persist_access()
+
+func _persist_access() -> void:
+	if not is_instance_valid(session_access) or _saving_access:
+		return
+	_saving_access = true
+	SaveManager.store_access_profile(session_access.capture_profile())
+	_saving_access = false
+
+func _refresh_access() -> void:
+	main_menu.update_access(session_access.tickets, session_access.is_unlimited(), session_access.premium, session_access.seconds_to_next_ticket())
 
 func _on_return_to_menu_requested() -> void:
 	_show_main_menu()

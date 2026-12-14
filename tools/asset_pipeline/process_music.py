@@ -1,25 +1,27 @@
 #!/usr/bin/env python3
 """Pistas de música de ElevenLabs -> OGG Vorbis en bucle sin costura.
 
-Uso: process_music.py <carpeta_raw con music_<id>.mp3> <carpeta_salida/music>
+Uso: process_music.py <carpeta_raw con music_<id>__<generación>.mp3> <carpeta_salida/music>
 
-Bucle: se mezcla el final de la pista con su principio (fundido de potencia
-constante) y la pista resultante empieza donde continuaría el final, de modo
-que al volver al inicio no hay salto. Se nivela a LOUDNESS LUFS con un techo de
-pico de -1,5 dBFS. Requiere ffmpeg (FFMPEG o imageio-ffmpeg), numpy y pyloudnorm.
+Para cada pista (audio_spec.MUSIC):
+  1. estima el tempo de cada toma y elige la más cercana al BPM pedido;
+  2. recorta a un número entero de compases (~80 s) para que el bucle caiga en el tiempo;
+  3. mezcla el final con el principio (fundido de potencia constante) para que al repetir no haya salto;
+  4. nivela a LOUDNESS LUFS con techo de pico de -1,5 dBFS y codifica a OGG Vorbis.
+Requiere ffmpeg (FFMPEG o imageio-ffmpeg), numpy, scipy y pyloudnorm.
 """
-import os, subprocess, sys
+import glob, json, os, subprocess, sys
 import numpy as np
 import pyloudnorm as pn
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import audio_spec as spec
+
 SR = 44100
-LOOP_FADE = 3.0
+LOOP_FADE = 2.0
 LOUDNESS = -19.0
 CEILING = 10 ** (-1.5 / 20.0)
-TRACKS = ["menu_music", "game_music", "bonus_music", "market_music"]
-# Ambientes: bucles cortos, más bajos que la música (-30 LUFS), fundido de 1,5 s.
-AMBIENTS = ["ambient_menu", "ambient_game"]
-AMBIENT_LOUDNESS = -30.0
+TARGET_SECONDS = 80.0
 
 
 def ffmpeg() -> str:
@@ -33,6 +35,28 @@ def decode(path: str) -> np.ndarray:
     raw = subprocess.run([ffmpeg(), "-v", "error", "-i", path, "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"],
                          capture_output=True, check=True).stdout
     return np.frombuffer(raw, dtype=np.float32).reshape(-1, 2).copy()
+
+
+def estimate_bpm(x: np.ndarray) -> float:
+    """Tempo por autocorrelación del flujo espectral (60–140 BPM)."""
+    mono = x.mean(1)[: SR * 60]
+    hop, win = 512, 1024
+    frames = np.lib.stride_tricks.sliding_window_view(mono, win)[::hop] * np.hanning(win)
+    spectrum = np.abs(np.fft.rfft(frames, axis=1))
+    flux = np.maximum(0.0, np.diff(spectrum, axis=0)).sum(1)
+    flux -= flux.mean()
+    corr = np.correlate(flux, flux, "full")[len(flux) - 1:]
+    fps = SR / hop
+    lags = np.arange(int(fps * 60 / 140), int(fps * 60 / 60))
+    best = lags[np.argmax(corr[lags])]
+    bpm = 60.0 * fps / best
+    return float(bpm)
+
+
+def fold_bpm(bpm: float, target: float) -> float:
+    """Resuelve la ambigüedad de doble/medio tempo acercando la estimación al BPM pedido."""
+    options = [bpm * f for f in (0.5, 1.0, 2.0)]
+    return min(options, key=lambda b: abs(b - target))
 
 
 def make_loop(x: np.ndarray, fade: float = LOOP_FADE) -> np.ndarray:
@@ -53,27 +77,34 @@ def level(x: np.ndarray, target: float = LOUDNESS) -> np.ndarray:
 def encode(x: np.ndarray, path: str) -> None:
     pcm = x.astype("<f4").tobytes()
     subprocess.run([ffmpeg(), "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-",
-                    "-c:a", "libvorbis", "-q:a", "5", path], input=pcm, check=True)
+                    "-c:a", "libvorbis", "-q:a", "4", path], input=pcm, check=True)
 
 
 def main(raw_dir: str, out_dir: str) -> None:
     os.makedirs(out_dir, exist_ok=True)
-    ambient_dir = os.path.join(os.path.dirname(out_dir.rstrip("/")), "ambient")
-    os.makedirs(ambient_dir, exist_ok=True)
-    for name in AMBIENTS:
-        source = os.path.join(raw_dir, "amb_%s.mp3" % name)
-        if os.path.exists(source):
-            x = level(make_loop(decode(source), 1.5), AMBIENT_LOUDNESS)
-            encode(x, os.path.join(ambient_dir, name + ".ogg"))
-            print("%-14s %.1fs" % (name, len(x) / SR))
-    for name in TRACKS:
-        source = os.path.join(raw_dir, "music_%s.mp3" % name.replace("_music", ""))
-        if not os.path.exists(source):
+    report = {}
+    for name, (_prompt, _dur, target_bpm) in spec.MUSIC.items():
+        takes = sorted(glob.glob(os.path.join(raw_dir, "music_%s__*.mp3" % name)))
+        if not takes:
             print("SIN GENERAR:", name)
             continue
-        x = level(make_loop(decode(source)))
+        scored = []
+        for path in takes:
+            x = decode(path)
+            bpm = fold_bpm(estimate_bpm(x), target_bpm)
+            scored.append((abs(bpm - target_bpm), bpm, path, x))
+        scored.sort(key=lambda item: item[0])
+        _gap, bpm, path, x = scored[0]
+        bar = 4 * 60.0 / bpm
+        bars = max(8, int(round(TARGET_SECONDS / bar)))
+        length = min(len(x), int(bars * bar * SR))
+        x = level(make_loop(x[:length]))
         encode(x, os.path.join(out_dir, name + ".ogg"))
-        print("%-14s %.1fs  %.1f LUFS" % (name, len(x) / SR, pn.Meter(SR).integrated_loudness(x)))
+        report[name] = {"bpm": round(bpm, 1), "target_bpm": target_bpm, "bars": bars, "seconds": round(len(x) / SR, 1),
+                        "lufs": round(pn.Meter(SR).integrated_loudness(x), 1), "source": os.path.basename(path)}
+        print("%-14s %5.1f bpm (pedido %d) %2d compases %.1fs %.1f LUFS" % (name, bpm, target_bpm, bars, len(x) / SR, report[name]["lufs"]))
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "music_report.json"), "w") as handle:
+        json.dump(report, handle, indent=1, sort_keys=True)
 
 
 if __name__ == "__main__":

@@ -153,7 +153,7 @@ static func _build_cards() -> Array[Dictionary]:
 	cards.append(_card("Cesta de Ofertas", "-8% precio de recetas", rare, "recipe_price", -0.08))
 	cards.append(_card("Tecnología de Punta", "-8% precio de mejoras", rare, "upgrade_price", -0.08))
 	cards.append(_card("Ritmo de Campeón", "+x0.2 al multiplicador de racha", rare, "streak_bonus", 0.2))
-	cards.append(_card("Pie Firme", "El primer caramelo endurecido del día no quita resistencia", rare, "first_candy_free", 1))
+	cards.append(_card("Pie Firme", "El primer terrón de azúcar del día no quita resistencia", rare, "first_candy_free", 1))
 
 	# --------------------------------------------------------------------------
 	# Pool épico: 9 cartas de magnitud alta.
@@ -166,7 +166,7 @@ static func _build_cards() -> Array[Dictionary]:
 	cards.append(_card("Meteoro", "+18% ritmo de cubos", epic, "launch_rate", 0.18))
 	cards.append(_card("Leyenda Dorada", "+0.6% probabilidad de gomita dorada", epic, "golden_gummy_chance", 0.006))
 	cards.append(_card("Furia de la Racha", "+x0.5 al multiplicador de racha", epic, "streak_bonus", 0.5))
-	cards.append(_card("Rompecaramelos", "+1% probabilidad de romper caramelo endurecido", epic, "candy_break_chance", 0.01, "card_rompecaramelos"))
+	cards.append(_card("Rompeterrones", "+1% probabilidad de romper terrón de azúcar", epic, "candy_break_chance", 0.01, "card_rompecaramelos"))
 
 	# --------------------------------------------------------------------------
 	# Pool legendario: 5 cartas de magnitud muy alta.
@@ -175,7 +175,7 @@ static func _build_cards() -> Array[Dictionary]:
 	cards.append(_card("Jackpot Legendario", "+1x multiplicador de Jackpot", legendary, "jackpot_multiplier", 1.0))
 	cards.append(_card("Tormenta Perfecta", "+28% ritmo de cubos", legendary, "launch_rate", 0.28))
 	cards.append(_card("Racha Infinita", "+x1.0 al multiplicador de racha", legendary, "streak_bonus", 1.0))
-	cards.append(_card("Demoledor", "+3% probabilidad de romper caramelo endurecido", legendary, "candy_break_chance", 0.03))
+	cards.append(_card("Demoledor", "+3% probabilidad de romper terrón de azúcar", legendary, "candy_break_chance", 0.03))
 
 	# --------------------------------------------------------------------------
 	# Pool mítico: 2 cartas.

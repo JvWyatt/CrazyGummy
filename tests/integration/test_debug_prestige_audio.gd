@@ -46,8 +46,10 @@ func _run() -> void:
 	expected = snappedf(expected + 3.5, 0.01)
 	_check(save.get_prestige_points() == expected, "Enter añade exactamente una vez")
 	save.load_data()
-	_check(save.get_prestige_points() == expected, "Recarga conserva los puntos añadidos")
-	_check(float(save.save_data["total_reputation_earned"]) == expected, "Usa también el historial real de reputación")
+	_check(save.get_prestige_points() == 0.0, "Sandbox no persiste los puntos de prueba")
+	_check(debug.session.active, "La edición de prestigio inicia sandbox")
+	input.text = str(expected)
+	button.pressed.emit()
 	var shop: Control = main.get_node("Modals/PrestigeShopModal")
 	shop.open_modal()
 	var cost: float = stats.get_prestige_upgrade_cost("experience")
@@ -71,6 +73,7 @@ func _run() -> void:
 		for player: AudioStreamPlayer in sound.player_pool:
 			player.stop()
 		sound._last_play_ms.clear()
+		sound._last_fanfare_ms = -100000
 		sound.play_event(id)
 		_check(is_equal_approx(sound.player_pool[0].volume_db, CATALOG.SOUNDS[id][1]), "Volumen del catálogo aplicado: " + id)
 	_check(CATALOG.path_for("button_press") != CATALOG.path_for("gummy_hit"), "Los botones ya no comparten el golpe de gomita")
@@ -80,14 +83,21 @@ func _run() -> void:
 	sound.play_event("id_inexistente")
 	_check(sound.stream_for("id_inexistente") == null, "Evento desconocido permanece en silencio")
 	sound.play_menu_music()
-	_check(sound.music_player.stream == sound.stream_for("menu_music") and sound.music_player.playing, "Contexto menú usa música real")
+	_check(sound.music_player.stream in [sound.stream_for("menu_music"), sound.stream_for("menu_music_2")] and sound.music_player.playing, "Contexto menú usa música real")
 	sound.play_game_music()
-	_check(sound.music_player.stream == sound.stream_for("game_music") and sound.music_player.playing, "Contexto juego usa música real")
+	_check(sound.music_player.stream in [sound.stream_for("game_music"), sound.stream_for("game_music_2"), sound.stream_for("game_music_3")] and sound.music_player.playing, "Contexto juego usa música real")
 	for player: AudioStreamPlayer in sound.player_pool:
 		_check(player.stream is AudioStreamWAV, "Pool utiliza archivos SFX WAV importados")
 	_check(sound.player_pool.size() == 12, "Conserva pool limitado")
 	sound._stream_cache.clear()
+	for player: AudioStreamPlayer in sound.player_pool:
+		player.stop()
+	sound._last_play_ms.clear()
+	sound._last_fanfare_ms = -100000
 	game.order_goal_reached.emit(10.0)
+	for player: AudioStreamPlayer in sound.player_pool:
+		player.stop()
+	sound._last_fanfare_ms = -100000
 	game.streak_milestone.emit(10)
 	_check(sound._stream_cache.has("bonus_start") and sound._stream_cache.has("streak_milestone"), "Eventos globales enlazados")
 	shop.show()

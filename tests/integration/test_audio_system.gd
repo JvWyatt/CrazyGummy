@@ -1,11 +1,17 @@
 extends SceneTree
 ## Sistema de audio: archivos reales, variantes, bucles, mezcla, música por
-## contexto, ambiente, pausa y enganches con el juego. Sin ventana de audio real.
+## contexto, pausa y enganches con el juego. Sin ventana de audio real.
 
 const CATALOG: Script = preload("res://src/audio/audio_catalog.gd")
 
 var checks: int = 0
 var failures: int = 0
+
+func _streams(sound: Node, ids: Array) -> Array:
+	var streams: Array = []
+	for id: String in ids:
+		streams.append(sound.stream_for(id))
+	return streams
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -38,10 +44,10 @@ func _run() -> void:
 			continue
 		var length: float = stream.get_length()
 		if streamed:
-			_check(length > (10.0 if id.begins_with("ambient") else 40.0), "Duración de pista de %s: %.1fs" % [id, length])
+			_check(length > 40.0 and length < 120.0, "Duración de pista de %s: %.1fs" % [id, length])
 			_check(stream is AudioStreamOggVorbis and (stream as AudioStreamOggVorbis).loop, "Bucle activo en " + id)
 		else:
-			_check(length >= 0.08 and length <= 6.5, "Duración de efecto de %s: %.2fs" % [id, length])
+			_check(length >= 0.08 and length <= 2.0, "Efecto de %s dura como máximo 2 s: %.2fs" % [id, length])
 			_check(stream is AudioStreamWAV, "Efecto WAV: " + id)
 		for variant in range(1, CATALOG.MAX_VARIANTS + 1):
 			var path: String = CATALOG.path_for(id, variant)
@@ -69,8 +75,13 @@ func _run() -> void:
 		seen[path] = id
 
 	# --- Variantes: se alternan sin repetir seguidas ---
-	for id: String in ["gummy_hit", "gummy_break", "coin_reward", "button_press"]:
-		_check(sound._variants[id].size() == 3, "Tres variantes de " + id)
+	var expected_variants: Dictionary = {"gummy_hit": 3, "critical_hit": 2, "gummy_break": 3, "hard_candy_hit": 2, "hard_candy_break": 2, "coin_reward": 2, "button_press": 2}
+	for id: String in CATALOG.SOUNDS:
+		if not CATALOG.is_streamed(id):
+			_check(sound.stream_for(id) != null and sound._variants[id].size() == int(expected_variants.get(id, 1)), "Variantes de %s: %d" % [id, sound._variants[id].size()])
+	for retired: String in ["gold_spawn", "block_miss", "day_start", "prestige_earned", "family_complete", "periodic_gift", "ambient_menu", "ambient_game", "block_launch", "obstacle_launch"]:
+		_check(not CATALOG.SOUNDS.has(retired) and not CATALOG.ALIASES.has(retired), "Evento retirado: " + retired)
+	_check(CATALOG.SOUNDS.size() == 48, "Inventario de 48 sonidos y pistas: %d" % CATALOG.SOUNDS.size())
 	var run_of_repeats: int = 0
 	var last: AudioStream = null
 	for i in 40:
@@ -86,37 +97,53 @@ func _run() -> void:
 	for index in AudioServer.get_bus_effect_count(0):
 		has_limiter = has_limiter or AudioServer.get_bus_effect(0, index) is AudioEffectHardLimiter
 	_check(has_limiter, "Limitador en Master")
-	_check(sound.music_player.bus == &"Music" and sound.ambient_player.bus == &"SFX", "Música y ambiente en su bus")
+	_check(sound.music_player.bus == &"Music", "Música en su bus")
 	for id: String in CATALOG.SOUNDS:
 		var db: float = float(CATALOG.SOUNDS[id][1])
 		# Los efectos cozy se normalizan bajos (picos de -8 a -15 dBFS): unos pocos eventos
 		# importantes suben hasta +3 dB con margen de sobra y el limitador de Master protege el techo.
-		_check(db <= 3.0 and db >= -12.0, "Volumen razonable de " + id)
+		_check(db <= 1.0 and db >= -12.0, "Volumen razonable de " + id)
 
 	# --- Separación mínima entre repeticiones ---
 	sound.is_sound_enabled = true
 	sound._last_play_ms.clear()
-	var first = sound._play_sfx("block_launch")
-	var second = sound._play_sfx("block_launch")
+	var first = sound._play_sfx("button_press")
+	var second = sound._play_sfx("button_press")
 	_check(first != null and second == null, "Evento repetitivo con separación mínima")
 	_check(sound._play_sfx("jackpot") != null, "Un evento sin límite suena siempre")
 
-	# --- Música por contexto con ambiente y fundido cruzado ---
+	# --- Música por contexto con fundido cruzado ---
 	sound.stop_music()
 	sound.play_menu_music()
 	await _frames(5)
 	var menu_player: AudioStreamPlayer = sound.music_player
-	_check(menu_player.playing and menu_player.stream == sound.stream_for("menu_music"), "Suena la música del menú")
+	_check(menu_player.playing and menu_player.stream in _streams(sound, sound.MENU_TRACKS), "Suena un tema de menú")
 	await _wait(1.9)
-	_check(sound.ambient_player.playing and sound.ambient_player.stream == sound.stream_for("ambient_menu"), "Ambiente del menú")
 	_check(menu_player.volume_db > sound.MUSIC_FADE_FROM_DB + 20.0, "El fundido de entrada sube el volumen")
 	sound.play_game_music()
 	await _frames(5)
-	_check(sound.music_player != menu_player and sound.music_player.stream == sound.stream_for("game_music"), "La partida usa el otro reproductor")
+	_check(sound.music_player != menu_player and sound.music_player.stream in _streams(sound, sound.GAME_TRACKS), "La partida usa el otro reproductor")
 	_check(menu_player.playing, "El tema anterior sigue durante el fundido cruzado")
 	await _wait(sound.MUSIC_FADE_SECONDS + 0.6)
 	_check(not menu_player.playing, "Terminado el fundido, el tema anterior se detiene")
 	_check(absf(sound.music_player.volume_db - sound.MUSIC_DB) < 0.5, "La música llega a su volumen base")
+	# Rotación: menú alterna entre dos temas; la partida cambia cada tres días entre tres.
+	_check(sound.MENU_TRACKS.size() == 2 and sound.GAME_TRACKS.size() == 3, "Hay 2 temas de menú y 3 de partida")
+	for id: String in sound.MENU_TRACKS + sound.GAME_TRACKS:
+		_check(sound.stream_for(id) != null, "Existe y carga el tema " + id)
+	for day: int in [1, 3, 4, 6, 7, 9, 10]:
+		sound.stop_music()
+		sound.play_game_music(day)
+		var expected: String = sound.GAME_TRACKS[((day - 1) / sound.GAME_TRACK_DAYS) % sound.GAME_TRACKS.size()]
+		_check(sound.music_player.stream == sound.stream_for(expected), "Tema de partida del día %d: %s" % [day, expected])
+	sound.stop_music()
+	sound.play_menu_music()
+	var first_menu: AudioStream = sound.music_player.stream
+	sound.play_menu_music()
+	_check(sound.music_player.stream == first_menu, "Pedir otra vez el menú no cambia de tema")
+	sound.stop_music()
+	sound.play_menu_music()
+	_check(sound.music_player.stream != first_menu, "Al volver al menú se alterna el tema")
 	for context: String in ["bonus_music", "market_music"]:
 		sound.play_music(context)
 		await _frames(3)

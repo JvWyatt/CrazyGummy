@@ -6,8 +6,8 @@
 script = ExtResource("1_prestige")
 id = "expert_hand"
 name = "Experiencia"
-desc = "+10% Resistencia Máxima"
-cost = 1
+desc = "Resistencia máxima (rendimientos decrecientes)"
+cost = 3
 icon = "🧤"
 branch = "fuerza"
 order = 1

@@ -7,7 +7,7 @@ extends Control
 # PC: descripción al pasar el ratón. Móvil: panel de texto al tocar la carta.
 # ============================================================================
 
-@export_range(104.0, 240.0) var thumbnail_width: float = 164.0
+@export_range(104.0, 240.0) var thumbnail_width: float = 184.0
 
 @onready var title_label: Label = $Panel/VBox/HeaderHBox/TitleLabel
 @onready var close_button: Button = $Panel/VBox/HeaderHBox/CloseButton

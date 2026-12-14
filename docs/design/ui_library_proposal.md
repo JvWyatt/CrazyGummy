@@ -1,5 +1,9 @@
 # Crazy Gummy — propuesta visual con la biblioteca UI
 
+> **Documento histórico.** Los PNG de `panels/` y los derivados de `surfaces/` aquí
+> descritos se retiraron en el Checkpoint 00: el Theme se dibuja por código
+> (ver [redesign_v0_041](../audits/redesign_v0_041.md)). Se conserva por decisiones y capturas.
+
 ## Resultado
 
 Propuesta implementada sobre las pantallas reales: **confitería nocturna con

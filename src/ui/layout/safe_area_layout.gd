@@ -8,6 +8,12 @@ extends Node
 
 var _base_offsets: Dictionary = {}
 
+func register_target(control: Control) -> void:
+	if _base_offsets.has(control):
+		return
+	_base_offsets[control] = Vector4(control.offset_left, control.offset_top, control.offset_right, control.offset_bottom)
+	_update_layout.call_deferred()
+
 func _ready() -> void:
 	for path in targets:
 		var control := get_node_or_null(path) as Control

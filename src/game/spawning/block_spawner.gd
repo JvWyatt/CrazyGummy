@@ -153,6 +153,9 @@ func _launch_block() -> void:
 		unlocked_ids = ["bear_classic"]
 
 	var chosen_id: String = unlocked_ids[randi() % unlocked_ids.size()]
+	# Lote premium (Ritmo B): cada N-ésimo cubo lanzado es de la receta activa más cara.
+	if StatsManager.milestone_register_launch():
+		chosen_id = _priciest_recipe(unlocked_ids)
 	var recipe_res: RecipeData = RecipeDatabase.create_block_recipe(chosen_id)
 	var launch: Dictionary = _compute_launch()
 
@@ -163,18 +166,23 @@ func _launch_block() -> void:
 	block.add_to_group("gummy_blocks")
 	block.setup(recipe_res)
 	block.launch(launch["from"], launch["vel"], play_bounds.position.x, play_bounds.end.x, _escape_y())
-	SoundManager.play_event("block_launch")
 	block.block_destroyed.connect(_on_block_destroyed)
 	active_blocks.append(block)
 	# Logro "Combinador Dorado": tener 2 cubos doradas vivas en pantalla a la vez.
 	if block.is_golden:
-		SoundManager.play_event("gold_spawn")
 		var golden_alive: int = 0
 		for f in active_blocks:
 			if is_instance_valid(f) and f.is_golden and not f.is_dying:
 				golden_alive += 1
 		if golden_alive >= 2:
 			AchievementManager.set_metric("golden_on_screen_2", 1)
+
+func _priciest_recipe(recipe_ids: Array[String]) -> String:
+	var best: String = recipe_ids[0]
+	for recipe_id: String in recipe_ids:
+		if RecipeDatabase.get_recipe_data(recipe_id).price > RecipeDatabase.get_recipe_data(best).price:
+			best = recipe_id
+	return best
 
 func _launch_obstacle() -> void:
 	var launch: Dictionary = _compute_launch()
@@ -184,7 +192,6 @@ func _launch_obstacle() -> void:
 	obstacle.setup(_projectile_radius())
 	obstacle.launch(launch["from"], launch["vel"], play_bounds.position.x, play_bounds.end.x, _escape_y())
 	active_obstacles.append(obstacle)
-	SoundManager.play_event("obstacle_launch")
 
 # Altura a la que los proyectiles "escapan" del juego: un poco por debajo del
 # borde inferior REAL del viewport. En pantallas altas (movil 720x1560) este

@@ -163,7 +163,7 @@ func _run() -> void:
 	var candy: Node3D = block_scene.instantiate()
 	world.add_child(candy)
 	candy.setup_obstacle(40.0)
-	_check(candy.is_obstacle and not candy.has_node("GummyVisual") and _mesh(candy.get_node("Whole")).mesh is ArrayMesh, "Obstáculo usa el GLB definitivo")
+	_check(candy.is_obstacle and not candy.has_node("GummyVisual") and _mesh(candy.get_node("Whole")).mesh is ArrayMesh, "Terrón de azúcar conserva la malla del GLB original")
 	var original: ShaderMaterial = palette.tiers[0]
 	var original_color: Color = original.get_shader_parameter("primary_color")
 	var custom: Node3D = block_scene.instantiate()

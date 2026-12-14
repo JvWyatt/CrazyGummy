@@ -206,7 +206,8 @@ func _on_day_started(day: int) -> void:
 	_banner_tween.parallel().tween_property(_banner, "modulate:a", 1.0, 0.12)
 	_banner_tween.tween_interval(0.85)
 	_banner_tween.tween_property(_banner, "modulate:a", 0.0, 0.3)
-	SoundManager.play_event("day_start" if modifier.is_empty() else "special_order")
+	if not modifier.is_empty():
+		SoundManager.play_event("special_order")
 
 func _on_round_time_changed(time_left: float) -> void:
 	var seconds: int = ceili(time_left)

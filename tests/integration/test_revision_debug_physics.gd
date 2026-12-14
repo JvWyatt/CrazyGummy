@@ -32,7 +32,7 @@ func _run() -> void:
 	var original_hp: float = original_recipe.max_hp
 	var disk_before := FileAccess.get_file_as_string(save.SAVE_FILE_PATH)
 	var save_before: Dictionary = save.save_data.duplicate(true)
-	_check(debug.tabs.get_tab_count() == 9, "Nueve secciones en el Debug existente")
+	_check(debug.tabs.get_tab_count() == 10, "Debug incluye sección de monetización")
 	debug.recipe_selector.select(database.get_sorted_recipe_ids().find("worm_premium"))
 	debug.tool_selector.select(stats.get_sorted_tool_ids().find("tool_gummy_hammer"))
 	debug._start_test()
@@ -51,8 +51,11 @@ func _run() -> void:
 	_check(is_equal_approx(stats.get_final_max_energy(), original_balance.base_max_energy * 1.44), "Nivel y efecto de mejora usan fórmulas reales")
 	session.set_upgrade_level("damage", 3)
 	_check(is_equal_approx(stats.get_final_damage(), 123 * pow(1 + stats.balance.run_damage_bonus_per_level, 3)), "Nivel de potencia reconstruido mediante compras reales")
-	session.edit_resource("run", "damage", "base_cost", 100.0)
-	_check(is_equal_approx(stats.get_run_upgrade_cost("damage"), 100 * pow(stats.run_upgrade_definitions.damage.cost_mult, 3)), "Precio base y escalado reales")
+	# B1: el precio depende del coste base y su crecimiento, no de la meta del día.
+	session.edit_resource("run", "damage", "base_cost", 40.0)
+	var damage_def: RunUpgradeData = stats.run_upgrade_definitions["damage"]
+	var expected_cost: float = roundf(maxf(damage_def.cost_floor, ceilf(damage_def.base_cost * pow(damage_def.cost_growth, 3.0))))
+	_check(is_equal_approx(stats.get_run_upgrade_cost("damage"), expected_cost), "Precio base y escalado reales")
 	session.set_upgrade_level("good_fortune", 2, true)
 	_check(is_equal_approx(stats.get_final_jackpot_bonus(), stats.balance.base_jackpot_chance + 2 * stats.balance.prestige_jackpot_bonus_per_level), "Prestigio temporal recalcula probabilidad real")
 	session.funds("money", "set", 1e12)

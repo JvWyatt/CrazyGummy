@@ -1,5 +1,6 @@
 [gd_scene load_steps=5 format=3]
 
+[ext_resource type="Script" path="res://src/ui/components/close_button.gd" id="close_btn"]
 [ext_resource type="Theme" uid="uid://cw00u1brw0yxi" path="res://src/ui/theme/game_ui_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://src/ui/modals/achievements_modal.gd" id="1_am"]
 [ext_resource type="Script" path="res://src/ui/layout/touch_scroll_container.gd" id="2_touch_scroll"]
@@ -52,7 +53,7 @@ text = "LOGROS"
 [node name="CloseButton" type="Button" parent="Panel/VBox/HeaderHBox"]
 custom_minimum_size = Vector2(56, 56)
 layout_mode = 2
-text = ""
+script = ExtResource("close_btn")
 
 [node name="SummaryBar" type="ProgressBar" parent="Panel/VBox"]
 custom_minimum_size = Vector2(0, 40)

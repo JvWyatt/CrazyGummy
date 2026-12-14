@@ -19,9 +19,9 @@ signal candy_broken(obstacle: Obstacle)
 # Velocidad máxima del giro visual (rango simétrico -max..max).
 @export_range(0.0, 6.0, 0.5) var max_spin_speed: float = 2.0
 # Colores de la caramelo endurecido dibujada en _draw (editables en el inspector).
-@export var candy_body_color: Color = Color("#8b3047")
-@export var candy_outline_color: Color = Color("#3b192e")
-@export var candy_highlight_color: Color = Color("#efb4a5")
+@export var candy_body_color: Color = Color("#efe6d0")
+@export var candy_outline_color: Color = Color("#9a8f78")
+@export var candy_highlight_color: Color = Color("#ffffff")
 
 var hit_cooldown: float = 0.0
 var spin_speed: float = 1.0

@@ -1,5 +1,15 @@
 # Crazy Gummy — informe global de la app
 
+> **Acceso Básico/Premium — 13 de diciembre de 2026:** cinco tickets, uno cada
+> 30 minutos (de uno en uno, también offline), sin anuncios automáticos. Publicidad solo voluntaria por +1 ticket
+> o prestigio ×2 del negocio, una vez; Premium reclama el mismo extra gratis y
+> tiene tickets ilimitados. Activación/restauración Premium y anuncios son locales
+> simulados, identificados y sin cobros. Menú y Resultados muestran acceso; la
+> recompensa duplicable solo se puede reclamar mientras se ve el resultado (caduca al cerrarlo). Debug permite elegir
+> Desarrollo/Básico/Premium en sandbox reversible, con categorías y filtro.
+> Diseño: [Básico/Premium](design/2026-12-13-basico-premium.md).
+> Contrato vigente: [Acceso simulado](audits/session_access.md).
+
 > **Organización vigente — 9 de octubre de 2026.** Código y escenas en
 > `snake_case`, agrupados por responsabilidad. Entrada: `src/app/main.tscn`
 > y `src/app/main.gd`. Mapa completo:
@@ -200,7 +210,7 @@ Obstáculos: **Caramelo Duro** es el peligro activo (`Obstacle`, APIs `setup_obs
 
 Cada cubo roto/gomita producida suma 1. Los golpes que no rompen y los cubos escapados no suman ni rompen. Hitos: **10 → ×1,10; 50 → ×1,20; 100 → ×1,30; 250 → ×1,50; 500 → ×2; 1000 → ×2,50**. Desde ahí +1 al multiplicador por cada 1000 gomitas adicionales. Los comodines añaden su bonus al multiplicador.
 
-Golpear Caramelo Endurecido normalmente rompe la racha y resta `max(1, resistencia máxima × 0,10)`. `first_candy_free` evita el consumo del primer caramelo endurecido del día, **pero rompe la racha**. `candy_break_chance` permite destruirlo sin consumo ni ruptura de racha; el impacto sigue contando para los logros de obstáculos/día limpio. Racha se reinicia entre días, excepto con Racha Eterna. No hay un máximo de racha de 50.
+Golpear Caramelo Endurecido normalmente rompe la racha y resta `max(1, resistencia máxima × 0,10)`. `first_candy_free` bloquea el primer caramelo endurecido del día: sin daño y **sin romper la racha** (solo la pérdida real de resistencia rompe la racha). `candy_break_chance` permite destruirlo sin consumo ni ruptura de racha; el impacto sigue contando para los logros de obstáculos/día limpio. Racha se reinicia entre días, excepto con Racha Eterna. No hay un máximo de racha de 50.
 
 ### Desbloqueos y herramientas
 
@@ -423,21 +433,23 @@ Definidas en `data/run_upgrades/<ID>.tres`, `RunUpgradeData.gd`; compras en `Run
 | Negociación | `money` | ×1,05 ganancias. |
 | Ritmo | `launch_rate` | ×1,05 cubos/s; no cambia velocidad balística ni frecuencia de caramelo endurecido. |
 
+**Especializaciones (sustituyen a los hitos 3/6/10 y a los regalos periódicos).** Cada mejora tiene su propio contador: al comprar los niveles 5, 10, 15… la compra ofrece **dos especializaciones aleatorias de su categoría** (semilla de la partida, sin coste adicional) y se elige una; dura todo el negocio. Una especialización puede repetirse hasta el rango 5 (efecto lineal por rango, «antes → después» en la tarjeta); las ya agotadas dejan de ofrecerse. Catálogo: `src/models/catalogs/upgrade_specializations.gd` (6 por categoría); lógica: `StatsManager` (`get_choice_offers`, `milestone_sum`). La barra de cada fila mide solo el avance hacia la próxima especialización (5 tramos) y el nivel total aparece en la esquina. Los guardados antiguos conservan sus niveles; los hitos antiguos se descartan y las elecciones alcanzadas quedan pendientes y se resuelven gratis. Ya no hay regalo cada cinco días.
+
 ShopCard muestra el valor final actual y el incremento real. Los textos de efecto se construyen desde `balance`, no solo desde `desc` del Resource.
 
 ## J. Prestigio
 
-Reputación se acredita **al completar un día** en `GameManager._on_day_completed()`: `1 + StatsManager.get_prestige_per_day_bonus()`. Se guarda inmediatamente; el resumen de derrota solo la informa. No hay una acción de prestigio que reinicie voluntariamente todo el progreso.
+Reputación se acredita **al completar un día** en `GameManager._on_day_completed()`: `0,20 + 0,03 × (min(d,100) − 1) + 0,004 × max(d − 100, 0)` más el bonus de comodines y, en día de pedido especial completado, `+1`. Se guarda inmediatamente; el resumen de derrota solo la informa. No hay una acción de prestigio que reinicie voluntariamente todo el progreso.
 
-`data/prestige/<ID>.tres` + `PrestigeUpgradeData.gd`; compras en `StatsManager.buy_prestige_upgrade()`, UI en `PrestigeShopModal`. Niveles permanentes infinitos, precio base × **1,5^nivel**, redondeado a 0,01.
+`data/prestige/<ID>.tres` + `PrestigeUpgradeData.gd`; compras en `StatsManager.buy_prestige_upgrade()`, UI en `PrestigeShopModal`. Precio del nivel `n`: `coste base × (1 + n/10)² × 1,12^min(n, 20)`, redondeado a 0,01. Efectos con rendimientos decrecientes (balance B1, ver [propuesta](design/propuesta_balance_integral_b1.md)); el cálculo vive en `StatsManager.get_prestige_multiplier()` / `get_permanent_stat()`.
 
-| Nombre | ID | Coste base ⭐ | Efecto por nivel |
+| Nombre | ID | Coste base ⭐ | Efecto en el nivel `n` |
 |---|---|---:|---|
-| Maestría | `experience` | 3 | ×1,10 potencia inicial de los Puños (base 5). |
-| Experiencia | `expert_hand` | 3 | ×1,10 resistencia máxima (base 100). |
-| Buen Proveedor | `good_provider` | 3 | ×1,10 ganancias (base ×1). |
-| Buena Fortuna | `good_fortune` | 5 | +1 p.p. Jackpot (base 1%). |
-| Ritmo Veloz | `launch_speed` | 5 | ×1,10 ritmo (base 1 cubo/s). |
+| Maestría | `experience` | 4 | ×(1 + 0,08·n^0,80) potencia inicial de los Puños (base 5). |
+| Experiencia | `expert_hand` | 3 | ×(1 + 0,05·n^0,75) resistencia máxima (base 100). |
+| Buen Proveedor | `good_provider` | 5 | ×(1 + 0,06·n^0,75) ganancias (base ×1). |
+| Buena Fortuna | `good_fortune` | 6 | +0,25 p.p. Jackpot por nivel (máx. 20 niveles; total ≤ 35 %). |
+| Ritmo Veloz | `launch_speed` | 4 | ×(1 + 0,03·min(n, 12)) ritmo (base 1 cubo/s). |
 
 `get_permanent_stat()` consulta base y niveles guardados, nunca el arma del negocio/comodines/mejoras temporales. Mantener esa separación al reutilizar componentes.
 
@@ -523,7 +535,7 @@ El reverso de recetas muestra **Dureza** y el **rango monetario de recompensa en
 **Propuesta con biblioteca UI (8 de octubre de 2026):** se integran recursos
 seleccionados de `assets/ui/elements/` mediante el Theme único: paneles azul noche,
 botones cian/violeta/oro, iconografía brillante, cierres y barras del HUD. Seis
-superficies normalizadas para 9-slice viven en `assets/ui/surfaces/`.
+superficies normalizadas para 9-slice se generaron en `assets/ui/surfaces/` (hoy solo se conservan los originales en `surfaces/source/`; el Theme actual se dibuja por código).
 Selección, capturas y validación: [`UI_PROPUESTA_BIBLIOTECA.md`](design/ui_library_proposal.md).
 Esta propuesta prevalece sobre la descripción anterior de botones gel SVG y
 paneles exclusivamente StyleBoxFlat. Tipografía, economía y flujo se conservan.
@@ -535,7 +547,7 @@ paneles exclusivamente StyleBoxFlat. Tipografía, economía y flujo se conservan
 - Variantes de títulos, subtítulos, cuerpo, valores, cartas y tooltips se regeneran desde esos tres roles; no insertar fuentes/tamaños independientes en cada pantalla.
 - `GummyDesignSystem.gd` regenera acabados sobre el mismo Theme desde `TypographyTheme.refresh_typography()`, tanto en editor como en runtime. No añade otro Theme ni autoload. `StyleBoxFlat`: paneles/cards/modales, pestañas, barras, scrollbars y pistas de sliders. `StyleBoxTexture`: botones gelatinosos con 9-slice compartido. PrimaryButton aqua, DangerButton burdeos, PremiumButton oro.
 - ToastPanel, CompactCard, TooltipPanel y HardnessBar reemplazan los overrides de presentación anteriores. CollectionCard duplica solo el panel para el estado de disponibilidad; CardFlipWidget duplica el marco para la rareza. GummySurface añade reflejos estáticos sin input ni proceso por frame.
-- **StyleBoxTexture activo:** `ui/buttons/gel_surface.svg`, 96×48, márgenes 26/20/26/20. No usa NinePatchRect; los PNG de `assets/ui/panels/` siguen sin referencias activas.
+- **StyleBoxTexture activo:** `ui/buttons/gel_surface.svg`, 96×48, márgenes 26/20/26/20. No usa NinePatchRect; los PNG de paneles/superficies derivadas se retiraron del repositorio (Checkpoint 00).
 - `UiTheme` centraliza Motion (hover 101%, presión 98,5%×96% en 60 ms, retorno 160 ms, fade/escala de modales, pulsos de labels), confeti y formato. Registro seguro de botones dinámicos mediante WeakRef diferido después de node_added. CardFlipWidget/StreakRing/GummyVisual conservan sus animaciones propias. El toast vuelve a escala 1 tras el overshoot.
 
 ### Resolución, contenedores y entrada
@@ -617,13 +629,15 @@ Compatibility y `-- --capture --same-colors` produce la comparación de las
 `--small-cubes --rotated` genera la lámina a 45 px y girada. Ambas pasadas:
 439 comprobaciones, 0 fallos. Integración visual: 75/0; geometrías: 247/0.
 
-**Audio (7 de octubre de 2026):** `SoundManager` usa exclusivamente archivos
-reales del registro `src/audio/audio_catalog.gd`, con caché y pool de ocho
-SFX. Se retira la síntesis procedural; archivos ausentes quedan en silencio.
-Toda la biblioteca final se coloca en `assets/audio/`: SFX WAV PCM y música OGG.
-Mapa y estructura: [`../assets/audio/AUDIO_MAP.md`](../assets/audio/AUDIO_MAP.md).
-**Referencia oficial del audio (v0.5, identidad cozy ASMR):**
-[`../AUDIO_DESIGN_REPORT.md`](../AUDIO_DESIGN_REPORT.md).
+**Audio (rediseño v0.6, 13 de diciembre de 2026):** `SoundManager` usa exclusivamente archivos
+reales del registro `src/audio/audio_catalog.gd`, con caché y pool de doce voces.
+48 sonidos y pistas en 57 archivos (50 WAV de efectos y 7 OGG de música compuesta a mano: 2 menús tranquilos, 3 de partida «arcade dulce», bonus y mercado);
+sin ambientes independientes ni ajuste de «ambiente sonoro». Mapa y estructura:
+[`../assets/audio/AUDIO_MAP.md`](../assets/audio/AUDIO_MAP.md).
+**Referencia oficial del audio (identidad «confitería cozy con personalidad»):**
+[`audits/AUDIO_DESIGN_REPORT.md`](audits/AUDIO_DESIGN_REPORT.md); inventario real en
+[`audits/AUDIO_INVENTORY.md`](audits/AUDIO_INVENTORY.md); registro del rediseño en
+[`audits/audio_redesign_progress.md`](audits/audio_redesign_progress.md).
 `AudioFeedbackBindings` conecta modales/pestañas sin duplicar los clicks
 existentes. Volúmenes persistidos por `SettingsManager`, buses SFX/Music intactos.
 

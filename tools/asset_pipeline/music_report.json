@@ -1,0 +1,34 @@
+{
+ "bonus_music": {
+  "bars": 31,
+  "bpm": 92.3,
+  "lufs": -19.0,
+  "seconds": 78.6,
+  "source": "music_bonus_music__MYIkFXtKp7vq5DQabUmi.mp3",
+  "target_bpm": 92
+ },
+ "game_music": {
+  "bars": 27,
+  "bpm": 82.0,
+  "lufs": -19.0,
+  "seconds": 77.0,
+  "source": "music_game_music__VJQQMJN0edgvcnEWe6Lq.mp3",
+  "target_bpm": 82
+ },
+ "market_music": {
+  "bars": 27,
+  "bpm": 79.5,
+  "lufs": -19.0,
+  "seconds": 79.5,
+  "source": "music_market_music__2dzNVzmHSU4EfxL2hPQP.mp3",
+  "target_bpm": 80
+ },
+ "menu_music": {
+  "bars": 25,
+  "bpm": 76.0,
+  "lufs": -19.0,
+  "seconds": 76.9,
+  "source": "music_menu_music__NzPLFwqVyMf92JvbNS6j.mp3",
+  "target_bpm": 76
+ }
+}

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/models/resources/prestige_upgrade_data.gd" id="1_prestige"]
+
+[resource]
+script = ExtResource("1_prestige")
+id = "perk_calendario"
+name = "Calendario de feriados"
+desc = "De vez en cuando, Ofertas trae un día libre, feriado o vacaciones para saltar días."
+cost = 120
+icon = ""
+branch = "negocio"
+max_level = 1
+required_branch_levels = 20
+order = 5

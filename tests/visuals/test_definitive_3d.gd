@@ -86,7 +86,7 @@ func _run() -> void:
 	var candy_mirror: Node3D = world._obstacle_mirrors[candy.get_instance_id()]
 	candy_mirror.set_process(false)
 	_check(is_equal_approx(candy_mirror._radius, candy.radius * candy_mirror.visual_scale), "Caramelo usa la misma proporción visual que los cubos")
-	_check(candy.custom_visual and candy_mirror.whole.get_child(0).scene_file_path == RecipeVisualLibrary.HARD_CANDY.resource_path, "Caramelo Duro del spawner usa GLB y oculta fallback 2D")
+	_check(candy.custom_visual and candy_mirror.whole.get_child(0).scene_file_path == RecipeVisualLibrary.HARD_CANDY.resource_path, "Terrón de azúcar conserva el GLB original y oculta el fallback 2D")
 	await _frame("hard_candy")
 	var money_before: float = game.run_money
 	var streak_before: int = game.current_streak

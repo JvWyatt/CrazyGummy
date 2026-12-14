@@ -34,7 +34,6 @@ const CUBES = [
 	preload("res://assets/models/cubes/cube_06_crown_exclusive.glb"),
 	preload("res://assets/models/cubes/cube_07_crown_exclusive.glb"),
 ]
-const CUBE_NAMES = ["Cubo 1", "Cubo 2", "Cubo 3", "Cubo 4", "Cubo 5", "Cubo 6", "Crown"]
 # Índices de familia 0–6 en el orden canónico, sin reordenar recetas.
 const CUBE_FAMILIES = [0, 0, 0, 1, 1, 2, 2, 2, 2, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6]
 const CUBE_VARIANTS = ["V1", "V2", "V4", "V1", "V2", "V3", "V4", "V1", "V2", "V1", "V4", "V1", "V4", "V2", "V3", "V1", "V3", "V2", "V4", "CROWN"]
@@ -77,9 +76,6 @@ static func gummy_scene(recipe_id: String) -> PackedScene:
 
 static func cube_scene(recipe_id: String) -> PackedScene:
 	return CUBES[cube_index(recipe_id)]
-
-static func cube_name(recipe_id: String) -> String:
-	return CUBE_NAMES[cube_index(recipe_id)]
 
 static func product_orientation(recipe_id: String) -> Vector3:
 	# El cocodrilo se exportó longitudinal al eje Z: presentar su perfil.

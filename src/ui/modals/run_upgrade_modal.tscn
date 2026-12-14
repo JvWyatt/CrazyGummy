@@ -1,5 +1,6 @@
 [gd_scene load_steps=4 format=3 uid="uid://df72mk4w870p1"]
 
+[ext_resource type="Script" path="res://src/ui/components/close_button.gd" id="close_btn"]
 [ext_resource type="Theme" uid="uid://cw00u1brw0yxi" path="res://src/ui/theme/game_ui_theme.tres" id="1_theme"]
 [ext_resource type="Script" uid="uid://cb37pyc3foyhx" path="res://src/ui/modals/run_upgrade_modal.gd" id="1_upm"]
 [ext_resource type="Script" uid="uid://b5kdfot8rrbtk" path="res://src/ui/layout/touch_scroll_container.gd" id="2_touch_scroll"]
@@ -65,6 +66,7 @@ vertical_alignment = 1
 visible = false
 custom_minimum_size = Vector2(56, 56)
 layout_mode = 2
+script = ExtResource("close_btn")
 
 [node name="TomorrowPanel" type="PanelContainer" parent="Panel/VBox"]
 layout_mode = 2
@@ -118,15 +120,15 @@ horizontal_scroll_mode = 0
 script = ExtResource("2_touch_scroll")
 metadata/_tab_index = 1
 
-[node name="ItemsGrid" type="Container" parent="Panel/VBox/TabContainer/Mejoras"]
+[node name="UpgradesBody" type="VBoxContainer" parent="Panel/VBox/TabContainer/Mejoras"]
 layout_mode = 2
 size_flags_horizontal = 3
-script = ExtResource("3_grid")
-min_card_width = 240.0
-max_columns = 2
-uniform_card_size = true
-h_separation = 14
-v_separation = 14
+theme_override_constants/separation = 12
+
+[node name="ItemsGrid" type="VBoxContainer" parent="Panel/VBox/TabContainer/Mejoras/UpgradesBody"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
 
 [node name="Recetas" type="ScrollContainer" parent="Panel/VBox/TabContainer"]
 visible = false

@@ -38,7 +38,9 @@ def main() -> int:
         try:
             result = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=180)
             output = result.stdout + result.stderr
-            success = result.returncode == 0 and "SCRIPT ERROR:" not in output
+            # Godot puede cerrar con código 0 tras errores de script o shader.
+            success = result.returncode == 0 and not any(marker in output for marker in (
+                "SCRIPT ERROR:", "SHADER ERROR:", "Shader compilation failed", "Parse Error:"))
         except subprocess.TimeoutExpired as error:
             output = str(error)
             success = False

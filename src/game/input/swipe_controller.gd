@@ -163,6 +163,9 @@ func _check_stroke_segment(seg_a: Vector2, seg_b: Vector2) -> bool:
 			# Cada golpe gasta la resistencia que dicta el herramienta equipada
 			# (independiente de la cubo: ver StatsManager.get_final_energy_cost).
 			var energy_cost: float = StatsManager.get_final_energy_cost()
+			# Incansable (Maestría de Resistencia): los primeros golpes de la ronda no cuestan resistencia.
+			if StatsManager.milestone_take_free_hit():
+				energy_cost = 0.0
 			# El golpe se aplica ANTES de descontar: gastar la última resistencia
 			# puede completar la meta y la ronda debe validarse con ese premio.
 			if GameManager.current_energy >= energy_cost:
@@ -170,7 +173,9 @@ func _check_stroke_segment(seg_a: Vector2, seg_b: Vector2) -> bool:
 				# Tirada de crítico: solo la probabilidad se puede mejorar; el
 				# multiplicador viene de StatsManager.get_final_critical_multiplier
 				# y los críticos no recuperan resistencia.
-				var is_crit: bool = randf() < StatsManager.get_final_critical_chance()
+				# Ráfaga (Potencia B): cada N-ésimo golpe que acierta es crítico garantizado.
+				var burst_crit: bool = StatsManager.milestone_register_hit()
+				var is_crit: bool = burst_crit or randf() < StatsManager.get_final_critical_chance()
 				# TEMP DEBUG — REMOVE BEFORE RELEASE: resolución opcional de una tirada.
 				var debug := get_tree().get_first_node_in_group("temporary_debug_session")
 				if debug != null:
@@ -179,6 +184,8 @@ func _check_stroke_segment(seg_a: Vector2, seg_b: Vector2) -> bool:
 				var dmg: float = StatsManager.get_final_damage() * (StatsManager.get_final_critical_multiplier() if is_crit else 1.0)
 				if block.current_hp >= block.max_hp:
 					dmg *= tool.first_hit_mult
+				# Impulso (Maestría de Potencia): el golpe tras romper un cubo hace daño extra.
+				dmg *= 1.0 + StatsManager.milestone_take_impulse()
 				var trait_splash: float = RecipeTraits.value(block.recipe_data.id, "splash")
 				block.take_damage(dmg, is_crit, seg_b - seg_a)
 				block_struck.emit(block, dmg, is_crit)
@@ -197,6 +204,9 @@ func _check_stroke_segment(seg_a: Vector2, seg_b: Vector2) -> bool:
 				var splashed: int = 0
 				if tool.splash > 0.0:
 					splashed += _splash_neighbours(block, dmg * tool.splash, 8)
+				# Rompehuesos (Potencia A): los críticos salpican daño al cubo más cercano.
+				if is_crit and StatsManager.milestone_sum("crit_splash") > 0.0:
+					splashed += _splash_neighbours(block, dmg * StatsManager.milestone_sum("crit_splash"), 1)
 				if block.is_dying:
 					if tool.chain > 0.0:
 						splashed += _splash_neighbours(block, dmg * tool.chain, 1)
@@ -250,20 +260,21 @@ func _check_stroke_segment(seg_a: Vector2, seg_b: Vector2) -> bool:
 				_spawn_obstacle_broken_feedback(obstacle.global_position + Vector2(0, -30))
 				continue
 
-			# Comodín raro "primera caramelo endurecido del día gratis": la primera caramelo endurecido
-			# del día NO quita resistencia (pero sigue rompiendo la racha).
+			# Comodín raro "primera caramelo endurecido del día gratis": el terrón no hace daño, así que
+			# tampoco rompe la racha.
 			var free_candy: bool = GameManager.use_free_candy()
-
-			# La caramelo endurecido SIEMPRE rompe la racha (incluso con comodín mítico).
-			GameManager.break_streak()
-
 			if free_candy:
 				SoundManager.play_thud()
 				candy_struck.emit(obstacle.global_position, "blocked")
 				_spawn_obstacle_free_feedback(obstacle.global_position + Vector2(0, -30))
 			else:
+				# Un único aviso sonoro por el mismo golpe: si había racha, suena la pérdida de racha
+				# (que ya incluye el impacto); si no, el golpe seco del terrón.
+				var had_streak: bool = GameManager.current_streak > 0
+				GameManager.break_streak()
 				var penalty: float = GameManager.penalize_resistance()
-				SoundManager.play_thud()
+				if not had_streak:
+					SoundManager.play_thud()
 				candy_struck.emit(obstacle.global_position, "penalty")
 				_spawn_obstacle_feedback(obstacle.global_position + Vector2(0, -30), penalty)
 				if not GameManager.is_round_active:
@@ -311,28 +322,28 @@ func _segment_intersects_circle(p1: Vector2, p2: Vector2, center: Vector2, radiu
 func _trigger_low_energy_feedback(pos: Vector2) -> void:
 	if low_energy_cooldown > 0.0:
 		return
-	low_energy_cooldown = 0.5
+	low_energy_cooldown = 1.5
 	SoundManager.play_event("low_energy")
 	var ft = FLOATING_TEXT_SCENE.instantiate()
 	ft.position = pos + Vector2(0, -30)
 	get_parent().add_child(ft)
-	ft.setup("¡⚡ SIN RESISTENCIA!", Color(1.0, 0.4, 0.2), 1.2, 0.6)
+	ft.setup("¡SIN RESISTENCIA!", Color(1.0, 0.4, 0.2), 1.2, 0.6)
 
 func _spawn_obstacle_feedback(pos: Vector2, penalty: float) -> void:
 	var ft = FLOATING_TEXT_SCENE.instantiate()
 	ft.position = pos
 	get_parent().add_child(ft)
-	var penalty_text: String = "¡CARAMELO ENDURECIDO!\n-%s ⚡" % UiTheme.format_stat(penalty)
+	var penalty_text: String = "-%s" % UiTheme.format_stat(penalty)
 	ft.setup(penalty_text, Color(0.75, 0.3, 0.3), 1.2, 0.6)
 
 func _spawn_obstacle_free_feedback(pos: Vector2) -> void:
 	var ft = FLOATING_TEXT_SCENE.instantiate()
 	ft.position = pos
 	get_parent().add_child(ft)
-	ft.setup("🛡️ CARAMELO BLOQUEADO", Color(0.3, 0.8, 1.0), 1.2, 0.6)
+	ft.setup("TERRÓN BLOQUEADO", Color(0.3, 0.8, 1.0), 1.2, 0.6)
 
 func _spawn_obstacle_broken_feedback(pos: Vector2) -> void:
 	var ft = FLOATING_TEXT_SCENE.instantiate()
 	ft.position = pos
 	get_parent().add_child(ft)
-	ft.setup("💥 CARAMELO ENDURECIDO\nROTO", Color(0.6, 0.7, 0.8), 1.2, 0.6)
+	ft.setup("TERRÓN DE AZÚCAR\nROTO", Color(0.6, 0.7, 0.8), 1.2, 0.6)

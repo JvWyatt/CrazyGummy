@@ -117,6 +117,9 @@ func refresh_typography() -> void:
 		set_constant("line_spacing", variant, 0)
 		set_color("font_outline_color", variant, Color(0.1, 0.02, 0.2, 0.55))
 		set_constant("outline_size", variant, 0 if variant == "PremiumButton" else 4)
+	# El botón de cerrar lleva solo una X: debe leerse al instante (la tipografía de botón es de 22 px).
+	set_font_size("font_size", "CloseButton", 40)
+	set_constant("outline_size", "CloseButton", 8)
 	# Acción principal del menú: el acabado de PrimaryButton con tipografía display.
 	set_type_variation("HeroButton", "Button")
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:

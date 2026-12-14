@@ -14,6 +14,7 @@ signal open_prestige_shop_requested
 signal open_progress_requested
 signal open_cards_requested
 signal open_achievements_requested
+signal open_access_requested
 # El jugador quiere retomar la partida guardada (GameManager.restore_run_state).
 signal continue_run_requested
 
@@ -39,18 +40,19 @@ signal continue_run_requested
 @onready var logo: Control = $CenterVBox/TitleVBox/Logo
 @onready var logo_art: TextureRect = $CenterVBox/TitleVBox/Logo/Art
 @onready var record_label: Label = $CenterVBox/TitleVBox/RecordLabel
-@onready var how_to_button: Button = $CenterVBox/ButtonsVBox/HowToButton
+@onready var how_to_button: Button = $HowToButton
 @onready var center_vbox: VBoxContainer = $CenterVBox
 
 var _anim_started: bool = false
 var _idle_time: float = 0.0
+var ticket_bar: Control
 
 # Pool de frases retadoras que rotan en el menú principal mientras el jugador
 # intenta llegar a los 100 días.
 const CHALLENGE_PHRASES: Array[String] = [
 	"Rompe cubos y revela gomitas.",
 	"Nuevas recetas, gomitas más valiosas.",
-	"¡Evita el caramelo endurecido!",
+	"¡Evita el terrón de azúcar!",
 	"100 días y ni una excusa.",
 	"100 días de locura gelatinosa.",
 	"100 días, un dulce desafío.",
@@ -64,9 +66,28 @@ func _ready() -> void:
 	var icons := preload("res://src/ui/theme/gummy_icons.gd")
 	prestige_shop_button.icon = icons.texture("prestige")
 	progress_button.icon = icons.texture("progress")
+	how_to_button.icon = icons.texture("stats")   # mismo icono de información que el HUD
+	how_to_button.expand_icon = true
+	how_to_button.add_theme_constant_override("icon_max_width", 34)
+	how_to_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	achievements_button.icon = icons.texture("achievement")
 	cards_button.icon = icons.texture("card")
 	settings_button.icon = icons.texture("settings")
+	# HUD de tickets de la cabecera; al tocarlo abre el panel de tickets (tiempo y anuncio).
+	ticket_bar = preload("res://src/ui/components/ticket_bar.gd").new()
+	ticket_bar.name = "TicketBar"
+	# HUD circular de tickets: en la cabecera, pegado al botón de ayuda y centrado con él.
+	add_child(ticket_bar)
+	ticket_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	ticket_bar.offset_right = -88.0
+	ticket_bar.offset_left = -156.0
+	ticket_bar.offset_top = 54.0
+	ticket_bar.offset_bottom = 122.0
+	ticket_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	ticket_bar.pressed.connect(func():
+		SoundManager.play_click()
+		open_access_requested.emit()
+	)
 	# JUGAR y REINICIAR PROGRESO van solo con texto: se leen mejor sin icono.
 	version_label.text = "v%s" % ProjectSettings.get_setting("application/config/version")
 	play_button.pressed.connect(_on_play_pressed)
@@ -117,15 +138,21 @@ func _draw_logo_glow() -> void:
 # En pantallas bajas la frase decorativa cede su sitio a la mascota.
 func _fit_height() -> void:
 	goal_label.visible = size.y >= 1100.0
+	logo.custom_minimum_size.y = 130.0 if size.y >= 1100.0 else 30.0
 
 func _on_prestige_changed(_amount: float) -> void:
 	_refresh_record()
+
+func update_access(tickets: int, unlimited: bool, premium: bool = false, seconds: int = 0) -> void:
+	# Premium no consume ni muestra tickets: sin interfaz de tickets en el menú.
+	ticket_bar.visible = not premium
+	ticket_bar.update_state(tickets, unlimited and not premium, seconds)
 
 func _refresh_record() -> void:
 	var best: int = int(AchievementManager.get_metric("best_day"))
 	record_label.visible = best > 0
 	if best > 0:
-		record_label.text = "Récord: día %d de %d  ·  %s ⭐" % [best, GameManager.get_win_day(), UiTheme.format_compact(SaveManager.get_prestige_points())]
+		preload("res://src/ui/theme/gummy_icons.gd").set_text_with_icon(record_label, "Récord: día %d de %d  ·  %s" % [best, GameManager.get_win_day(), UiTheme.format_compact(SaveManager.get_prestige_points())])
 
 func _setup_hover_animations() -> void:
 	UiTheme.add_hover_scale(play_button)

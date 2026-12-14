@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://bwm82l5k4qaa1"]
 
+[ext_resource type="Script" path="res://src/ui/components/close_button.gd" id="close_btn"]
 [ext_resource type="Theme" uid="uid://cw00u1brw0yxi" path="res://src/ui/theme/game_ui_theme.tres" id="1_1kxfk"]
 [ext_resource type="Script" uid="uid://c78wu28skh3tb" path="res://src/ui/modals/prestige_shop_modal.gd" id="1_psm"]
 [ext_resource type="Script" uid="uid://b5kdfot8rrbtk" path="res://src/ui/layout/touch_scroll_container.gd" id="2_touch_scroll"]
@@ -54,12 +55,12 @@ autowrap_mode = 3
 [node name="PrestigeLabel" type="Label" parent="Panel/VBox/HeaderHBox" unique_id=337771644]
 layout_mode = 2
 theme_type_variation = &"HudMoney"
-text = "0 ⭐"
+text = "0"
 
 [node name="CloseButton" type="Button" parent="Panel/VBox/HeaderHBox" unique_id=1674309861]
 custom_minimum_size = Vector2(56, 56)
 layout_mode = 2
-text = ""
+script = ExtResource("close_btn")
 
 [node name="HSeparator" type="HSeparator" parent="Panel/VBox" unique_id=1053700887]
 layout_mode = 2
@@ -67,7 +68,7 @@ layout_mode = 2
 [node name="HelpLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2
 theme_type_variation = &"CaptionLabel"
-text = "Mejoras permanentes. Gana ⭐ con días, pedidos y logros."
+text = "Mejoras permanentes. Gana reputación con días, pedidos y logros."
 autowrap_mode = 3
 
 [node name="ScrollContainer" type="ScrollContainer" parent="Panel/VBox" unique_id=1404349458]

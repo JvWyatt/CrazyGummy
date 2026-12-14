@@ -105,7 +105,8 @@ func _run() -> void:
 	golden.is_golden = true
 	var before: float = game.run_money
 	golden.take_damage(golden.current_hp, false)
-	_check(is_equal_approx(game.run_money - before, 4.0), "Dorada conserva máximo x Jackpot x2 extra")
+	var golden_expected: float = stats.balance.base_jackpot_multiplier * golden.golden_reward_multiplier * database.get_recipe_data("bear_classic").max_reward
+	_check(is_equal_approx(game.run_money - before, golden_expected), "Dorada conserva máximo x Jackpot x2 extra")
 	_check(game.total_golden_gummies_run == 1 and game.total_jackpots_run >= 1, "Dorada conserva contadores y Jackpot garantizado")
 	game.pause_turn()
 	main._on_open_stats_requested()
@@ -115,7 +116,7 @@ func _run() -> void:
 	# Fin de día con meta cumplida: reputación, resumen, comodín y mercado.
 	game.round_time_left = 0.0
 	game._process(0.0)
-	_check(main.card_selection_modal.visible and game.prestige_earned_this_run == 1.0 and save.get_prestige_points() >= 1.0, "Fin de día conserva reputación y elección")
+	_check(main.card_selection_modal.visible and is_equal_approx(game.prestige_earned_this_run, 0.20) and save.get_prestige_points() >= 0.20, "Fin de día conserva reputación y elección")
 	await _settle()
 	main.card_selection_modal.select_card(CardDatabase.ALL_CARDS[0])
 	main.card_selection_modal.choose_button.pressed.emit()

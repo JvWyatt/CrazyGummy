@@ -15,3 +15,15 @@ __pycache__/
 *.jks
 .env
 .env.*
+
+# Editores, registros y temporales locales.
+.vscode/
+.idea/
+*.log
+*.tmp
+*~
+Thumbs.db
+
+# Exportaciones locales y resultados temporales de pruebas/capturas.
+/export/
+/build/

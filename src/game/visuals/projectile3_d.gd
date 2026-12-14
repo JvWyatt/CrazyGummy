@@ -47,16 +47,16 @@ func setup_block(fd: RecipeData, golden: bool, p_scale: float = 1.0) -> void:
 func setup_obstacle(p_radius: float) -> void:
 	is_obstacle = true
 	_radius = p_radius * visual_scale
-	_install_candy(whole, RecipeVisualLibrary.HARD_CANDY)
+	_install_candy(whole)
 	broken.hide()
 	_spin = Vector3(randf_range(-2.0, 2.0), randf_range(-2.0, 2.0), randf_range(-1.5, 1.5))
 
-func _install_candy(container: Node3D, scene: PackedScene) -> void:
-	var model: Node3D = scene.instantiate()
+# Conserva la geometría original; solo sustituye el acabado por cristal de azúcar ámbar.
+func _install_candy(container: Node3D) -> void:
+	var model: Node3D = RecipeVisualLibrary.HARD_CANDY.instantiate()
 	container.add_child(model)
 	_fit_content(model, _radius)
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		# Conservar exactamente el acabado opaco que usaba el obstáculo activo.
 		mesh.material_override = preload("res://assets/materials/obstacles/hardened_candy.tres")
 
 func _process(delta: float) -> void:
@@ -104,7 +104,7 @@ func _init_obstacle_fragments(motion: Ballistic, inherited_basis: Basis, inherit
 		var fragment := Node3D.new()
 		fragment.name = "Fragment%d" % i
 		broken.add_child(fragment)
-		_install_candy(fragment, RecipeVisualLibrary.HARD_CANDY)
+		_install_candy(fragment)
 		fragment.global_basis = inherited_basis
 		fragment.scale *= candy_fragment_scale
 		var angle := (float(i) / float(maxi(count, 1))) * TAU + _fragment_rng.randf_range(-0.20, 0.20)

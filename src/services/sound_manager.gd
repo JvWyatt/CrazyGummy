@@ -2,8 +2,9 @@ extends Node
 ## Audio por archivos finales (ver assets/audio/AUDIO_MAP.md y AudioCatalog).
 ## Efectos: pool de voces con variantes aleatorias y separación mínima entre
 ## repeticiones. Música: cuatro contextos (menú, partida, bonus, mercado) con
-## fundido cruzado entre dos reproductores. Ambiente: bucle suave por contexto.
+## fundido cruzado entre dos reproductores.
 ## Ducking: la música se aparta bajo los jingles. Pausa: filtro paso bajo.
+## Una sola fanfarria a la vez, protegida frente a clicks y ráfagas.
 
 const CATALOG: Script = preload("res://src/audio/audio_catalog.gd")
 const UI_BINDINGS: Script = preload("res://src/audio/audio_feedback_bindings.gd")
@@ -12,32 +13,31 @@ const MUSIC_DB: float = -8.0
 const MUSIC_DUCK_DB: float = -15.0
 const MUSIC_FADE_FROM_DB: float = -40.0
 const MUSIC_FADE_SECONDS: float = 1.1
-const AMBIENT_DB: float = -3.0
 const PAUSE_CUTOFF_HZ: float = 900.0
 const OPEN_CUTOFF_HZ: float = 20500.0
 
 var is_sound_enabled: bool = true
+var _audio_rng := RandomNumberGenerator.new()
+var _last_fanfare_ms: int = -100000
 var player_pool: Array[AudioStreamPlayer] = []
 ## Reproductor de música activo (el que suena ahora o sonó último).
 var music_player: AudioStreamPlayer
-var ambient_player: AudioStreamPlayer
 var _music_players: Array[AudioStreamPlayer] = []
 var _stream_cache: Dictionary = {}   # id -> primer stream (o null si falta)
 var _variants: Dictionary = {}       # id -> Array[AudioStream]
 var _last_variant: Dictionary = {}
 var _last_play_ms: Dictionary = {}
 var _current_context: String = ""
-var _current_ambient: String = ""
 var _reward_after_break: Dictionary = {}
 var _fade_tween: Tween
 var _duck_tween: Tween
-var _ambient_tween: Tween
 var _filter_tween: Tween
 var _duck_db: float = 0.0
 var _music_filter: AudioEffectLowPassFilter
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_audio_rng.randomize()
 	_ensure_bus("Music")
 	_ensure_bus("SFX")
 	_ensure_master_limiter()
@@ -50,10 +50,6 @@ func _ready() -> void:
 		add_child(player)
 		_music_players.append(player)
 	music_player = _music_players[0]
-	ambient_player = AudioStreamPlayer.new()
-	ambient_player.bus = "SFX"
-	ambient_player.volume_db = MUSIC_FADE_FROM_DB
-	add_child(ambient_player)
 	for index in range(POOL_SIZE):
 		var player := AudioStreamPlayer.new()
 		player.bus = "SFX"
@@ -63,7 +59,7 @@ func _ready() -> void:
 	add_child(UI_BINDINGS.new())
 	_connect_game_events.call_deferred()
 	# Precargar los cues inmediatos antes de que llegue el primer gesto.
-	for id: String in ["stroke", "gummy_hit", "critical_hit", "gummy_break", "coin_reward", "jackpot", "block_launch", "button_press"]:
+	for id: String in ["stroke", "gummy_hit", "critical_hit", "gummy_break", "coin_reward", "jackpot", "button_press"]:
 		stream_for(id)
 	play_menu_music()
 
@@ -74,7 +70,7 @@ func _connect_game_events() -> void:
 	GameManager.streak_milestone.connect(func(_milestone: int): play_event("streak_milestone"))
 	GameManager.streak_broken.connect(func(): play_event("streak_break"))
 	# Cada día vuelve la música de partida (tras el bonus o el mercado).
-	GameManager.day_started.connect(func(_day: int): play_game_music())
+	GameManager.day_started.connect(func(day: int): play_game_music(day))
 
 # Red de seguridad: doce voces + música pueden superar 0 dBFS en un trazo múltiple.
 func _ensure_master_limiter() -> void:
@@ -102,15 +98,28 @@ func _ensure_bus(bus_name: String) -> void:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus_name)
 
-func _get_available_player() -> AudioStreamPlayer:
+func _get_available_player(event_id: String = "button_press") -> AudioStreamPlayer:
 	for player in player_pool:
 		if not player.playing:
 			return player
-	# Evitar cortar una rotura que todavía debe dar paso a su recompensa.
+	var candidate: AudioStreamPlayer = null
+	var priority: int = CATALOG.priority_for(event_id)
+	# Robar solo voces de rango inferior; nunca una fanfarria para un click.
 	for player in player_pool:
-		if not _reward_after_break.has(player):
+		var active_id: String = str(player.get_meta("sound_event", ""))
+		if CATALOG.priority_for(active_id) >= priority:
+			continue
+		if _reward_after_break.has(player) and not CATALOG.FANFARE_PRIORITY.has(event_id):
+			continue
+		if candidate == null or CATALOG.priority_for(active_id) < CATALOG.priority_for(str(candidate.get_meta("sound_event", ""))):
+			candidate = player
+	return candidate
+
+func _active_fanfare() -> AudioStreamPlayer:
+	for player in player_pool:
+		if player.playing and CATALOG.FANFARE_PRIORITY.has(str(player.get_meta("sound_event", ""))):
 			return player
-	return player_pool[0]
+	return null
 
 # ---------------------------------------------------------------------------
 # Streams
@@ -142,7 +151,7 @@ func _pick_variant(id: String) -> AudioStream:
 	var options: Array = _variants.get(id, [])
 	if options.size() <= 1:
 		return first
-	var index: int = randi() % options.size()
+	var index: int = _audio_rng.randi_range(0, options.size() - 1)
 	if index == int(_last_variant.get(id, -1)):
 		index = (index + 1) % options.size()
 	_last_variant[id] = index
@@ -156,29 +165,52 @@ func play_event(event_id: String, pitch: float = 1.0) -> void:
 	_play_sfx(event_id, pitch)
 
 func _play_sfx(event_id: String, pitch: float = 1.0) -> AudioStreamPlayer:
-	if not is_sound_enabled or player_pool.is_empty():
+	if not is_sound_enabled or player_pool.is_empty() or not is_finite(pitch):
 		return null
 	var id: String = CATALOG.canonical_id(event_id)
 	if not CATALOG.SOUNDS.has(id) or CATALOG.is_streamed(id):
 		return null
 	var now: int = Time.get_ticks_msec()
 	var gap: float = float(CATALOG.MIN_INTERVAL.get(id, 0.0))
+	var fanfare: bool = CATALOG.FANFARE_PRIORITY.has(id)
+	if fanfare:
+		gap = maxf(gap, float(CATALOG.FANFARE_REPEAT_OVERRIDE.get(id, CATALOG.FANFARE_REPEAT_INTERVAL)))
 	if gap > 0.0 and now - int(_last_play_ms.get(id, -100000)) < int(gap * 1000.0):
+		return null
+	var active_fanfare: AudioStreamPlayer = _active_fanfare() if fanfare else null
+	if fanfare:
+		if active_fanfare != null:
+			var active_id: String = str(active_fanfare.get_meta("sound_event", ""))
+			# Una fanfarria igual puede reiniciarse pasado su intervalo; otra de rango igual o menor se descarta.
+			if id != active_id and CATALOG.priority_for(id) <= CATALOG.priority_for(active_id):
+				return null
+		elif CATALOG.priority_for(id) < CATALOG.priority_for("jackpot") and now - _last_fanfare_ms < int(CATALOG.FANFARE_MIN_INTERVAL * 1000.0):
+			return null
+	var voices: int = 0
+	for voice in player_pool:
+		if voice.playing and voice.get_meta("sound_event", "") == id:
+			voices += 1
+	if voices >= CATALOG.MAX_EVENT_VOICES:
 		return null
 	var stream := _pick_variant(id)
 	if stream == null:
 		return null
-	_last_play_ms[id] = now
 	if id in ["gummy_hit", "critical_hit", "hard_candy_hit", "hard_candy_break"]:
 		_stop_stroke()
-	var player := _get_available_player()
+	var player: AudioStreamPlayer = active_fanfare if active_fanfare != null else _get_available_player(id)
+	if player == null:
+		return null
+	_last_play_ms[id] = now
+	if fanfare:
+		_last_fanfare_ms = now
 	# Si el pool se satura, la voz reutilizada no conserva una recompensa antigua.
 	_reward_after_break.erase(player)
+	player.stop()
 	player.stream = stream
 	player.set_meta("sound_event", id)
 	player.volume_db = float(CATALOG.SOUNDS[id][1])
 	var variation: float = float(CATALOG.PITCH_VARIATION.get(id, 0.0))
-	player.pitch_scale = pitch * randf_range(1.0 - variation, 1.0 + variation)
+	player.pitch_scale = clampf(pitch, 0.25, 4.0) * _audio_rng.randf_range(1.0 - variation, 1.0 + variation)
 	player.play()
 	if CATALOG.DUCKING.has(id):
 		_duck_music(float(CATALOG.DUCKING[id]))
@@ -206,14 +238,26 @@ func _on_sfx_finished(player: AudioStreamPlayer) -> void:
 		play_event(reward_event)
 
 # ---------------------------------------------------------------------------
-# Música y ambiente
+# Música
 # ---------------------------------------------------------------------------
 
-func play_menu_music() -> void:
-	_play_context("menu_music")
+## Menús: dos temas tranquilos que se alternan cada vez que se vuelve al menú.
+const MENU_TRACKS: Array[String] = ["menu_music", "menu_music_2"]
+## Partida: tres temas arcade; el tema cambia cada GAME_TRACK_DAYS días (determinista por día).
+const GAME_TRACKS: Array[String] = ["game_music", "game_music_2", "game_music_3"]
+const GAME_TRACK_DAYS: int = 3
+var _menu_visits: int = 0
 
-func play_game_music() -> void:
-	_play_context("game_music")
+func play_menu_music() -> void:
+	# Ya suena un tema de menú: no reiniciar ni alternar.
+	if MENU_TRACKS.has(_current_context) and music_player != null and music_player.playing:
+		return
+	_play_context(MENU_TRACKS[_menu_visits % MENU_TRACKS.size()])
+	_menu_visits += 1
+
+func play_game_music(day: int = 0) -> void:
+	var current_day: int = maxi(1, day if day > 0 else GameManager.current_order)
+	_play_context(GAME_TRACKS[((current_day - 1) / GAME_TRACK_DAYS) % GAME_TRACKS.size()])
 
 func play_bonus_music() -> void:
 	_play_context("bonus_music")
@@ -221,7 +265,7 @@ func play_bonus_music() -> void:
 func play_market_music() -> void:
 	_play_context("market_music")
 
-## Cambia a cualquier contexto de música por id (menu_music, game_music, bonus_music, market_music).
+## Cambia a cualquier contexto de música por id (menu_music[_2], game_music[_2|_3], bonus_music, market_music).
 func play_music(context: String) -> void:
 	_play_context(context)
 
@@ -245,37 +289,20 @@ func _play_context(context: String) -> void:
 	if previous.playing:
 		_fade_tween.tween_method(_set_fade.bind(previous), float(previous.get_meta("fade_db", MUSIC_DB)), MUSIC_FADE_FROM_DB, MUSIC_FADE_SECONDS)
 		_fade_tween.chain().tween_callback(previous.stop)
-	_play_ambient(str(CATALOG.MUSIC_AMBIENT.get(context, "")))
 
 func _set_fade(db: float, player: AudioStreamPlayer) -> void:
 	player.set_meta("fade_db", db)
 	player.volume_db = db + _duck_db
 
-func _play_ambient(ambient_id: String) -> void:
-	if ambient_player == null or ambient_id == _current_ambient:
-		return
-	_current_ambient = ambient_id
-	var stream := stream_for(ambient_id) if not ambient_id.is_empty() else null
-	if _ambient_tween != null and _ambient_tween.is_valid():
-		_ambient_tween.kill()
-	_ambient_tween = create_tween().set_ignore_time_scale(true)
-	if ambient_player.playing:
-		_ambient_tween.tween_property(ambient_player, "volume_db", MUSIC_FADE_FROM_DB, 0.6)
-		_ambient_tween.tween_callback(ambient_player.stop)
-	if stream != null:
-		_ambient_tween.tween_callback(func():
-			ambient_player.stream = stream
-			ambient_player.volume_db = MUSIC_FADE_FROM_DB
-			ambient_player.play())
-		_ambient_tween.tween_property(ambient_player, "volume_db", AMBIENT_DB, 1.5)
-
 func stop_music() -> void:
+	# No dejar callbacks de fundido capaces de reactivar la música tras parar.
+	for tween: Tween in [_fade_tween, _duck_tween]:
+		if tween != null and tween.is_valid():
+			tween.kill()
+	_duck_db = 0.0
 	for player in _music_players:
 		player.stop()
-	if ambient_player != null:
-		ambient_player.stop()
 	_current_context = ""
-	_current_ambient = ""
 
 # La música baja bajo los jingles. Actúa sobre los reproductores, nunca sobre
 # el bus, para no pisar el volumen elegido por el jugador.

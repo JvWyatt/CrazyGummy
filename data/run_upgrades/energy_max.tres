@@ -6,7 +6,9 @@
 script = ExtResource("1_run")
 id = "energy_max"
 name = "Resistencia"
-desc = "+5% resistencia máxima"
-base_cost = 3
-cost_mult = 1.5
+desc = "Más golpes por ronda."
+base_cost = 4.0
 icon = "⚡"
+max_level = 10
+cost_growth = 1.2
+cost_floor = 4.0

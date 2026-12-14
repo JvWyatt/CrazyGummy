@@ -1,13 +1,19 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
-// Caramelo opaco lacado, vetas de crema y fractura oscura. Sin reloj ni RNG.
-uniform vec4 shell : source_color = vec4(0.42, 0.075, 0.14, 1.0);
-uniform vec4 stripe : source_color = vec4(0.91, 0.64, 0.56, 1.0);
+render_mode diffuse_burley, specular_schlick_ggx, depth_prepass_alpha;
+// Miel de caña cristalizada: ámbar oscuro, denso, con reflejos cálidos.
+uniform vec4 amber : source_color = vec4(0.57, 0.22, 0.035, 1.0);
+uniform vec4 honey : source_color = vec4(0.88, 0.48, 0.12, 1.0);
+uniform float opacity : hint_range(0.0, 1.0) = 0.94;
+
 void fragment() {
-	float wave = sin((UV.x * 5.0 + UV.y * 2.0) * 6.28318);
-	float ribbon = smoothstep(0.0, 0.18, wave);
-	float crack = 1.0 - smoothstep(0.012, 0.028, abs(UV.y - 0.5 - sin(UV.x * 18.84954) * 0.045));
-	ALBEDO = mix(mix(shell.rgb, stripe.rgb, ribbon), vec3(0.09, 0.025, 0.055), crack);
-	ROUGHNESS = 0.28 + crack * 0.45;
-	SPECULAR = 0.6;
+	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float edge = pow(1.0 - facing, 2.5);
+	float facet = sin(UV.x * 25.0 + sin(UV.y * 19.0) * 0.7) * 0.5 + 0.5;
+	vec3 tint = mix(amber.rgb, honey.rgb, facing * 0.65 + facet * 0.12);
+	ALBEDO = tint;
+	METALLIC = 0.0;
+	ROUGHNESS = 0.19 + facet * 0.08;
+	SPECULAR = 0.8;
+	EMISSION = tint * 0.10 + honey.rgb * edge * 0.08;
+	ALPHA = mix(opacity, 0.99, edge);
 }

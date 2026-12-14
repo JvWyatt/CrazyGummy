@@ -20,13 +20,11 @@ CrazyGummy/
 │   └── ui/                       # Todos los gráficos de interfaz
 │       ├── branding/             # Logo, icono de app y fondo adaptable
 │       ├── backgrounds/          # Un fondo compartido por menú y juego
-│       ├── buttons/              # Cierre compartido
 │       ├── cards/                # Frente y reverso de comodines
 │       ├── collection/           # PNG por ID y sources/{recipes,tools}/
 │       ├── fonts/                # display/, roboto/, emoji/ y licencias
 │       ├── icons/                # PNG semánticos y atlases/ vectoriales
-│       ├── panels/               # Paneles consumidos por el Theme
-│       └── surfaces/             # 9-slice final + source/ para regenerarlo
+│       └── surfaces/source/      # Originales del kit de superficies (sin consumidores)
 ├── data/
 │   ├── catalogs/game_catalog.tres
 │   ├── config/game_balance.tres
@@ -36,7 +34,7 @@ CrazyGummy/
 │   └── prestige/
 ├── src/
 │   ├── app/                      # main.gd y main.tscn juntos
-│   ├── services/                 # Siete autoloads, orden original
+│   ├── services/                 # Siete autoloads, orden original + SessionAccess (lo instancia Main, no es autoload)
 │   ├── audio/                    # Catálogo y enlaces de feedback
 │   ├── game/                     # entities/, spawning/, input/, visuals/,
 │   │                             # effects/, motion/: scripts y escenas juntos
@@ -93,9 +91,10 @@ resuelve `assets/ui/collection/sources/` y produce los PNG de
 `.gdignore`; siguen siendo entradas reales del procesado. Los dos wrappers
 de preview del tier 1 se eliminaron al no tener consumidores.
 
-Las superficies UI guardan el original y su derivado normalizado en una misma
-jerarquía (`surfaces/source/` y `surfaces/`). Tienen distintos tamaños y bytes;
-ambos son necesarios para regenerar el arte y conservar los estilos actuales.
+Las superficies UI conservan sus originales en `surfaces/source/`. Los derivados
+normalizados (`surfaces/*.png`), `panels/` y `buttons/close.png` se retiraron en el
+Checkpoint 00 por no tener ningún consumidor (ni ruta ni UID); `prepare_ui_library.py`
+puede regenerar los derivados si algún día se necesitan.
 
 Se elimina el organizador GLB de una migración anterior, ya sin fuentes pendientes
 ni consumidores (`organize_definitive_glb.py`). Se retiran las carpetas vacías

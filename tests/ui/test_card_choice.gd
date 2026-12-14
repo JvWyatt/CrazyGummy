@@ -85,7 +85,7 @@ func _run() -> void:
 	game.start_new_run()
 	main.block_spawner.disable_spawning()
 	market.open_modal()
-	_check(market._upgrade_rows["damage"]["subtitle_lbl"].text == "Nivel 0", "Nueva partida reinicia niveles en las tarjetas existentes")
+	_check(market._upgrade_rows["damage"]["subtitle_lbl"].text == "Nv. 0", "Nueva partida reinicia niveles en las tarjetas existentes")
 	_check(not recipe_card.is_locked and recipe_card.action_button.text.begins_with("$") and weapon_card.action_button.text.begins_with("$"), "Nueva partida actualiza bloqueos y disponibilidad")
 	main.queue_free()
 	await process_frame

@@ -61,7 +61,7 @@ func open_modal(order_completed_num: int) -> void:
 	# Impuesto (objetivo del día): se paga automáticamente al completar el día.
 	var tax: float = GameManager.order_target
 	var earned: float = GameManager.order_progress
-	if not GameManager.spend_run_money(tax):
+	if not GameManager.pay_day_tax_once():
 		visible = false
 		unpayable.emit()
 		return
@@ -75,8 +75,10 @@ func open_modal(order_completed_num: int) -> void:
 	achievements_label.visible = not recent.is_empty()
 	achievements_label.text = "Logros de hoy: " + ", ".join(recent)
 	_deal_cards()
+	GameManager.checkpoint_phase = "cards"
+	SaveManager.save_active_run(GameManager.capture_run_state())
 
-func _deal_cards() -> void:
+func _deal_cards(announce: bool = true) -> void:
 	selected_card = {}
 	for child in cards_container.get_children():
 		cards_container.remove_child(child)
@@ -85,17 +87,27 @@ func _deal_cards() -> void:
 	subtitle_label.text = "Premio del pedido especial" if special else "Elige un comodín"
 	_prize_icon.visible = special
 	var count: int = BASE_CARDS + (1 if StatsManager.has_perk("perk_mano") else 0)
-	var cards: Array[Dictionary] = CardDatabase.get_random_cards(count, StatsManager.get_exhausted_card_effects(), 1 if special else 0)
+	var cards: Array[Dictionary] = []
+	for card_id: String in GameManager.pending_card_ids:
+		var saved_card: Dictionary = CardDatabase.get_card(card_id)
+		if not saved_card.is_empty():
+			cards.append(saved_card)
+	if cards.is_empty():
+		cards = CardDatabase.get_random_cards(count, StatsManager.get_exhausted_card_effects(), 1 if special else 0)
+		GameManager.pending_card_ids.clear()
+		for card_data: Dictionary in cards:
+			GameManager.pending_card_ids.append(str(card_data["id"]))
 	for card_data in cards:
 		var card := JokerCard.new()
 		var family: String = CardDatabase.family_of(card_data["effect_type"])
 		var info: Dictionary = CardDatabase.FAMILIES[family]
-		var progress: int = StatsManager.get_family_count(family) % CardDatabase.SET_SIZE
-		card.setup(card_data, card_max_width, "%s %d/%d" % [info["name"], progress, CardDatabase.SET_SIZE])
+		card.setup(card_data, card_max_width, str(info["name"]))
 		card.tapped.connect(select_card)
 		cards_container.add_child(card)
-	SoundManager.play_event("card_deal")
-	preview_label.text = "Toca una carta para ver qué cambia."
+	# Al cambiar cartas solo suena el barajado (reroll), no además el reparto.
+	if announce:
+		SoundManager.play_event("card_deal")
+	preview_label.text = ""
 	choose_button.disabled = true
 	_refresh_reroll()
 	_resize_cards.call_deferred()
@@ -103,8 +115,10 @@ func _deal_cards() -> void:
 func select_card(card_data: Dictionary) -> void:
 	if _selection_committed:
 		return
+	# Tocar la carta ya elegida no repite el sonido de previsualización.
+	if selected_card != card_data:
+		SoundManager.play_event("card_flip")
 	selected_card = card_data
-	SoundManager.play_event("card_flip")
 	for card: JokerCard in cards_container.get_children():
 		card.selected = card.data == card_data
 	var text: String = StatsManager.preview_card(card_data["effect_type"], float(card_data["effect_value"]))
@@ -113,8 +127,6 @@ func select_card(card_data: Dictionary) -> void:
 	var after: int = StatsManager.get_family_count(family) + 1
 	if after % CardDatabase.SET_SIZE == 0:
 		text += "\n¡Completa %s! %s" % [info["name"], info["bonus_text"]]
-	else:
-		text += "\n%s %d/%d para %s" % [info["name"], after % CardDatabase.SET_SIZE, CardDatabase.SET_SIZE, info["bonus_text"]]
 	preview_label.text = text
 	choose_button.disabled = false
 
@@ -127,9 +139,11 @@ func _on_reroll_pressed() -> void:
 	if _selection_committed or not GameManager.spend_run_money(GameManager.get_card_reroll_price()):
 		return
 	GameManager.card_rerolls_today += 1
+	GameManager.pending_card_ids.clear()
 	SoundManager.play_event("reroll")
 	profit_value.text = "$" + UiTheme.format_money(GameManager.run_money)
-	_deal_cards()
+	_deal_cards(false)
+	SaveManager.save_active_run(GameManager.capture_run_state())
 
 func _resize_cards() -> void:
 	var cards := cards_container.get_children()
@@ -147,13 +161,13 @@ func _on_choose_pressed() -> void:
 	_selection_committed = true
 	visible = false
 	SoundManager.play_event("card_select")
-	var family: String = CardDatabase.family_of(selected_card["effect_type"])
-	if (StatsManager.get_family_count(family) + 1) % CardDatabase.SET_SIZE == 0:
-		SoundManager.play_event("family_complete")
 	StatsManager.apply_card_upgrade(
 		selected_card["id"],
 		selected_card["effect_type"],
 		selected_card["effect_value"],
 		selected_card["title"]
 	)
+	GameManager.pending_card_ids.clear()
+	GameManager.checkpoint_phase = "market"
+	SaveManager.save_active_run(GameManager.capture_run_state())
 	card_chosen.emit(current_completed_order)

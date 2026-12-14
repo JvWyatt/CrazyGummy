@@ -93,16 +93,6 @@ static func apply(theme: Theme) -> void:
 	theme.set_stylebox("pressed", "TabButton", candy(PINK))
 	theme.set_stylebox("hover_pressed", "TabButton", candy(PINK.lightened(0.08)))
 	theme.set_type_variation("CloseButton", "Button")
-	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		var down: float = 4.0 if state in ["pressed", "hover_pressed"] else 0.0
-		var close := candy(RED.lightened(0.08) if state == "hover" else RED, 18, Vector2(4, 4), 6.0, down, 0.2, 4)
-		theme.set_stylebox(state, "CloseButton", close)
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
-		theme.set_color(state, "CloseButton", Color.WHITE)
-	theme.set_font_size("font_size", "CloseButton", 34)
-	theme.set_constant("outline_size", "CloseButton", 8)
-	theme.set_color("font_outline_color", "CloseButton", Color("#5a0f2e"))
-	theme.set_stylebox("focus", "CloseButton", panel(Color.TRANSPARENT, Color.WHITE, 18, Vector2(4, 4), 0))
 	theme.set_color("font_color", "BonusValue", Color("#3b2919"))
 	theme.set_color("font_color", "PremiumTitle", GOLD)
 	theme.set_stylebox("panel", "PanelContainer", raised(Color(PANEL, 0.96), BORDER, 26, Vector2(18, 12)))

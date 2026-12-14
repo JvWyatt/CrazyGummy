@@ -38,7 +38,7 @@ var save_data: Dictionary = {
 		"good_fortune": 0,     # Probabilidad de Jackpot; puntos porcentuales.
 		"launch_speed": 0,     # Ritmo de cubos; bono definido en BalanceData.
 		# Ventajas de una sola compra (data/prestige/perk_*.tres).
-		"perk_kit": 0, "perk_crit": 0, "perk_regateo": 0, "perk_carreta": 0,
+		"perk_kit": 0, "perk_crit": 0, "perk_regateo": 0, "perk_carreta": 0, "perk_calendario": 0,
 		"perk_recetario": 0, "perk_baraja": 0, "perk_mano": 0,
 	},
 	"unlocked_tools": ["tool_fists"],
@@ -60,7 +60,12 @@ var save_data: Dictionary = {
 	# Instantánea de la partida en curso (Guardar y salir). Dict vacío = no hay
 	# partida para continuar. Vive en el mismo archivo para correr bajo el mismo
 	# sistema atómico de escritura, pero NO toca el progreso permanente.
-	"active_run": {}
+	"active_run": {},
+	# Extensiones opcionales del esquema v3; los saves anteriores parten de valores neutros.
+	"run_settlements": {},
+	"access_profile": {},
+	"run_rewards": {},
+	"last_result": {},
 }
 
 func _ready() -> void:
@@ -99,7 +104,9 @@ func load_data() -> void:
 		# Merge with defaults to ensure all keys exist
 		for key in save_data.keys():
 			if loaded_dict.has(key):
-				if key == "active_run" and typeof(loaded_dict[key]) == TYPE_DICTIONARY:
+				if save_data[key] is Dictionary and not loaded_dict[key] is Dictionary:
+					continue
+				if key in ["active_run", "run_settlements", "access_profile", "run_rewards", "last_result"] and typeof(loaded_dict[key]) == TYPE_DICTIONARY:
 					# La instantánea de partida es un dict libre (no tiene sub-claves
 					# por defecto que fusionar); se reemplaza entera o se pierde.
 					save_data[key] = loaded_dict[key]
@@ -147,6 +154,8 @@ func get_prestige_points() -> float:
 # Es la "moneda" permanente que se gasta en la Tienda de Prestigio. Se guarda
 # con 2 decimales exactos para no arrastrar errores de redondeo de float.
 func add_prestige_points(amount: float) -> void:
+	if not is_finite(amount) or amount < 0.0:
+		return
 	var new_value: float = snappedf(get_prestige_points() + float(amount), 0.01)
 	save_data["prestige_points"] = new_value
 	save_data["total_reputation_earned"] = snappedf(float(save_data.get("total_reputation_earned", 0)) + float(amount), 0.01)
@@ -154,17 +163,109 @@ func add_prestige_points(amount: float) -> void:
 	emit_signal("prestige_changed", new_value)
 
 func spend_prestige_points(amount: float) -> bool:
-	if get_prestige_points() >= float(amount):
+	if is_finite(amount) and amount >= 0.0 and get_prestige_points() >= float(amount):
+		var previous: float = get_prestige_points()
 		var new_value: float = snappedf(get_prestige_points() - float(amount), 0.01)
 		save_data["prestige_points"] = new_value
-		save_to_disk()
+		if not save_to_disk():
+			save_data["prestige_points"] = previous
+			return false
 		emit_signal("prestige_changed", new_value)
 		return true
 	return false
 
+# Cobro y concesión se confirman en una única escritura; no dejar una compra a medias.
+func purchase_prestige_level(upgrade_id: String, amount: float) -> bool:
+	if not is_finite(amount) or amount < 0.0 or get_prestige_points() < amount:
+		return false
+	var previous: Dictionary = save_data.duplicate(true)
+	save_data["prestige_points"] = snappedf(get_prestige_points() - amount, 0.01)
+	save_data["prestige_levels"][upgrade_id] = get_prestige_level(upgrade_id) + 1
+	if not save_to_disk():
+		save_data = previous
+		return false
+	prestige_changed.emit(get_prestige_points())
+	return true
+
+# Marca persistente por negocio/día: una instantánea anterior no puede volver a cobrar.
+func settle_day(run_id: String, day: int, amount: float, snapshot: Dictionary) -> bool:
+	if run_id.is_empty() or day <= 0 or not is_finite(amount) or amount < 0.0:
+		return false
+	var ledger: Dictionary = save_data.get("run_settlements", {})
+	if int(ledger.get(run_id, 0)) >= day:
+		return false
+	var previous: Dictionary = save_data.duplicate(true)
+	ledger[run_id] = day
+	save_data["run_settlements"] = ledger
+	save_data["prestige_points"] = snappedf(get_prestige_points() + amount, 0.01)
+	save_data["total_reputation_earned"] = snappedf(float(save_data.get("total_reputation_earned", 0.0)) + amount, 0.01)
+	save_data["active_run"] = snapshot.duplicate(true)
+	if not save_to_disk():
+		save_data = previous
+		return false
+	prestige_changed.emit(get_prestige_points())
+	return true
+
 func get_prestige_level(upgrade_id: String) -> int:
 	var levels: Dictionary = save_data.get("prestige_levels", {})
 	return int(levels.get(upgrade_id, 0))
+
+## El importe se fija al cerrar el negocio, no desde botones ni callbacks publicitarios.
+func register_run_reward(run_id: String, amount: float, summary: Dictionary) -> bool:
+	if run_id.is_empty() or not is_finite(amount) or amount < 0.0:
+		return false
+	var previous: Dictionary = save_data.duplicate(true)
+	var rewards: Dictionary = save_data.get("run_rewards", {})
+	if not rewards.has(run_id):
+		rewards[run_id] = {"amount": snappedf(amount, 0.01), "claimed": false}
+	save_data["run_rewards"] = rewards
+	save_data["last_result"] = summary.duplicate(true)
+	save_data["last_result"]["run_id"] = run_id
+	if not save_to_disk():
+		save_data = previous
+		return false
+	return true
+
+## La recompensa duplicable solo existe mientras se muestra el resultado: al cerrarlo caduca.
+func expire_run_reward(run_id: String) -> void:
+	var rewards: Dictionary = save_data.get("run_rewards", {})
+	if run_id.is_empty() or not rewards.has(run_id):
+		return
+	var previous: Dictionary = save_data.duplicate(true)
+	rewards.erase(run_id)
+	save_data["run_rewards"] = rewards
+	if str(save_data.get("last_result", {}).get("run_id", "")) == run_id:
+		save_data["last_result"] = {}
+	if not save_to_disk():
+		save_data = previous
+
+func get_run_reward(run_id: String) -> Dictionary:
+	var reward: Variant = save_data.get("run_rewards", {}).get(run_id, {})
+	return reward.duplicate(true) if reward is Dictionary else {}
+
+func store_access_profile(profile: Dictionary) -> bool:
+	var previous: Dictionary = save_data.get("access_profile", {}).duplicate(true)
+	save_data["access_profile"] = profile.duplicate(true)
+	if not save_to_disk():
+		save_data["access_profile"] = previous
+		return false
+	return true
+
+## Premio y marca de reclamación en UNA escritura; reintentos nunca duplican.
+func claim_run_reward(run_id: String) -> bool:
+	var reward := get_run_reward(run_id)
+	var amount: float = float(reward.get("amount", 0.0))
+	if reward.is_empty() or bool(reward.get("claimed", false)) or not is_finite(amount) or amount <= 0.0:
+		return false
+	var previous: Dictionary = save_data.duplicate(true)
+	save_data["run_rewards"][run_id]["claimed"] = true
+	save_data["prestige_points"] = snappedf(get_prestige_points() + amount, 0.01)
+	save_data["total_reputation_earned"] = snappedf(float(save_data.get("total_reputation_earned", 0.0)) + amount, 0.01)
+	if not save_to_disk():
+		save_data = previous
+		return false
+	prestige_changed.emit(get_prestige_points())
+	return true
 
 func set_prestige_level(upgrade_id: String, level: int) -> void:
 	if not save_data.has("prestige_levels"):
@@ -250,11 +351,17 @@ func clear_active_run() -> void:
 	save_to_disk()
 
 func reset_save() -> void:
+	# La titularidad simulada y tickets no forman parte del progreso del negocio.
+	var access_profile: Dictionary = save_data.get("access_profile", {}).duplicate(true)
 	# Comienza un save en blanco SIN "active_run": un reset de progreso también
 	# descarta la partida guardada en curso (sus mejoras dependerían de niveles
 	# de prestigio ya borrados y quedarían corruptas).
 	save_data = {
 		"version": 3,
+		"access_profile": access_profile,
+		"run_settlements": {},
+		"run_rewards": {},
+		"last_result": {},
 		"prestige_points": 0,
 		"prestige_levels": {
 			"experience": 0,
@@ -262,7 +369,7 @@ func reset_save() -> void:
 			"good_provider": 0,
 			"good_fortune": 0,
 			"launch_speed": 0,
-			"perk_kit": 0, "perk_crit": 0, "perk_regateo": 0, "perk_carreta": 0,
+			"perk_kit": 0, "perk_crit": 0, "perk_regateo": 0, "perk_carreta": 0, "perk_calendario": 0,
 			"perk_recetario": 0, "perk_baraja": 0, "perk_mano": 0,
 		},
 		"unlocked_tools": ["tool_fists"],

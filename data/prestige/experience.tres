@@ -6,8 +6,8 @@
 script = ExtResource("1_prestige")
 id = "experience"
 name = "Maestría"
-desc = "+10% potencia inicial"
-cost = 1
+desc = "Potencia inicial (rendimientos decrecientes)"
+cost = 4
 icon = "⚔️"
 branch = "fuerza"
 order = 0

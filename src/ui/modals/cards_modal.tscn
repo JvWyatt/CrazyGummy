@@ -1,5 +1,6 @@
 [gd_scene load_steps=7 format=3]
 
+[ext_resource type="Script" path="res://src/ui/components/close_button.gd" id="close_btn"]
 [ext_resource type="Theme" uid="uid://cw00u1brw0yxi" path="res://src/ui/theme/game_ui_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://src/ui/modals/cards_modal.gd" id="1_cards"]
 [ext_resource type="Script" path="res://src/ui/layout/touch_scroll_container.gd" id="2_touch_scroll"]
@@ -49,13 +50,13 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"TitleLabel"
-text = "🃏 Comodines"
+text = "Comodines"
 autowrap_mode = 3
 
 [node name="CloseButton" type="Button" parent="Panel/VBox/HeaderHBox"]
 custom_minimum_size = Vector2(56, 56)
 layout_mode = 2
-text = ""
+script = ExtResource("close_btn")
 
 [node name="HSeparator" type="HSeparator" parent="Panel/VBox"]
 layout_mode = 2
@@ -85,9 +86,8 @@ script = ExtResource("2_touch_scroll")
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("3_grid")
-min_card_width = 128.0
+min_card_width = 184.0
 max_columns = 4
-fixed_columns = 4
 center_orphan = true
 
 [node name="CardTooltip" parent="." instance=ExtResource("tooltip")]

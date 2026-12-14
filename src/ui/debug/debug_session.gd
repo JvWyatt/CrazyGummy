@@ -16,11 +16,20 @@ var _previews: Array[WeakRef] = []
 var _stat_overrides: Dictionary = {}
 var _game_overrides: Dictionary = {}
 var _run_levels: Dictionary = {}
+var _access_backup: Dictionary = {}
+var _access_ref: WeakRef
+var _access_serial: int = 0
 
 func begin() -> void:
 	if active:
 		return
 	active = true
+	# Bloquear persistencia ANTES de capturar/refrescar acceso: puede emitir cambios.
+	add_to_group("temporary_debug_session")
+	var access := get_session_access()
+	if is_instance_valid(access):
+		_access_ref = weakref(access)
+		_access_backup = {"profile": access.capture_profile(), "policy": access.debug_policy()}
 	RecipeDatabase.get_sorted_recipe_ids()
 	_original = {
 		"save": SaveManager.save_data.duplicate(true), "stats": StatsManager.capture_run_stats(),
@@ -72,6 +81,14 @@ func restore_all() -> void:
 	for field: String in _original["game"]:
 		GameManager.set(field, _original["game"][field])
 	StatsManager.restore_run_stats(_original["stats"])
+	var access: SessionAccess = _access_ref.get_ref() if _access_ref != null else null
+	if is_instance_valid(access) and not _access_backup.is_empty():
+		access.initialize(_access_backup["profile"])
+		access.restore_debug_policy(_access_backup["policy"])
+	# Los callbacks de acceso tampoco deben alterar el snapshot restaurado.
+	SaveManager.save_data = _original["save"].duplicate(true)
+	_access_backup.clear()
+	_access_ref = null
 	remove_from_group("temporary_debug_session")
 	active = false
 	SaveManager.prestige_changed.emit(SaveManager.get_prestige_points())
@@ -79,8 +96,11 @@ func restore_all() -> void:
 		main._show_main_menu()
 	refresh()
 
-func start_test(recipe_id: String, tool_id: String) -> void:
+func start_test(recipe_id: String, tool_id: String) -> bool:
 	begin()
+	if not main.session_access.can_start_run():
+		main.access_modal.open_modal()
+		return false
 	main._on_start_game_requested()
 	# Una única receta real para que el lanzamiento sea determinista en testing.
 	GameManager.run_unlocked_recipes.assign([recipe_id])
@@ -95,6 +115,7 @@ func start_test(recipe_id: String, tool_id: String) -> void:
 	for field: String in _game_overrides:
 		GameManager.set(field, _game_overrides[field])
 	refresh()
+	return true
 
 func refresh() -> void:
 	StatsManager.invalidate_stat_cache()
@@ -113,6 +134,7 @@ func refresh() -> void:
 func funds(kind: String, operation: String, value: float) -> void:
 	if not is_finite(value) or value < 0.0:
 		return
+	begin()
 	if kind == "prestige":
 		var current := SaveManager.get_prestige_points()
 		var next := value if operation == "set" else maxf(0.0, current + (value if operation == "add" else -value))
@@ -134,7 +156,7 @@ func funds(kind: String, operation: String, value: float) -> void:
 func set_numeric(object: Object, field: String, value: float) -> bool:
 	if not is_finite(value):
 		return false
-	if field in ["damage", "max_hp", "radius", "cost_mult", "prestige_price_growth", "critical_damage_multiplier"] and value <= 0.0:
+	if field in ["damage", "max_hp", "radius", "cost_growth", "prestige_price_growth", "critical_damage_multiplier"] and value <= 0.0:
 		return false
 	var original: Variant = object.get(field)
 	if not original is float and not original is int:
@@ -162,9 +184,10 @@ func set_upgrade_level(id: String, level: int, prestige: bool = false) -> void:
 		if StatsManager.get_final_damage() <= 0.0:
 			return
 		for index in range(level):
-			StatsManager.buy_run_upgrade(id)
+			# Sin camino: pasado el nivel de bifurcación queda pendiente de elegir en el mercado.
+			StatsManager.buy_run_upgrade(id, "", true)
 	else:
-		StatsManager.run_upgrade_levels[id] = level
+		StatsManager.run_upgrade_levels[id] = mini(level, StatsManager.run_upgrade_definitions[id].max_level) if StatsManager.run_upgrade_definitions.has(id) else level
 	SaveManager.prestige_changed.emit(SaveManager.get_prestige_points())
 	refresh()
 
@@ -230,6 +253,7 @@ func spawn_candy() -> void:
 func target_hp(value: float) -> void:
 	if not is_finite(value) or value <= 0:
 		return
+	begin()
 	for block: GummyBlock in main.block_spawner.active_blocks:
 		if is_instance_valid(block) and not block.is_dying:
 			block.max_hp = maxf(block.max_hp, value)
@@ -238,6 +262,7 @@ func target_hp(value: float) -> void:
 			block.health_bar.value = value
 
 func break_candy() -> void:
+	begin()
 	for candy: Obstacle in main.block_spawner.active_obstacles:
 		if is_instance_valid(candy):
 			candy.break_candy()
@@ -319,3 +344,52 @@ func original_level(id: String, prestige: bool) -> int:
 	if active:
 		return int(_original["save"]["prestige_levels"][id]) if prestige else int(_original["stats"]["run_upgrade_levels"][id])
 	return SaveManager.get_prestige_level(id) if prestige else int(StatsManager.run_upgrade_levels[id])
+
+func get_session_access() -> SessionAccess:
+	return main.get("session_access") as SessionAccess if is_instance_valid(main) else null
+
+func access_overrides(unlimited: bool, premium_demo: bool, ads: bool) -> bool:
+	var access := get_session_access()
+	if not is_instance_valid(access):
+		return false
+	begin()
+	access.set_debug_overrides(unlimited, premium_demo, ads)
+	return true
+
+func access_action(action: String) -> String:
+	var access := get_session_access()
+	if not is_instance_valid(access):
+		return "SessionAccess todavía no está integrado en Main"
+	begin()
+	match action:
+		"exhaust":
+			# Cambia la política explícitamente; las pérdidas pasan por la API real.
+			access.set_debug_overrides(false, false, access.ads_enabled)
+			for index in range(SessionAccess.MAX_TICKETS):
+				access.register_run_end(_next_access_run_id(), true, 0.0)
+			return "Tickets agotados en sandbox (modo limitado)"
+		"recover":
+			# Reinicializa un perfil público, sin alterar reloj ni campos privados.
+			var profile := access.capture_profile()
+			profile["tickets"] = SessionAccess.MAX_TICKETS
+			access.initialize(profile)
+			return "5 tickets recuperados en sandbox"
+		"reset":
+			access.initialize({})
+			return "Perfil de acceso reiniciado en sandbox"
+		"results":
+			var id := _next_access_run_id()
+			var summary := {"run_id": id, "earned_prestige": 10.0, "completed_orders": 10, "end_reason": "failed"}
+			SaveManager.add_prestige_points(10.0)
+			SaveManager.register_run_reward(id, 10.0, summary)
+			GameManager.pause_turn()
+			main.results_modal.open_modal(summary)
+			return "Resultados de prueba · 10 de prestigio base · sin persistencia"
+	var request_id := access.request_ad(SessionAccess.REWARDED)
+	if request_id.is_empty():
+		return "Anuncio no disponible según política, tickets o cooldown"
+	return "Anuncio simulado abierto · cerrar cancela; completar concede el ticket"
+
+func _next_access_run_id() -> String:
+	_access_serial += 1
+	return "debug:%s:%s:%s" % [get_instance_id(), Time.get_ticks_usec(), _access_serial]

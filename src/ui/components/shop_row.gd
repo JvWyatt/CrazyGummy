@@ -9,6 +9,9 @@ var name_label: Label
 var tag_label: Label
 var info_label: Label
 var stats_label: Label
+var chips_box: HFlowContainer   # fichas icono + cifra (sustituyen a la frase explicativa)
+var _chips: Array = []
+var _chips_replace_info: bool = true
 var art_rect: TextureRect
 var is_locked: bool = false
 
@@ -43,6 +46,13 @@ func _init() -> void:
 	tag_label.self_modulate = Color("#ff8fc0")
 	name_label = _label(texts, &"CardTitle")
 	info_label = _label(texts, &"Body")
+	chips_box = HFlowContainer.new()
+	chips_box.name = "Chips"
+	chips_box.add_theme_constant_override("h_separation", 6)
+	chips_box.add_theme_constant_override("v_separation", 4)
+	chips_box.mouse_filter = Control.MOUSE_FILTER_PASS
+	chips_box.visible = false
+	texts.add_child(chips_box)
 	stats_label = _label(texts, &"CaptionLabel")
 	stats_label.self_modulate = Color("#cbb8e6")
 
@@ -82,6 +92,12 @@ func setup(title: String, info: String, stats: String = "", tag: String = "") ->
 	_show(tag_label, tag)
 	_apply_texts()
 
+## Muestra fichas en lugar de la frase explicativa; la frase pasa al tooltip de la fila.
+func set_chips(chips: Array, replace_info: bool = true) -> void:
+	_chips = chips
+	_chips_replace_info = replace_info
+	_apply_texts()
+
 func set_art(texture: Texture2D, flip: bool = false) -> void:
 	art_rect.texture = texture
 	art_rect.flip_h = flip
@@ -94,8 +110,13 @@ func set_locked(locked: bool) -> void:
 
 func _apply_texts() -> void:
 	_show(name_label, "Por descubrir" if is_locked else _title)
-	_show(info_label, "Compra las anteriores para verla." if is_locked else _info)
+	var use_chips: bool = not _chips.is_empty() and not is_locked
+	_show(info_label, "" if is_locked else ("" if use_chips and _chips_replace_info else _info))
 	_show(stats_label, "" if is_locked else _stats)
+	chips_box.visible = use_chips
+	if use_chips:
+		EffectChips.fill(chips_box, _chips, 24.0)
+	tooltip_text = ""
 
 func _show(label: Label, text: String) -> void:
 	label.text = text

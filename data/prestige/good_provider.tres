@@ -6,8 +6,8 @@
 script = ExtResource("1_prestige")
 id = "good_provider"
 name = "Buen Proveedor"
-desc = "+10% Multiplicador de Ganancias"
-cost = 1
+desc = "Multiplicador de ganancias (rendimientos decrecientes)"
+cost = 5
 icon = "📦"
 branch = "negocio"
 order = 0

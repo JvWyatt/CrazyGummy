@@ -15,6 +15,12 @@ var tool_selector: OptionButton
 var tabs: TabContainer
 var _main: Node
 var _editors: Array[Dictionary] = []
+var _access_switches: Array[CheckButton] = []
+var category_selector: OptionButton
+var premium_switch: CheckButton
+var _mode_label: Label
+var _search: LineEdit
+var _scrim: ColorRect
 
 func _ready() -> void:
 	visible = enabled
@@ -29,6 +35,38 @@ func _ready() -> void:
 	add_child(session)
 	_resolve_main.call_deferred()
 	_build_tools()
+	z_index = 70
+	_install_scrim.call_deferred()
+	folding_changed.connect(func(_folded: bool):
+		_fit_debug_height.call_deferred()
+		_sync_access_switches()
+	)
+	$Content.visibility_changed.connect(func():
+		_fit_debug_height.call_deferred()
+		_sync_access_switches()
+	)
+	$Content.draw.connect(func():
+		var panel := StyleBoxFlat.new()
+		panel.bg_color = Color("211333")
+		panel.set_corner_radius_all(12)
+		$Content.draw_style_box(panel, Rect2(Vector2(-6, -4), $Content.size + Vector2(12, 8)))
+	)
+	_fit_debug_height()
+
+func _install_scrim() -> void:
+	_scrim = ColorRect.new()
+	_scrim.z_index = 69
+	_scrim.color = Color(0.025, 0.012, 0.06, 0.92)
+	get_parent().add_child(_scrim)
+	_scrim.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed:
+			folded = true
+	)
+	_fit_debug_height()
+
+func _exit_tree() -> void:
+	if is_instance_valid(_scrim) and (not is_instance_valid(session) or not session.relocating):
+		_scrim.queue_free()
 
 func _resolve_main() -> void:
 	# Resolver la escena anfitriona por su interfaz; funciona también en SubViewport
@@ -40,6 +78,12 @@ func _resolve_main() -> void:
 			break
 		ancestor = ancestor.get_parent()
 	session.main = _main
+	var access: SessionAccess = session.get_session_access()
+	if is_instance_valid(access) and not access.tickets_changed.is_connected(_on_access_changed):
+		access.tickets_changed.connect(_on_access_changed)
+
+func _on_access_changed(_tickets: int, _unlimited: bool) -> void:
+	_sync_access_switches()
 
 func _refresh_balance(amount: float) -> void:
 	balance_label.text = "Prestigio actual: " + UiTheme.format_money(amount)
@@ -54,18 +98,53 @@ func _add_amount() -> void:
 	if not is_finite(amount) or amount <= 0.0 or not is_finite(snappedf(SaveManager.get_prestige_points() + amount, 0.01)):
 		status_label.text = "Introduce una cantidad positiva y finita."
 		return
-	SaveManager.add_prestige_points(amount)
-	status_label.text = "Añadido: " + UiTheme.format_money(amount)
+	session.funds("prestige", "add", amount)
+	status_label.text = "Sandbox · añadido: " + UiTheme.format_money(amount)
 
 func _build_tools() -> void:
 	title = "DEBUG · Testing (temporal)"
 	var toolbar := HBoxContainer.new()
 	$Content.add_child(toolbar)
-	_action(toolbar, "Iniciar prueba", _start_test)
-	_action(toolbar, "Restaurar todo / salir", func(): session.restore_all(); _refresh_editors(); _message("Valores originales restaurados"))
+	_action(toolbar, "PROBAR", _start_test)
+	_action(toolbar, "RESTAURAR TODO", func(): session.restore_all(); _refresh_editors(); _sync_access_switches(); _message("Valores originales restaurados"))
+	_mode_label = Label.new()
+	_mode_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	$Content.add_child(_mode_label)
+	# Interruptor visible Básico ↔ Premium: cambia la política en caliente y NO toca los tickets
+	# guardados ni su reloj de recuperación (volver a Básico los deja exactamente como estaban).
+	premium_switch = CheckButton.new()
+	premium_switch.text = "Modo Premium (apagado = Básico)"
+	premium_switch.custom_minimum_size.y = 52
+	$Content.add_child(premium_switch)
+	premium_switch.toggled.connect(func(pressed: bool):
+		_resolve_main()
+		var access: SessionAccess = session.get_session_access()
+		var ads: bool = access.ads_enabled if is_instance_valid(access) else true
+		if session.access_overrides(false, pressed, ads):
+			_sync_access_switches()
+			_message("Premium · sin tickets, duplicar directo" if pressed else "Básico · 5 tickets, anuncios voluntarios (tickets intactos)")
+	)
+	category_selector = OptionButton.new()
+	category_selector.fit_to_longest_item = false
+	category_selector.custom_minimum_size.y = 52
+	$Content.add_child(category_selector)
+	_search = LineEdit.new()
+	_search.placeholder_text = "Filtrar controles de esta sección…"
+	_search.custom_minimum_size.y = 48
+	$Content.add_child(_search)
 	tabs = TabContainer.new()
-	tabs.custom_minimum_size = Vector2(0, 440)
+	tabs.tabs_visible = false
+	tabs.custom_minimum_size = Vector2(0, 240)
 	$Content.add_child(tabs)
+	category_selector.item_selected.connect(func(index: int):
+		tabs.current_tab = index
+		_search.clear()
+		_filter_controls("")
+	)
+	tabs.tab_changed.connect(func(index: int): category_selector.select(index))
+	_search.text_changed.connect(_filter_controls)
+	get_viewport().size_changed.connect(_fit_debug_height)
+	_fit_debug_height()
 	var player := _page("Jugador")
 	var hint := Label.new()
 	hint.text = "Balance temporal en sandbox; probabilidades entre 0 y 1."
@@ -85,13 +164,13 @@ func _build_tools() -> void:
 	_tool_page()
 	_gameplay_page()
 	_events_page()
+	_monetization_page()
 	var audio := _page("Audio")
 	var catalog: Script = preload("res://src/audio/audio_catalog.gd")
 	var sound_selector := _selector(audio, "Sonido real", catalog.SOUNDS.keys(), func(id: String): return id)
 	_action(audio, "Reproducir (silencio si falta)", func():
 		var id := _selected(sound_selector)
-		if id.ends_with("_music"): SoundManager.play_music(id)
-		elif id.begins_with("ambient_"): SoundManager._play_ambient(id)
+		if catalog.is_streamed(id): SoundManager.play_music(id)
 		else: SoundManager.play_event(id))
 	_action(audio, "Música de menú", SoundManager.play_menu_music)
 	_action(audio, "Música de juego", SoundManager.play_game_music)
@@ -100,15 +179,100 @@ func _build_tools() -> void:
 		for sound: AudioStreamPlayer in SoundManager.player_pool:
 			sound.stop()
 	)
+	_sync_access_switches.call_deferred()
+	# Las diez secciones son accesibles sin una tira horizontal de pestañas cortadas.
+	category_selector.select(8)
+	tabs.current_tab = 8
+	$Content/Row.hide()
+	$Content/Balance.hide()
+	tabs.tab_changed.connect(func(index: int):
+		$Content/Row.visible = index == 3
+		$Content/Balance.visible = index == 3
+	)
+
+func _fit_debug_height() -> void:
+	# Reservar espacio para navegación, selector de versión y acciones fijas.
+	tabs.custom_minimum_size.y = clampf(get_viewport_rect().size.y * 0.30, 120.0, 400.0)
+	if is_instance_valid(_scrim):
+		if _scrim.get_parent() != get_parent():
+			_scrim.reparent(get_parent(), false)
+		_scrim.global_position = Vector2.ZERO
+		_scrim.size = get_viewport_rect().size
+		_scrim.visible = not folded
+
+func _filter_controls(query: String) -> void:
+	var scroll := tabs.get_current_tab_control() as ScrollContainer
+	if scroll == null or scroll.get_child_count() == 0:
+		return
+	for control: Control in scroll.get_child(0).get_children():
+		if _access_switches.size() == 3 and control == _access_switches[1]:
+			continue
+		control.visible = query.is_empty() or _control_text(control).to_lower().contains(query.to_lower())
+
+func _control_text(node: Node) -> String:
+	var text := ""
+	if node is Label or node is Button:
+		text = str(node.get("text"))
+	for child in node.get_children():
+		text += " " + _control_text(child)
+	return text
 
 func _message(text: String) -> void:
 	status_label.text = text
+
+func _monetization_page() -> void:
+	var page := _page("Monetización")
+	var hint := Label.new()
+	hint.text = "Solo sandbox. Tickets de acceso ≠ Resistencia. Sin compras ni anuncios reales."
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(hint)
+	for caption: String in ["Tickets infinitos", "Premium prueba", "Anuncios disponibles"]:
+		var toggle := CheckButton.new()
+		toggle.text = caption
+		toggle.custom_minimum_size.y = 48
+		toggle.button_pressed = caption != "Premium prueba"
+		page.add_child(toggle)
+		# La versión se elige arriba; no duplicar el interruptor Premium.
+		toggle.visible = caption != "Premium prueba"
+		_access_switches.append(toggle)
+		toggle.toggled.connect(func(_pressed: bool):
+			_resolve_main()
+			if session.access_overrides(_access_switches[0].button_pressed, _access_switches[1].button_pressed, _access_switches[2].button_pressed):
+				_message("Overrides de acceso aplicados en sandbox")
+			else:
+				_message("SessionAccess todavía no está integrado en Main")
+			_sync_access_switches()
+		)
+	for pair: Array in [["Anuncio · +1 ticket", "rewarded"], ["Resultados · prestigio ×2", "results"], ["Agotar tickets · Básico", "exhaust"], ["Recuperar 5 tickets", "recover"], ["Reiniciar acceso de prueba", "reset"]]:
+		var action: String = pair[1]
+		_action(page, pair[0], func():
+			_resolve_main()
+			if action in ["rewarded", "results"]:
+				folded = true
+			_message(session.access_action(action))
+			_sync_access_switches()
+		)
+	_action(page, "Ver Premium / activación", func(): _resolve_main(); session.begin(); folded = true; _main.access_modal.open_premium())
+	_action(page, "Ver pantalla Tickets", func(): _resolve_main(); folded = true; _main.access_modal.open_modal())
+	_sync_access_switches.call_deferred()
+
+func _sync_access_switches() -> void:
+	var access: SessionAccess = session.get_session_access()
+	if not is_instance_valid(access) or _access_switches.size() != 3:
+		return
+	_access_switches[0].set_pressed_no_signal(access.infinite_tickets)
+	_access_switches[1].set_pressed_no_signal(access.premium)
+	_access_switches[2].set_pressed_no_signal(access.ads_enabled)
+	premium_switch.set_pressed_no_signal(access.premium)
+	_mode_label.text = "%s · %s · %d/5 tickets" % ["SANDBOX" if session.active else "PERFIL ORIGINAL", "PREMIUM" if access.premium else "BÁSICO", access.tickets]
 
 func _page(name_text: String) -> VBoxContainer:
 	var scroll := ScrollContainer.new()
 	scroll.name = name_text
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	category_selector.add_item(name_text)
 	tabs.add_child(scroll)
+	scroll.set_script(preload("res://src/ui/layout/touch_scroll_container.gd"))
 	var box := VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 8)
@@ -128,6 +292,7 @@ func _selector(parent: Node, caption: String, ids: Array, names: Callable) -> Op
 	label.text = caption
 	parent.add_child(label)
 	var selector := OptionButton.new()
+	selector.fit_to_longest_item = false
 	selector.custom_minimum_size.y = 48
 	for id in ids:
 		selector.add_item(names.call(str(id)))
@@ -143,7 +308,10 @@ func _start_test() -> void:
 	if not is_instance_valid(_main):
 		_message("Abre el Debug desde la escena Main")
 		return
-	session.start_test(_selected(recipe_selector), _selected(tool_selector))
+	if not session.start_test(_selected(recipe_selector), _selected(tool_selector)):
+		_message("Básico sin tickets: recupera uno o cambia de versión")
+		folded = true
+		return
 	# Es el mismo componente: solo se mueve para seguir accesible durante gameplay.
 	var overlay: Node = _main.get_node("Modals")
 	if get_parent() != overlay:
@@ -241,7 +409,8 @@ func _upgrade_page(caption: String, prestige: bool) -> void:
 			func(): session.set_upgrade_level(id, session.original_level(id, prestige), prestige))
 		_resource_fields(fields, "prestige" if prestige else "run", func(): return id)
 		var bonuses: Dictionary = session.PRESTIGE_BONUSES if prestige else session.RUN_BONUSES
-		_resource_fields(fields, "balance", func(): return "", [bonuses[id], "prestige_price_growth"] if prestige else [bonuses[id]])
+		if bonuses.has(id):
+			_resource_fields(fields, "balance", func(): return "", [bonuses[id], "prestige_price_growth"] if prestige else [bonuses[id]])
 		var bases: Dictionary = {"energy_max": "base_max_energy", "luck": "base_jackpot_chance", "launch_rate": "base_launch_rate", "expert_hand": "base_max_energy", "good_fortune": "base_jackpot_chance", "launch_speed": "base_launch_rate"}
 		if bases.has(id):
 			_resource_fields(fields, "balance", func(): return "", [bases[id]])
@@ -298,8 +467,8 @@ func _gameplay_page() -> void:
 	page.add_child(hp)
 	_action(page, "HP de objetivos vivos", func(): session.target_hp(hp.text.to_float()))
 	_action(page, "Objetivos a 1 HP", func(): session.target_hp(1.0))
-	_action(page, "Generar Caramelo Duro", func(): _ensure_game(); session.spawn_candy())
-	_action(page, "Romper Caramelo Duro", session.break_candy)
+	_action(page, "Generar Terrón de Azúcar", func(): _ensure_game(); session.spawn_candy())
+	_action(page, "Romper Terrón de Azúcar", session.break_candy)
 	_action(page, "Pausar / reanudar", func():
 		if GameManager.is_round_active: GameManager.pause_turn()
 		else: GameManager.resume_turn()

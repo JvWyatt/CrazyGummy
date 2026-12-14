@@ -400,12 +400,12 @@ func _show_next_achievement() -> void:
 	ach_icon.custom_minimum_size = Vector2(72, 72)
 	ach_title.text = "Logro · " + AchievementManager.TIER_NAMES[tier]
 	ach_title.self_modulate = AchievementManager.TIER_COLORS[tier]
-	ach_desc.text = "%s   +%d ⭐" % [str(def.get("name", "¡Logro conseguido!")), int(def.get("reward", 0))]
+	ach_desc.text = "%s · +%d de reputación" % [str(def.get("name", "¡Logro conseguido!")), int(def.get("reward", 0))]
 	if _ach_queue.size() > 0:
 		var reward: int = 0
 		for pending: Dictionary in _ach_queue:
 			reward += int(pending.get("reward", 0))
-		ach_desc.text += "\ny %d más (+%d ⭐)" % [_ach_queue.size(), reward]
+		ach_desc.text += "\ny %d más (+%d de reputación)" % [_ach_queue.size(), reward]
 		_ach_queue.clear()
 	# Entrada y salida discretas sin procesar la partida (fade + escala suave,
 	# sin mover la posición para no chocar con los anchors del panel).

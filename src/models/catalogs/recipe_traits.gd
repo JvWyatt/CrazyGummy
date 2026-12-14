@@ -7,15 +7,15 @@ extends RefCounted
 const FAMILIES: Dictionary = {
 	"bear_classic": [{}, {}],
 	"ring": [{"streak": 1.0}, {"streak": 2.0}],
-	"worm": [{"time": 0.3}, {"time": 0.5}],
-	"bottle": [{"splash": 0.25}, {"splash": 0.4}],
-	"heart": [{"energy": 0.5}, {"energy": 0.8}],
-	"fish": [{"jackpot": 0.05}, {"jackpot": 0.08}],
-	"crocodile": [{"reward": 0.2}, {"reward": 0.35}],
-	"shark": [{"hardness": -0.15}, {"hardness": -0.25}],
-	"dragon": [{"splash": 0.5}, {"splash": 0.7}],
-	"unicorn": [{"golden": 0.03}, {"golden": 0.05}],
-	"bear_crown": [{"reward": 0.4, "jackpot": 0.05}, {}],
+	"worm": [{"time": 0.2}, {"time": 0.3}],
+	"bottle": [{"splash": 0.15}, {"splash": 0.25}],
+	"heart": [{"energy": 0.2}, {"energy": 0.35}],
+	"fish": [{"jackpot": 0.02}, {"jackpot": 0.03}],
+	"crocodile": [{"reward": 0.1}, {"reward": 0.15}],
+	"shark": [{"hardness": -0.08}, {"hardness": -0.12}],
+	"dragon": [{"splash": 0.25}, {"splash": 0.35}],
+	"unicorn": [{"golden": 0.005}, {"golden": 0.01}],
+	"bear_crown": [{"reward": 0.15, "jackpot": 0.02}, {}],
 }
 
 static func of(recipe_id: String) -> Dictionary:
