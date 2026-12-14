@@ -1,6 +1,6 @@
 # Registro de cambios y decisiones — checkpoint de estabilización
 
-Fecha: 2026-12-14. Todo el trabajo permanece sin commitar. No se publicó ni empaquetó para producción.
+Fecha: 2026-12-14. Verificado, commiteado (`61317d3`) y pusheado a `origin/main`. No se publicó ni empaquetó para producción.
 
 ## Cambios funcionales
 
