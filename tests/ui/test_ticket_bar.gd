@@ -132,6 +132,18 @@ func _run() -> void:
 	debug.premium_switch.toggled.emit(false)
 	main._refresh_access()
 	_check(not access.premium and bar.visible and access.tickets == tickets_before and access.seconds_to_next_ticket() == seconds_before, "Switch Debug → Básico: HUD visible, tickets y reloj intactos")
+	# Premium de prueba guardado: se puede volver a Básico desde el panel sin reiniciar ni perder tickets.
+	access.set_debug_overrides(false, false, true)
+	access.initialize({"tickets": 2, "high_water": now, "recovery_at": now})
+	access.activate_simulated_premium()
+	main._refresh_access()
+	_check(access.premium and not bar.visible, "Premium simulado guardado: HUD oculto")
+	main.access_modal.open_premium()
+	_check(main.access_modal._action.text == "VOLVER A BÁSICO (PRUEBA)", "El panel Premium ofrece volver a Básico")
+	main.access_modal._action.pressed.emit()
+	main._refresh_access()
+	_check(not access.premium and bar.visible and access.tickets == 2 and not bool(save.save_data["access_profile"].get("simulated_premium", true)), "Volver a Básico: HUD visible, tickets intactos y cambio guardado")
+	main.access_modal.close_modal()
 	main.queue_free()
 	await process_frame
 	print("Barra de tickets: %d comprobaciones, %d fallos" % [checks, failures])

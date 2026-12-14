@@ -109,6 +109,24 @@ func activate_simulated_premium() -> bool:
 	_notify()
 	return true
 
+## Vuelve al modo Básico quitando la titularidad SIMULADA (el recibo local se conserva, así que
+## «restaurar» puede reactivarla). No toca tickets ni reloj. Sin compras reales: solo pruebas.
+func deactivate_simulated_premium() -> bool:
+	var profile := capture_profile()
+	var previous := [simulated_purchase, _premium_override]
+	simulated_purchase = false
+	_premium_override = -1
+	_update_premium()
+	profile["simulated_premium"] = false
+	if _profile_writer.is_valid() and not bool(_profile_writer.call(profile)):
+		simulated_purchase = previous[0]
+		_premium_override = previous[1]
+		_update_premium()
+		return false
+	cancel_pending()
+	_notify()
+	return true
+
 func restore_simulated_premium() -> bool:
 	if not _simulated_receipt:
 		return false

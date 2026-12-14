@@ -183,7 +183,11 @@ func _on_action() -> void:
 		return
 	if _view == "premium":
 		if _access.premium:
-			close_modal()
+			# Premium de prueba: se puede volver al modo Básico sin reiniciar.
+			var back: bool = _access.deactivate_simulated_premium()
+			_view = "tickets"
+			_refresh()
+			_notice.text = "Has vuelto al modo Básico." if back else "No se pudo guardar el cambio."
 		else:
 			_view = "confirm"
 			_refresh()
@@ -239,7 +243,7 @@ func _refresh() -> void:
 		_details.text = "Básico: juego completo, 5 tickets (1 cada 30 min) y anuncios solo voluntarios.\nMisma potencia y recompensa máxima en ambos modos."
 		if _view == "confirm":
 			_details.text = "Activarás Premium simulado en este dispositivo.\nNo se cobra dinero. No es una compra real."
-		_action.text = "CONFIRMAR SIN COBRO" if _view == "confirm" else ("PREMIUM ACTIVO" if _access.premium else "SIMULAR ACTIVACIÓN")
+		_action.text = "CONFIRMAR SIN COBRO" if _view == "confirm" else ("VOLVER A BÁSICO (PRUEBA)" if _access.premium else "SIMULAR ACTIVACIÓN")
 		_action.disabled = false
 		return
 	_title.text = "TICKETS DE NEGOCIO"

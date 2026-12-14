@@ -12,7 +12,7 @@ Diseño acordado: `docs/design/2026-12-13-basico-premium.md`.
   `PRESTIGE_REWARDED` (un extra igual al prestigio de días jugados del negocio, ofrecido solo tras perder).
 - Premium: tickets ilimitados, ningún anuncio, mismo extra ×2 sin anuncio, siempre pulsando el botón (nunca automático).
   No hay cambios de potencia, recetas, dinero ni logros por pagar.
-- Activación y restauración son **simulaciones locales**, sin precio real, tienda,
+- Activación, restauración y desactivación (volver a Básico) son **simulaciones locales**, sin precio real, tienda,
   red ni cobros. Activación requiere confirmación explícita «sin cobro».
 - Perfil de acceso v2: conserva tickets/reloj/IDs de cierres y añade
   `simulated_premium` y `simulated_receipt`. Lee perfiles v1 sin borrar tickets.

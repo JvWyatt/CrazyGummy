@@ -252,6 +252,13 @@ func _monetization_page() -> void:
 			_message(session.access_action(action))
 			_sync_access_switches()
 		)
+	_action(page, "Desactivar Premium guardado (volver a Básico)", func():
+		_resolve_main()
+		var access: SessionAccess = session.get_session_access()
+		if is_instance_valid(access):
+			_message("Modo Básico restaurado y guardado" if access.deactivate_simulated_premium() else "No se pudo guardar el cambio")
+			_sync_access_switches()
+	)
 	_action(page, "Ver Premium / activación", func(): _resolve_main(); session.begin(); folded = true; _main.access_modal.open_premium())
 	_action(page, "Ver pantalla Tickets", func(): _resolve_main(); folded = true; _main.access_modal.open_modal())
 	_sync_access_switches.call_deferred()
