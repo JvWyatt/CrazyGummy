@@ -80,9 +80,9 @@ func _ready() -> void:
 	add_child(ticket_bar)
 	ticket_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	ticket_bar.offset_right = -88.0
-	ticket_bar.offset_left = -180.0
-	ticket_bar.offset_top = 57.0
-	ticket_bar.offset_bottom = 119.0
+	ticket_bar.offset_left = -144.0
+	ticket_bar.offset_top = 60.0
+	ticket_bar.offset_bottom = 116.0
 	ticket_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	ticket_bar.pressed.connect(func():
 		SoundManager.play_click()

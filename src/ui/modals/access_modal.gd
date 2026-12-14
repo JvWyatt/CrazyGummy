@@ -13,6 +13,7 @@ var _kind := ""
 var _title: Label
 var _description: Label
 var _counter: Label
+var _counter_row: HBoxContainer
 var _action: Button
 var _close: Button
 var _timer: Timer
@@ -47,11 +48,15 @@ func _ready() -> void:
 	panel.add_child(column)
 	var header := HBoxContainer.new()
 	column.add_child(header)
+	# Reserva simétrica al cierre para centrar el título sobre TODO el panel.
+	var header_spacer := Control.new()
+	header.add_child(header_spacer)
 	_title = _label("TICKETS DE NEGOCIO", &"CardTitle")
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title)
 	_close = CLOSE.new()
 	header.add_child(_close)
+	header_spacer.custom_minimum_size = _close.get_combined_minimum_size()
 	_close.pressed.connect(close_modal)
 	var scroll := ScrollContainer.new()
 	scroll.set_script(preload("res://src/ui/layout/touch_scroll_container.gd"))
@@ -71,10 +76,23 @@ func _ready() -> void:
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(icon)
-	# Contador grande y centrado: lo primero que se lee en el panel de tickets.
+	# Icono y cifra forman un único grupo centrado, sin superponerlos.
+	_counter_row = HBoxContainer.new()
+	_counter_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_counter_row.add_theme_constant_override("separation", 12)
+	body.add_child(_counter_row)
+	var ticket_icon := TextureRect.new()
+	ticket_icon.texture = ICONS.texture("ticket")
+	ticket_icon.custom_minimum_size = Vector2(64, 64)
+	ticket_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ticket_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ticket_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ticket_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_counter_row.add_child(ticket_icon)
 	_counter = _label("", &"HudValue")
 	_counter.add_theme_font_size_override("font_size", 64)
-	body.add_child(_counter)
+	_counter.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_counter_row.add_child(_counter)
 	_description = _label("", &"Body")
 	body.add_child(_description)
 	_details = _label("", &"Body")
@@ -153,7 +171,7 @@ func show_ad(request_id: String, kind: String) -> void:
 	show()
 	_timer.stop()
 	_title.text = "ANUNCIO SIMULADO"
-	_counter.hide()
+	_counter_row.hide()
 	_icon.show()
 	_description.text = "Espacio reservado para el proveedor de anuncios."
 	_details.text = "+1 ticket al completarlo" if kind == ACCESS.REWARDED else "Recompensa ×2 al completarlo"
@@ -244,7 +262,7 @@ func _refresh() -> void:
 	_restore_button.visible = premium_view
 	# El icono de ticket se sustituye por el contador grande; el icono solo queda en Premium.
 	_icon.visible = premium_view
-	_counter.visible = not premium_view
+	_counter_row.visible = not premium_view
 	_icon.texture = ICONS.texture("prestige")
 	if premium_view:
 		_title.text = "PREMIUM"
@@ -266,7 +284,7 @@ func _refresh() -> void:
 		_description.text = "Completo"
 	else:
 		_description.text = "Próximo en %02d:%02d" % [seconds / 60, seconds % 60]
-	_details.text = "1 ticket cada 30 min · perder consume 1"
+	_details.text = "1 ticket cada 30 min"
 	_premium_button.text = "PREMIUM ACTIVO" if _access.premium else "PREMIUM · TICKETS ILIMITADOS"
 	_action.text = "VER ANUNCIO · +1 TICKET"
 	_action.disabled = unlimited or not _access.ads_enabled or _access.tickets >= ACCESS.MAX_TICKETS
