@@ -428,9 +428,10 @@ func _on_run_ended(summary: Dictionary) -> void:
 	results_modal.open_modal(summary)
 	SoundManager.play_menu_music()
 	SoundManager.set_paused_mix(false)
-	# El motivo real manda: una derrota posterior al día 100 sigue siendo derrota;
-	# salir voluntariamente o completar la meta no consume un tiquete.
-	var defeated: bool = str(summary.get("end_reason", "")) == "failed"
+	# Toda derrota consume, incluida la renuncia antes de completar el negocio.
+	# Salir tras una victoria conserva el tiquete; una derrota real posterior sí consume.
+	var end_reason: String = str(summary.get("end_reason", ""))
+	var defeated: bool = end_reason == "failed" or (end_reason == "quit" and not bool(summary.get("successful", false)))
 	session_access.register_run_end(str(summary.get("run_id", GameManager.run_id)), defeated, GameManager.run_play_seconds)
 	_persist_access()
 

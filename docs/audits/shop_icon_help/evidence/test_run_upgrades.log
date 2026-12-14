@@ -1,0 +1,13 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Mejoras del mercado: 125 comprobaciones, 0 fallos
+WARNING: restore_run_stats: falta card_streak_bonus; se usa su valor neutro
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] restore_run_stats (res://src/services/stats_manager.gd:341)
+         [1] restore_run_state (res://src/services/game_manager.gd:1136)
+         [2] _run (res://tests/gameplay/test_run_upgrades.gd:192)
+WARNING: 14 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 7 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

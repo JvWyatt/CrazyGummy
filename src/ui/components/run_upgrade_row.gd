@@ -116,20 +116,22 @@ func set_chosen(entries: Array) -> void:
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		picture.mouse_filter = Control.MOUSE_FILTER_PASS
 		chosen_box.add_child(picture)
+		ShopIconHelp.bind(picture, str(entry["tip"]))
 
 # Solo iconos (las opciones que se ofrecen al llegar al próximo nivel de elección).
-func show_icons(textures: Array) -> void:
+func show_icons(entries: Array) -> void:
 	for child in chips_box.get_children():
 		chips_box.remove_child(child)
 		child.queue_free()
-	for texture: Texture2D in textures:
+	for entry: Dictionary in entries:
 		var picture := TextureRect.new()
-		picture.texture = texture
+		picture.texture = entry["texture"]
 		picture.custom_minimum_size = Vector2(40, 40)
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		chips_box.add_child(picture)
+		ShopIconHelp.bind(picture, str(entry["tip"]))
 
 func show_chips(chips: Array) -> void:
 	EffectChips.fill(chips_box, chips, 24.0)

@@ -118,8 +118,13 @@ func _run() -> void:
 	_complete(41)
 	main.card_selection_modal.hide()
 	game.advance_to_next_order()
+	main.session_access.set_debug_overrides(false, false, true)
+	main.session_access.initialize({"tickets": 4})
 	main.hud._on_quit_confirmed()
 	_expect_end(41, false, "quit", bankrupt_before)
+	_check(main.session_access.tickets == 3, "Renunciar desde pausa consume exactamente un tiquete")
+	main.hud._on_quit_confirmed()
+	_check(main.session_access.tickets == 3, "Confirmar renuncia otra vez no duplica el consumo")
 
 	# Impuesto impagable después de victoria también usa el cierre exitoso.
 	_start()

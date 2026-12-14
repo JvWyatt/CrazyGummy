@@ -1,5 +1,9 @@
 # Matriz maestra de cumplimiento
 
+> Snapshot del checkpoint original. La petición posterior restaura el anillo con
+> icono: REQ-174, REQ-175 y REQ-176 quedan sustituidos por esa preferencia visual,
+> no son verificaciones del diseño actual. Véase `changes.md`.
+
 Fuente completa y campos de detalle: `requirements.json`.
 
 Total: 411. Aplicables: 385. Verificados correctamente: 378. Cumplimiento: 98.18 % sobre aplicables.

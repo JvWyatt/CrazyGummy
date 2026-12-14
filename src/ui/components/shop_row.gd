@@ -117,6 +117,14 @@ func _apply_texts() -> void:
 	if use_chips:
 		EffectChips.fill(chips_box, _chips, 24.0)
 	tooltip_text = ""
+	var description: String = _title + "\n" + _info
+	if has_meta("item_id") and not str(get_meta("item_id")).begins_with("tool_"):
+		description += "\nReceta: al ponerla en producción pueden aparecer sus cubos. Rómpelos para producir gomitas y ganar dinero."
+		for key: String in RecipeTraits.of(str(get_meta("item_id"))):
+			description += "\n" + str(ShopHelpText.RECIPE[key])
+	elif has_meta("item_id"):
+		description += "\nHerramienta: su potencia determina el daño de tus golpes y su rasgo añade el beneficio descrito al equiparla."
+	ShopIconHelp.bind(art_rect, "Por descubrir: desbloquea la receta o herramienta anterior para consultar sus beneficios." if is_locked else description)
 
 func _show(label: Label, text: String) -> void:
 	label.text = text

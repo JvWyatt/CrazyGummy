@@ -1,7 +1,7 @@
 extends RefCounted
 ## Inventario ejecutable: cada entrada abre componentes reales, no réplicas visuales.
 
-static func entries() -> Array[Dictionary]:
+static func entries(section: String = "all") -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	for pair: Array in [
 		["menu", "Menú", "Básico"], ["menu_premium", "Menú", "Premium"],
@@ -52,4 +52,8 @@ static func entries() -> Array[Dictionary]:
 		rows.append({"id": "offer:" + str(offer.id), "name": "Oferta", "variant": str(offer.name)})
 	for id: String in preload("res://src/audio/audio_catalog.gd").SOUNDS:
 		rows.append({"id": "audio:" + id, "name": "Audio real", "variant": id})
+	if section == "audio":
+		return rows.filter(func(row: Dictionary) -> bool: return str(row.id).begins_with("audio:"))
+	if section == "screens":
+		return rows.filter(func(row: Dictionary) -> bool: return not str(row.id).begins_with("audio:"))
 	return rows

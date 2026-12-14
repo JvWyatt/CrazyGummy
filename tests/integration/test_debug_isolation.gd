@@ -50,7 +50,7 @@ func _run() -> void:
 	_check(save.save_data == state_before and FileAccess.get_file_as_bytes(save.SAVE_FILE_PATH) == disk_before, "Progreso original intacto")
 	_check(FileAccess.get_file_as_bytes(settings.SETTINGS_FILE) == settings_before, "Ajustes originales intactos tras restaurar")
 	# El consumo usa end_reason, incluso tras alcanzar la meta principal.
-	for pair: Array in [["quit", false, 5], ["quit", true, 5], ["failed", false, 4], ["failed", true, 3]]:
+	for pair: Array in [["quit", false, 4], ["quit", true, 4], ["failed", false, 3], ["failed", true, 2]]:
 		main._on_run_ended({"run_id": "isolation:%s:%s" % [pair[0], pair[1]], "end_reason": pair[0], "successful": pair[1]})
 		_check(main.session_access.tickets == pair[2], "Tiquetes por motivo real: %s" % str(pair))
 	main.queue_free()

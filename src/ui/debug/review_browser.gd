@@ -6,6 +6,7 @@ const CATALOG = preload("res://src/ui/debug/review_catalog.gd")
 const RECORD_PATH := "user://debug_review.cfg"
 const STATES := ["Pendiente", "Revisado correctamente", "Con errores", "Segunda revisión"]
 var debug: Control
+var section: String = "screens"
 var rows: Array[Dictionary] = []
 var position := 0
 var records := ConfigFile.new()
@@ -21,7 +22,7 @@ var _top := false
 
 func _ready() -> void:
 	layer = 120
-	rows = CATALOG.entries()
+	rows = CATALOG.entries(section)
 	records.load(RECORD_PATH)
 	panel = PanelContainer.new()
 	panel.theme = preload("res://src/ui/theme/game_ui_theme.tres")
@@ -38,6 +39,11 @@ func _ready() -> void:
 	_button(navigation, "Siguiente", func(): open_at((position + 1) % rows.size()))
 	_button(navigation, "CERRAR", close_review)
 	_button(navigation, "Registro", func(): details.visible = not details.visible; _fit.call_deferred())
+	if section == "audio":
+		var audio_actions := HBoxContainer.new()
+		column.add_child(audio_actions)
+		_button(audio_actions, "Repetir audio", func(): open_at(position))
+		_button(audio_actions, "Detener audio", _stop_audio)
 	details = VBoxContainer.new()
 	column.add_child(details)
 	selector = OptionButton.new()
@@ -63,16 +69,18 @@ func _ready() -> void:
 	_button(actions, "Guardar nota", _save_record)
 	_button(actions, "Repetir", func(): open_at(position))
 	_button(actions, "Mover barra", func(): _top = not _top; _fit())
-	_button(details, "Alternar Básico / Premium", func():
-		var access: SessionAccess = debug.session.get_session_access()
-		debug.session.access_overrides(false, not access.premium, access.ads_enabled)
-		notice.text = "PREMIUM · sin anuncios ni tiquetes" if access.premium else "BÁSICO · tiquetes limitados"
-	)
+	if section != "audio":
+		_button(details, "Alternar Básico / Premium", func():
+			var access: SessionAccess = debug.session.get_session_access()
+			debug.session.access_overrides(false, not access.premium, access.ads_enabled)
+			notice.text = "PREMIUM · sin anuncios ni tiquetes" if access.premium else "BÁSICO · tiquetes limitados"
+		)
 	seed_input = LineEdit.new()
 	seed_input.text = "14122026"
 	seed_input.placeholder_text = "Semilla reproducible"
 	seed_input.custom_minimum_size.y = 48
 	details.add_child(seed_input)
+	seed_input.visible = section != "audio"
 	notice = Label.new()
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.add_child(notice)
@@ -102,8 +110,8 @@ func open_at(index: int = 0) -> void:
 	status.select(clampi(int(records.get_value(row.id, "state", 0)), 0, STATES.size() - 1))
 	notes.text = str(records.get_value(row.id, "notes", ""))
 	seed_input.text = str(records.get_value(row.id, "seed", seed_input.text))
-	caption.text = "%d/%d · %s · %s\n%s · SANDBOX" % [position + 1, rows.size(), row.name, row.variant, STATES[status.selected]]
-	notice.text = "Revisar y marcar explícitamente. Abrir no aprueba el elemento."
+	_update_caption()
+	notice.text = "Escucha la muestra, anota y marca su estado. Abrir no aprueba el audio." if section == "audio" else "Revisar y marcar explícitamente. Abrir no aprueba el elemento."
 	debug.session.restore_all()
 	debug.session.begin()
 	_prepare()
@@ -119,6 +127,11 @@ func _prepare() -> void:
 	for dialog: Control in [main.main_menu.reset_confirm_dialog, main.main_menu.new_run_confirm_dialog, main.hud.pause_confirm_dialog, main.hud.pause_panel]:
 		dialog.hide()
 	debug.folded = true
+	if section == "audio":
+		# No iniciar un negocio para escuchar: evita efectos y música de gameplay.
+		GameManager.pause_turn()
+		_stop_audio()
+		return
 	main.session_access.set_debug_overrides(false, false, true)
 	var profile: Dictionary = main.session_access.capture_profile()
 	profile.tickets = 5
@@ -220,7 +233,6 @@ func _present(id: String) -> void:
 			GameManager.shop_offers.assign([{"id": value, "sold": false}])
 			main.run_upgrade_modal._rebuild_offers()
 		"audio":
-			main._show_main_menu()
 			var catalog: Script = preload("res://src/audio/audio_catalog.gd")
 			if catalog.is_streamed(value): SoundManager.play_music(value)
 			else: SoundManager.play_event(value)
@@ -235,10 +247,21 @@ func _save_record() -> void:
 	records.set_value(id, "seed", seed_input.text)
 	var error := records.save(RECORD_PATH)
 	notice.text = "Registro guardado (independiente del progreso)." if error == OK else "No se pudo guardar el registro: %s" % error_string(error)
-	caption.text = "%d/%d · %s · %s\n%s · SANDBOX" % [position + 1, rows.size(), rows[position].name, rows[position].variant, STATES[status.selected]]
+	_update_caption()
+
+func _update_caption() -> void:
+	var heading: String = "PRUEBAS DE AUDIO" if section == "audio" else "REVISIÓN DE PANTALLAS"
+	caption.text = "%s · %d/%d\n%s · %s · %s · SANDBOX" % [heading, position + 1, rows.size(), rows[position].name, rows[position].variant, STATES[status.selected]]
+
+func _stop_audio() -> void:
+	SoundManager.stop_music()
+	for player: AudioStreamPlayer in SoundManager.player_pool:
+		player.stop()
 
 func close_review() -> void:
 	_save_record()
+	if section == "audio":
+		_stop_audio()
 	debug.session.restore_all()
 	queue_free()
 

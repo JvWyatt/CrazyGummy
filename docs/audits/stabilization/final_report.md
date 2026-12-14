@@ -1,5 +1,10 @@
 # Informe final de estabilización — 2026-12-14
 
+> **Ajuste posterior:** por preferencia del usuario, el indicador vuelve al anillo
+> circular con icono centrado (`2c444aa`). Las cifras, capturas, matriz y APK de
+> este informe describen el checkpoint original de silueta; no certifican el ajuste.
+> Véase `changes.md`, «Ajuste posterior solicitado: indicador circular».
+
 ## A. Resumen general
 
 ### Estado inicial

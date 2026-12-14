@@ -91,6 +91,7 @@ func _refresh_ui() -> void:
 			"COMPLETO" if exhausted else UiTheme.format_money(cost), not exhausted and SaveManager.get_prestige_points() >= cost)
 		ICONS.set_button_icon(card.action_button, "" if exhausted else "prestige")
 		card.update_current_stat(key)
+		ShopIconHelp.bind(card.get_node("Content/IconHolder"), def.name + "\n" + ShopHelpText.effect(str(ShopHelpText.PERMANENT_EFFECTS[key])) + "\n" + def.desc + "\nMejora permanente: se conserva al empezar otro negocio.")
 	for key: String in _perk_rows:
 		var def: PrestigeUpgradeData = StatsManager.prestige_definitions[key]
 		var row: ShopRow = _perk_rows[key]

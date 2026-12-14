@@ -1,5 +1,9 @@
 # Crazy Gummy — informe global de la app
 
+> **Ayudas de tiendas:** Mercado y Prestigio explican sus iconos de beneficios
+> al tocar, sin activar compras ni añadir texto permanente. Cobertura, interacción
+> y validación: [Ayudas táctiles de tiendas](audits/shop_icon_help.md).
+
 > **Acceso Básico/Premium — 13 de diciembre de 2026:** cinco tickets, uno cada
 > 30 minutos (de uno en uno, también offline), sin anuncios automáticos. Publicidad solo voluntaria por +1 ticket
 > o prestigio ×2 del negocio, una vez; Premium reclama el mismo extra gratis y
@@ -643,6 +647,11 @@ existentes. Volúmenes persistidos por `SettingsManager`, buses SFX/Music intact
 
 **TEMP DEBUG — REMOVE BEFORE RELEASE:** el menú instancia el componente
 independiente `src/ui/debug/prestige_debug_panel.tscn`, plegado al inicio.
+La revisión tiene dos accesos independientes: **REVISAR PANTALLAS** y
+**PROBAR AUDIOS**. Cada uno filtra su selector y su navegación; Anterior/Siguiente
+no cruza a la otra sección. Audio ofrece Repetir/Detener sin desplegar el registro,
+silencia el fondo y no inicia negocios. Los estados y notas existentes se conservan
+por ID en `user://debug_review.cfg`, separado del guardado de progreso.
 Permite añadir cantidades positivas finitas mediante la API real de
 SaveManager, sin límite pequeño. Su script está en
 `src/ui/debug/prestige_debug_panel.gd`; desactivar `enabled` lo oculta.

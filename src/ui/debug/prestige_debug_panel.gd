@@ -110,7 +110,8 @@ func _build_tools() -> void:
 	_action(toolbar, "CERRAR", func(): folded = true)
 	var review_row := HBoxContainer.new()
 	$Content.add_child(review_row)
-	_action(review_row, "REVISIÓN SECUENCIAL · pantallas reales", _open_review)
+	_action(review_row, "REVISAR PANTALLAS", _open_review)
+	_action(review_row, "PROBAR AUDIOS", _open_review.bind("audio"))
 	_action(toolbar, "RESTAURAR TODO", func(): session.restore_all(); _refresh_editors(); _sync_access_switches(); _message("Valores originales restaurados"))
 	_mode_label = Label.new()
 	_mode_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -171,6 +172,7 @@ func _build_tools() -> void:
 	_events_page()
 	_monetization_page()
 	var audio := _page("Audio")
+	_action(audio, "REVISIÓN SECUENCIAL DE AUDIO", _open_review.bind("audio"))
 	var catalog: Script = preload("res://src/audio/audio_catalog.gd")
 	var sound_selector := _selector(audio, "Sonido real", catalog.SOUNDS.keys(), func(id: String): return id)
 	_action(audio, "Reproducir (silencio si falta)", func():
@@ -338,13 +340,14 @@ func _start_test() -> void:
 	folded = true
 	_message("Prueba activa; Restaurar todo vuelve al menú")
 
-func _open_review() -> void:
+func _open_review(section: String = "screens") -> void:
 	_resolve_main()
 	if not is_instance_valid(_main) or _main.has_node("DebugReview"):
 		return
 	var review := preload("res://src/ui/debug/review_browser.gd").new()
 	review.name = "DebugReview"
 	review.debug = self
+	review.section = section
 	_main.add_child(review)
 	review.open_at()
 

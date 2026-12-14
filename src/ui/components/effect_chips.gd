@@ -44,7 +44,7 @@ static func from_effects(effects: Dictionary) -> Array[Dictionary]:
 		var text: String = ""
 		match str(info[1]):
 			"pct": text = _signed(value * 100.0) + "%"
-			"pp": text = _signed(value * 100.0) + "%"
+			"pp": text = _signed_percent(value)
 			"abs": text = _signed(value, 1 if absf(value) < 1.0 and absf(value * 10.0 - roundf(value * 10.0)) < 0.001 else 2)
 			"secs": text = _signed(value) + " s"
 			"times1": text = "×%s" % UiTheme.format_stat(1.0 + value)
@@ -53,7 +53,8 @@ static func from_effects(effects: Dictionary) -> Array[Dictionary]:
 			"days": text = "+%d d" % int(value)
 			"plain": text = "%d%%" % int(round(value * 100.0))
 		var good: bool = (value >= 0.0) == bool(info[2]) or str(info[1]) in ["ratio", "count", "times1"]
-		chips.append({"icon": str(info[0]), "text": text, "tone": GOOD if good else BAD})
+		var detail: String = text.replace("%", " puntos de probabilidad") if str(info[1]) == "pp" else text
+		chips.append({"icon": str(info[0]), "text": text, "tone": GOOD if good else BAD, "help": detail + "\n" + ShopHelpText.effect(key)})
 	return chips
 
 ## Fichas de una oferta del mercado: `effects` es un diccionario (ayudas) o una lista de pares [clave, valor] (especialidades).
@@ -71,19 +72,27 @@ static func from_recipe_traits(trait_data: Dictionary) -> Array[Dictionary]:
 	var chips: Array[Dictionary] = []
 	for key: String in trait_data:
 		var amount: float = float(trait_data[key])
+		var previous_count: int = chips.size()
 		match key:
 			"streak": chips.append({"icon": "streak_flame", "text": "+%d" % int(amount), "tone": GOOD})
 			"time": chips.append({"icon": "time", "text": "+%s s" % UiTheme.format_stat(amount), "tone": GOOD})
 			"splash": chips.append({"icon": "stat_crit_power", "text": "Área", "tone": GOOD})
 			"energy": chips.append({"icon": "energy", "text": "+%s" % UiTheme.format_stat(amount), "tone": GOOD})
-			"jackpot": chips.append({"icon": "stat_jackpot", "text": _signed(amount * 100.0) + "%", "tone": GOOD})
+			"jackpot": chips.append({"icon": "stat_jackpot", "text": _signed_percent(amount), "tone": GOOD})
 			"reward": chips.append({"icon": "stat_reward_max", "text": _signed(amount * 100.0) + "%", "tone": GOOD})
 			"hardness": chips.append({"icon": "stat_hardness", "text": _signed(amount * 100.0) + "%", "tone": GOOD if amount < 0.0 else BAD})
-			"golden": chips.append({"icon": "stat_golden", "text": _signed(amount * 100.0) + "%", "tone": GOOD})
+			"golden": chips.append({"icon": "stat_golden", "text": _signed_percent(amount), "tone": GOOD})
+		if chips.size() > previous_count:
+			chips[-1]["help"] = str(chips[-1]["text"]) + "\n" + str(ShopHelpText.RECIPE.get(key, ""))
 	return chips
 
+## No redondear +0,5 puntos de probabilidad a +1% o +0% en la ayuda.
+static func _signed_percent(value: float) -> String:
+	var percent: float = value * 100.0
+	return _signed(percent, 0 if is_equal_approx(percent, roundf(percent)) else 1) + "%"
+
 ## Una ficha: píldora oscura con el icono a la izquierda y la cifra coloreada.
-static func make_chip(icon_key: String, text: String, tone: Color = NEUTRAL, icon_size: float = 26.0, font_variation: StringName = &"HudSmall") -> Control:
+static func make_chip(icon_key: String, text: String, tone: Color = NEUTRAL, icon_size: float = 26.0, font_variation: StringName = &"HudSmall", help_text: String = "") -> Control:
 	var chip := PanelContainer.new()
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
@@ -114,6 +123,7 @@ static func make_chip(icon_key: String, text: String, tone: Color = NEUTRAL, ico
 	label.add_theme_color_override("font_color", tone)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(label)
+	ShopIconHelp.bind(chip, help_text if not help_text.is_empty() else text + "\n" + ShopHelpText.icon(icon_key))
 	return chip
 
 ## Vacía `container` y la llena con las fichas dadas ({"icon", "text", "tone"}).
@@ -122,4 +132,4 @@ static func fill(container: Container, chips: Array, icon_size: float = 26.0) ->
 		container.remove_child(child)
 		child.queue_free()
 	for entry: Dictionary in chips:
-		container.add_child(make_chip(str(entry["icon"]), str(entry["text"]), entry.get("tone", NEUTRAL), icon_size))
+		container.add_child(make_chip(str(entry["icon"]), str(entry["text"]), entry.get("tone", NEUTRAL), icon_size, &"HudSmall", str(entry.get("help", ""))))
