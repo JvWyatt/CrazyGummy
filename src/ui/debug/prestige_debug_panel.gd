@@ -271,6 +271,7 @@ func _sync_access_switches() -> void:
 	_access_switches[1].set_pressed_no_signal(access.premium)
 	_access_switches[2].set_pressed_no_signal(access.ads_enabled)
 	premium_switch.set_pressed_no_signal(access.premium)
+	title = "DEBUG · %s · abre para cambiar de modo" % ("PREMIUM" if access.premium else "BÁSICO")
 	_mode_label.text = "%s · %s · %d/5 tickets" % ["SANDBOX" if session.active else "PERFIL ORIGINAL", "PREMIUM" if access.premium else "BÁSICO", access.tickets]
 
 func _page(name_text: String) -> VBoxContainer:

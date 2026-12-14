@@ -64,6 +64,10 @@ func _ready() -> void:
 	session_access.name = "SessionAccess"
 	add_child(session_access)
 	session_access.initialize(SaveManager.save_data.get("access_profile", {}))
+	if OS.is_debug_build():
+		# Las compilaciones de depuración arrancan SIEMPRE en Básico (aunque quedara un Premium de
+		# prueba guardado); el interruptor del menú Debug alterna a Premium en caliente.
+		session_access.set_debug_overrides(false, false, true)
 	session_access.bind_prestige_rewards(SaveManager.get_run_reward, SaveManager.claim_run_reward)
 	session_access.bind_profile_writer(SaveManager.store_access_profile)
 	access_modal = preload("res://src/ui/modals/access_modal.tscn").instantiate()
