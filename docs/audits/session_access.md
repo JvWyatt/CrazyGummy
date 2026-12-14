@@ -6,7 +6,7 @@ Este apartado sustituye las políticas del registro histórico inferior.
 Diseño acordado: `docs/design/2026-12-13-basico-premium.md`.
 
 - Básico: cinco tickets; recuperación offline de uno cada **30 minutos** (de uno en uno). Solo
-  una derrota consume uno, incluso después del día 100. Continuar es gratis.
+  una derrota o el cierre voluntario del negocio consumen uno, incluso después del día 100. Continuar es gratis.
 - **No hay anuncios automáticos.** `request_ad(INTERSTITIAL)` siempre se rechaza.
 - Dos incentivos voluntarios: `REWARDED` (+1 ticket hasta cinco) y
   `PRESTIGE_REWARDED` (un extra igual al prestigio de días jugados del negocio, ofrecido solo tras perder).

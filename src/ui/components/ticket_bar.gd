@@ -1,6 +1,6 @@
 extends Control
-## HUD circular de tickets del menú (solo modo Básico): contador en el centro y un anillo de cinco
-## segmentos. Cada segmento lleno es un ticket disponible; el siguiente se rellena en rosa mientras
+## HUD circular de tickets del menú (solo modo Básico): icono de ticket en el centro y un anillo de
+## cinco segmentos (sin cifra: el anillo ya lo dice). Cada segmento lleno es un ticket disponible; el siguiente se rellena en rosa mientras
 ## se regenera. Sin tickets aparece un pequeño «+» que invita a recuperarlos con un anuncio.
 ## Solo presenta datos y emite `pressed`; SessionAccess sigue siendo la fuente de verdad.
 
@@ -17,8 +17,9 @@ const TRACK := Color("#3f2d69")
 const FILLED := Color("#ffd54a")
 const REGEN := Color("#ff8fc0")
 const BADGE := Color("#31a8e0")
+const ICONS: Script = preload("res://src/ui/theme/gummy_icons.gd")
 
-var count_label: Label
+var icon: TextureRect
 var tickets: int = MAX_TICKETS
 var unlimited: bool = false
 var seconds_left: int = 0
@@ -34,28 +35,34 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	count_label = Label.new()
-	count_label.theme_type_variation = &"HudValue"
-	count_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	count_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(count_label)
+	icon = TextureRect.new()
+	icon.texture = ICONS.texture("ticket")
+	# Centrado, de 34 px, dentro del anillo (los márgenes fijan el tamaño sin depender de la textura).
+	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var margin: float = (SIZE - 34.0) * 0.5
+	icon.offset_left = margin
+	icon.offset_top = margin
+	icon.offset_right = -margin
+	icon.offset_bottom = -margin
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(icon)
 	set_process(false)
 	update_state(MAX_TICKETS, false, 0)
 
 ## new_tickets: disponibles (0-5). new_unlimited: tickets infinitos de desarrollo.
 ## seconds: tiempo restante para el siguiente ticket.
 func update_state(new_tickets: int, new_unlimited: bool, seconds: int) -> void:
-	if count_label == null:
+	if icon == null:
 		return
 	var previous: int = tickets
 	tickets = clampi(new_tickets, 0, MAX_TICKETS)
 	unlimited = new_unlimited
 	seconds_left = maxi(seconds, 0)
 	recovery_fraction = 0.0 if (unlimited or tickets >= MAX_TICKETS) else clampf(1.0 - float(seconds_left) / 1800.0, 0.0, 1.0)
-	count_label.text = "∞" if unlimited else str(tickets)
-	count_label.self_modulate = Color.WHITE if (unlimited or tickets > 0) else REGEN
+	# Sin tickets el icono se apaga; el «+» y el anillo vacío piden recuperarlos.
+	icon.self_modulate = Color.WHITE if (unlimited or tickets > 0) else Color(0.55, 0.45, 0.7, 0.75)
 	tooltip_text = "Tickets ilimitados" if unlimited else "Tickets: %d de %d" % [tickets, MAX_TICKETS]
 	# El «+» se destaca con un latido suave mientras no queden tickets.
 	set_process(_shows_badge())

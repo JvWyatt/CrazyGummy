@@ -28,21 +28,21 @@ func _run() -> void:
 	access.initialize({"tickets": 5, "high_water": now, "recovery_at": now})
 	access.set_debug_overrides(false, false, true)
 	main._refresh_access()
-	_check(bar != null and bar.count_label != null and bar.visible, "El HUD circular de tickets existe y se ve en Básico")
+	_check(bar != null and bar.icon != null and bar.visible, "El HUD circular (icono + anillo) existe y se ve en Básico")
 	_check(menu.get_node_or_null("CenterVBox/ButtonsVBox/AccessButton") == null and not menu.has_signal("open_premium_requested") and not menu.has_signal("last_result_requested"), "Sin botones de tickets/Premium ni «Último negocio» en el menú")
-	_check(bar.count_label.text == "5" and bar.recovery_fraction == 0.0 and not bar._shows_badge(), "5 tickets: anillo completo, sin regeneración ni «+»")
+	_check(bar.tickets == 5 and bar.recovery_fraction == 0.0 and not bar._shows_badge(), "5 tickets: anillo completo, sin regeneración ni «+»")
 	# Parcial: se vacían de derecha a izquierda y aparece la cuenta atrás.
 	access.register_run_end("loss:1", true, 10.0)
 	access.register_run_end("loss:2", true, 10.0)
 	main._refresh_access()
-	_check(access.tickets == 3 and bar.count_label.text == "3" and bar.time_text() == "30:00" and bar.recovery_fraction == 0.0, "3 tickets: contador 3 y 30:00 para el siguiente")
+	_check(access.tickets == 3 and bar.tickets == 3 and bar.time_text() == "30:00" and bar.recovery_fraction == 0.0, "3 tickets: contador 3 y 30:00 para el siguiente")
 	now += 1799
 	main._refresh_access()
 	_check(bar.time_text() == "00:01" and access.tickets == 3 and bar.recovery_fraction > 0.99, "Cuenta atrás hasta el límite exacto; el segmento casi lleno")
 	now += 1
 	access.refresh()
 	main._refresh_access()
-	_check(access.tickets == 4 and bar.count_label.text == "4" and bar.time_text() == "30:00", "Se recupera uno y el HUD se actualiza")
+	_check(access.tickets == 4 and bar.tickets == 4 and bar.time_text() == "30:00", "Se recupera uno y el HUD se actualiza")
 	# Cerrar y reabrir: el progreso parcial no se reinicia.
 	now += 900
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(access.capture_profile()))
@@ -54,7 +54,7 @@ func _run() -> void:
 	for index in 4:
 		access.register_run_end("zero:%d" % index, true, 1.0)
 	main._refresh_access()
-	_check(access.tickets == 0 and bar.count_label.text == "0" and bar._shows_badge() and not access.can_start_run(), "0 tickets: contador 0, «+» destacado y no se puede jugar")
+	_check(access.tickets == 0 and bar.tickets == 0 and bar._shows_badge() and not access.can_start_run(), "0 tickets: contador 0, «+» destacado y no se puede jugar")
 	# El «+» abre el panel con las dos opciones.
 	bar.pressed.emit()
 	_check(main.access_modal.visible and main.access_modal._action.visible and main.access_modal._premium_button.visible, "tocar el HUD abre el panel con anuncio y Premium")
@@ -115,6 +115,17 @@ func _run() -> void:
 	before = save.get_prestige_points()
 	results._on_continue_pressed()
 	_check(save.get_run_reward("dup:late").is_empty() and not access.claim_prestige_reward("dup:late") and save.get_prestige_points() == before, "Cerrar el resultado sin duplicar caduca la recompensa")
+	# Cerrar el negocio voluntariamente también es perder: consume un ticket y permite duplicar.
+	access.set_debug_overrides(false, false, true)
+	access.initialize({"tickets": 4, "high_water": now, "recovery_at": now})
+	var quit_summary := {"run_id": "quit:1", "earned_prestige": 3.0, "completed_orders": 3, "end_reason": "quit", "successful": false}
+	save.register_run_reward("quit:1", 3.0, quit_summary)
+	main._on_run_ended(quit_summary)
+	_check(access.tickets == 3, "Cerrar el negocio voluntariamente consume un ticket")
+	_check(results.reward_button.visible, "Tras cerrar voluntariamente también se ofrece duplicar")
+	var win_summary := {"run_id": "win:1", "earned_prestige": 3.0, "completed_orders": 100, "end_reason": "quit", "successful": true}
+	main._on_run_ended(win_summary)
+	_check(access.tickets == 3, "Un negocio completado con éxito no consume ticket")
 	# Solo se ofrece tras perder.
 	var win := {"run_id": "dup:win", "earned_prestige": 9.0, "completed_orders": 9, "end_reason": "success", "successful": true}
 	save.register_run_reward("dup:win", 9.0, win)

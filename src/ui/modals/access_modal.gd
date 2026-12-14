@@ -12,6 +12,7 @@ var _request_id := ""
 var _kind := ""
 var _title: Label
 var _description: Label
+var _counter: Label
 var _action: Button
 var _close: Button
 var _timer: Timer
@@ -70,9 +71,12 @@ func _ready() -> void:
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(icon)
+	# Contador grande y centrado: lo primero que se lee en el panel de tickets.
+	_counter = _label("", &"HudValue")
+	_counter.add_theme_font_size_override("font_size", 64)
+	body.add_child(_counter)
 	_description = _label("", &"Body")
 	body.add_child(_description)
-	body.add_child(_label("Los anuncios son siempre voluntarios", &"Body"))
 	_details = _label("", &"Body")
 	body.add_child(_details)
 	_notice = _label("", &"Body")
@@ -149,8 +153,10 @@ func show_ad(request_id: String, kind: String) -> void:
 	show()
 	_timer.stop()
 	_title.text = "ANUNCIO SIMULADO"
-	_description.text = "Espacio reservado para el proveedor de anuncios.\nCierra con la X: no se concede ninguna recompensa."
-	_details.text = "+1 ticket al completar" if kind == ACCESS.REWARDED else "Recompensa del negocio ×2 al completar"
+	_counter.hide()
+	_icon.show()
+	_description.text = "Espacio reservado para el proveedor de anuncios."
+	_details.text = "+1 ticket al completarlo" if kind == ACCESS.REWARDED else "Recompensa ×2 al completarlo"
 	_icon.texture = ICONS.texture("ticket" if kind == ACCESS.REWARDED else "prestige")
 	_premium_button.hide()
 	_restore_button.hide()
@@ -187,7 +193,7 @@ func _on_action() -> void:
 			var back: bool = _access.deactivate_simulated_premium()
 			_view = "tickets"
 			_refresh()
-			_notice.text = "Has vuelto al modo Básico." if back else "No se pudo guardar el cambio."
+			_notice.text = "Modo Básico." if back else "No se pudo guardar el cambio."
 		else:
 			_view = "confirm"
 			_refresh()
@@ -196,8 +202,8 @@ func _on_action() -> void:
 		if not _access.activate_simulated_premium():
 			_view = "feedback"
 			_title.text = "NO SE GUARDÓ"
-			_description.text = "No se pudo guardar la activación. No se ha cambiado tu versión."
-			_details.text = "Cierra y vuelve a intentarlo."
+			_description.text = "No se pudo guardar. Tu versión no cambió."
+			_details.text = "Inténtalo de nuevo."
 			_action.text = "VOLVER"
 			return
 		_view = "premium"
@@ -217,8 +223,8 @@ func _on_ad_resolved(id: String, outcome: String) -> void:
 	if outcome == ACCESS.FAILED:
 		_view = "feedback"
 		_title.text = "NO SE COMPLETÓ"
-		_description.text = "No se pudo completar el anuncio o guardar la recompensa. Puedes volver a intentarlo."
-		_details.text = "No se ha concedido ninguna recompensa."
+		_description.text = "El anuncio no se completó."
+		_details.text = "No se concedió recompensa."
 		_action.text = "VOLVER"
 		_action.show()
 		_failure_button.hide()
@@ -236,22 +242,31 @@ func _refresh() -> void:
 	var premium_view: bool = _view in ["premium", "confirm"]
 	_premium_button.visible = not premium_view
 	_restore_button.visible = premium_view
-	_icon.texture = ICONS.texture("prestige" if premium_view else "ticket")
+	# El icono de ticket se sustituye por el contador grande; el icono solo queda en Premium.
+	_icon.visible = premium_view
+	_counter.visible = not premium_view
+	_icon.texture = ICONS.texture("prestige")
 	if premium_view:
-		_title.text = "PREMIUM" if _view == "premium" else "ACTIVACIÓN DE PRUEBA"
-		_description.text = "Pago único · sin suscripción\nTickets ilimitados · sin anuncios\nDuplica recompensas sin anuncio cuando tú lo pidas"
-		_details.text = "Básico: juego completo, 5 tickets (1 cada 30 min) y anuncios solo voluntarios.\nMisma potencia y recompensa máxima en ambos modos."
+		_title.text = "PREMIUM"
+		_description.text = "Tickets ilimitados · sin anuncios\nDuplicar recompensa directo"
+		_details.text = "Pago único · sin suscripción"
 		if _view == "confirm":
-			_details.text = "Activarás Premium simulado en este dispositivo.\nNo se cobra dinero. No es una compra real."
+			_title.text = "ACTIVAR PREMIUM"
+			_details.text = "Prueba simulada: no se cobra nada."
 		_action.text = "CONFIRMAR SIN COBRO" if _view == "confirm" else ("VOLVER A BÁSICO (PRUEBA)" if _access.premium else "SIMULAR ACTIVACIÓN")
 		_action.disabled = false
 		return
-	_title.text = "TICKETS DE NEGOCIO"
+	_title.text = "TICKETS"
 	var unlimited: bool = _access.is_unlimited()
-	_description.text = "Tickets ilimitados" if unlimited else "Tickets: %d / 5\nPróximo ticket en %d min %d s" % [_access.tickets, int(_access.seconds_to_next_ticket() / 60), _access.seconds_to_next_ticket() % 60]
-	if not unlimited and _access.tickets == ACCESS.MAX_TICKETS:
-		_description.text = "Tickets: 5 / 5 · completos"
-	_details.text = "1 ticket cada 30 min, de uno en uno.\nPerder consume 1. Guardar o salir no consume.\nLos tickets no son Resistencia."
+	var seconds: int = _access.seconds_to_next_ticket()
+	_counter.text = "∞" if unlimited else "%d/%d" % [_access.tickets, ACCESS.MAX_TICKETS]
+	if unlimited:
+		_description.text = ""
+	elif _access.tickets >= ACCESS.MAX_TICKETS:
+		_description.text = "Completo"
+	else:
+		_description.text = "Próximo en %02d:%02d" % [seconds / 60, seconds % 60]
+	_details.text = "1 ticket cada 30 min · perder consume 1"
 	_premium_button.text = "PREMIUM ACTIVO" if _access.premium else "PREMIUM · TICKETS ILIMITADOS"
 	_action.text = "VER ANUNCIO · +1 TICKET"
 	_action.disabled = unlimited or not _access.ads_enabled or _access.tickets >= ACCESS.MAX_TICKETS

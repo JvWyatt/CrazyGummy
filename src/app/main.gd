@@ -424,8 +424,10 @@ func _on_run_ended(summary: Dictionary) -> void:
 	results_modal.open_modal(summary)
 	SoundManager.play_menu_music()
 	SoundManager.set_paused_mix(false)
-	var defeated: bool = str(summary.get("end_reason", "quit")) == "failed"
-	session_access.register_run_end(GameManager.run_id, defeated, GameManager.run_play_seconds)
+	# Cerrar el negocio voluntariamente también cuenta como perder: consume un ticket.
+	# Solo un negocio completado con éxito (día 100) no consume.
+	var defeated: bool = not bool(summary.get("successful", false))
+	session_access.register_run_end(str(summary.get("run_id", GameManager.run_id)), defeated, GameManager.run_play_seconds)
 	_persist_access()
 
 func _persist_access() -> void:

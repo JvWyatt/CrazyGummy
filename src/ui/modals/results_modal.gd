@@ -89,7 +89,7 @@ func refresh_access() -> void:
 	var amount: float = float(reward.get("amount", 0.0))
 	var claimed: bool = bool(reward.get("claimed", false))
 	# Duplicar es una opción solo tras perder; nunca se aplica sola, ni con Premium.
-	var defeated: bool = str(_summary.get("end_reason", "")) == "failed"
+	var defeated: bool = _is_loss()
 	var available: bool = defeated and amount > 0.0
 	reward_button.visible = available
 	reward_status.visible = available
@@ -105,8 +105,12 @@ func refresh_access() -> void:
 		var seconds := _access.seconds_to_next_ticket()
 		ticket_button.text += " · %02d:%02d" % [seconds / 60, seconds % 60]
 
+## Perder = quiebra o cierre voluntario del negocio (ambos consumen ticket y permiten duplicar).
+func _is_loss() -> bool:
+	return str(_summary.get("end_reason", "")) in ["failed", "quit"] and not bool(_summary.get("successful", false))
+
 func _claim_reward() -> void:
-	if str(_summary.get("end_reason", "")) != "failed" or not _access.claim_prestige_reward(str(_summary.get("run_id", ""))):
+	if not _is_loss() or not _access.claim_prestige_reward(str(_summary.get("run_id", ""))):
 		reward_status.text = "No disponible. Comprueba el estado y vuelve a intentarlo."
 	else:
 		refresh_access()
