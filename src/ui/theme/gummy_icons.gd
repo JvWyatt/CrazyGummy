@@ -134,6 +134,8 @@ static func _icon_in_row(label: Label, key: String, icon_size: float, gap: float
 		label.reparent(row, false)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		# Una etiqueta que se ajusta a su texto no puede partir líneas (saldría una letra por línea).
+		label.autowrap_mode = TextServer.AUTOWRAP_OFF
 		var icon := TextureRect.new()
 		icon.name = TRAILING_ICON
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
