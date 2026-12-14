@@ -1,10 +1,10 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, depth_prepass_alpha;
-// Terrón de azúcar moreno / miel de caña cristalizada. Color principal #825723 (de frente);
+// Terrón de azúcar moreno / miel de caña cristalizada. Color principal #5D3E19 (de frente);
 // los bordes y las facetas oscurecen hacia `shade` y los reflejos cálidos usan `honey`.
-uniform vec4 base_color : source_color = vec4(0.5098, 0.3412, 0.1373, 1.0);  // #825723
-uniform vec4 shade : source_color = vec4(0.3294, 0.2, 0.0706, 1.0);          // #543312
-uniform vec4 honey : source_color = vec4(0.78, 0.55, 0.26, 1.0);
+uniform vec4 base_color : source_color = vec4(0.3647, 0.2431, 0.0980, 1.0);  // #5D3E19
+uniform vec4 shade : source_color = vec4(0.2275, 0.1490, 0.0627, 1.0);          // #3A2610
+uniform vec4 honey : source_color = vec4(0.62, 0.44, 0.20, 1.0);
 uniform float opacity : hint_range(0.0, 1.0) = 0.94;
 
 void fragment() {
