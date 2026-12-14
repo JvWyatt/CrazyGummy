@@ -37,6 +37,9 @@ func begin() -> void:
 		"run_defs": StatsManager.run_upgrade_definitions, "prestige_defs": StatsManager.prestige_definitions,
 		"recipes": RecipeDatabase._recipes.duplicate(),
 		"game": _snapshot_fields(GameManager),
+		"settings": SettingsManager.capture_debug_settings(),
+		"achievements": _snapshot_fields(AchievementManager),
+		"ui": _capture_ui(),
 	}
 	# Nunca cambiar Resources compartidos ni archivos .tres.
 	StatsManager.balance = StatsManager.balance.duplicate()
@@ -73,6 +76,9 @@ func restore_all() -> void:
 				projectile.queue_free()
 		GameManager.abandon_run_to_menu()
 	SaveManager.save_data = _original["save"].duplicate(true)
+	SettingsManager.restore_debug_settings(_original["settings"])
+	for field: String in _original["achievements"]:
+		AchievementManager.set(field, _original["achievements"][field])
 	StatsManager.balance = _original["balance"]
 	StatsManager.tools_db = _original["tools"]
 	StatsManager.run_upgrade_definitions = _original["run_defs"]
@@ -94,7 +100,30 @@ func restore_all() -> void:
 	SaveManager.prestige_changed.emit(SaveManager.get_prestige_points())
 	if is_instance_valid(main):
 		main._show_main_menu()
+		# Restaurar una sesión iniciada durante gameplay NO puede dejar el reloj
+		# activo detrás del menú. Se repone la presentación original junto al estado.
+		for path: String in _original["ui"]:
+			var control := main.get_node_or_null(path) as CanvasItem
+			if is_instance_valid(control): control.visible = _original["ui"][path]
+		if main.game_world.visible:
+			main.hud.settings_section.sync()
+			if GameManager.is_round_active: main.block_spawner.enable_spawning()
+			SoundManager.play_game_music()
+			main._apply_freeze()
+	for player: AudioStreamPlayer in SoundManager.player_pool:
+		player.stop()
 	refresh()
+
+func _capture_ui() -> Dictionary:
+	var snapshot := {}
+	if not is_instance_valid(main): return snapshot
+	for path: String in ["MainMenu", "GameWorld", "GameWorld/HUDLayer/HUD", "MainMenu/SettingsPanel", "GameWorld/HUDLayer/HUD/PausePanel"]:
+		var control := main.get_node_or_null(path) as CanvasItem
+		if is_instance_valid(control): snapshot[path] = control.visible
+	for modal: Node in main.get_node("Modals").get_children():
+		if modal is Control and not modal is FoldableContainer:
+			snapshot["Modals/" + str(modal.name)] = modal.visible
+	return snapshot
 
 func start_test(recipe_id: String, tool_id: String) -> bool:
 	begin()

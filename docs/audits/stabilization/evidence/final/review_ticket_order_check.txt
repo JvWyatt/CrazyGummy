@@ -1,0 +1,8 @@
+Hallazgo de auditoría independiente: la revisión secuencial podría iniciar gameplay con 0 tiquetes porque
+se asignarían después del arranque.
+Resolución: no se reproduce en el código actual. `src/ui/debug/review_browser.gd:113-126` ejecuta,
+en orden: `capture_profile()` (123), `profile.tickets = 5` (124), `initialize(profile)` (125) y
+`main._on_start_game_requested()` (126). Por tanto la partida de revisión se inicia con cinco tiquetes.
+Las variantes `tickets` y `tickets_partial` fijan su estado después en `_present()` (178-184), sin
+reiniciar la partida; son solo previsualizaciones del modal, no un arranque con 0 tiquetes.
+Pendiente de reforzar con regresión específica y validación manual en teléfono.

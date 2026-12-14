@@ -17,6 +17,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", default=shutil.which("godot") or shutil.which("godot4"))
     parser.add_argument("--output", type=Path, default=Path("/tmp/opencode/crazy-gummy-checks"))
+    parser.add_argument("--timeout", type=int, default=180, help="Segundos máximos por prueba.")
     parser.add_argument("tests", nargs="*", help="Nombres de prueba; por defecto todas.")
     args = parser.parse_args()
     if not args.godot:
@@ -36,13 +37,16 @@ def main() -> int:
         command = [args.godot, "--headless", "--path", str(ROOT), "--audio-driver", "Dummy",
                    "--script", str(test.relative_to(ROOT))]
         try:
-            result = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=180)
+            result = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=args.timeout)
             output = result.stdout + result.stderr
             # Godot puede cerrar con código 0 tras errores de script o shader.
             success = result.returncode == 0 and not any(marker in output for marker in (
                 "SCRIPT ERROR:", "SHADER ERROR:", "Shader compilation failed", "Parse Error:"))
         except subprocess.TimeoutExpired as error:
-            output = str(error)
+            # Conservar diagnóstico parcial: str(error) perdía errores previos al timeout.
+            def as_text(value):
+                return value.decode(errors="replace") if isinstance(value, bytes) else (value or "")
+            output = as_text(error.stdout) + as_text(error.stderr) + "\n" + str(error)
             success = False
         (args.output / (test.stem + ".log")).write_text(output)
         summaries = [line for line in output.splitlines() if "comprobaciones" in line or "checks" in line]

@@ -1,0 +1,19 @@
+Simulaciones económicas pareadas para el experimento `purchase_cost_multiplier`.
+
+Intento inicial: 3 semillas x 8 partidas x 120 días, multiplicadores 1.0 y 1.3.
+Resultado: interrumpido por el límite de una hora del ejecutor al llegar a 13/18 campañas
+en ambos brazos. No se escribió JSON; no se usaron datos parciales.
+
+Relaunch: 2 semillas x 4 partidas x 120 días, mismos perfiles, estrategias y único cambio
+el multiplicador (1.0 frente a 1.3). Se mantiene el horizonte de 120 días para cubrir
+día 100 y continuidad posterior. Comandos:
+
+XDG_DATA_HOME=/tmp/opencode/xdg-balance-before2 godot --headless --path . --audio-driver Dummy \
+  --script tools/simulation/run_progression.gd -- --seeds=2 --runs=4 --days=120 \
+  --purchase-multiplier=1.0 --output=/tmp/opencode/balance-before.json
+XDG_DATA_HOME=/tmp/opencode/xdg-balance-after2 godot --headless --path . --audio-driver Dummy \
+  --script tools/simulation/run_progression.gd -- --seeds=2 --runs=4 --days=120 \
+  --purchase-multiplier=1.3 --output=/tmp/opencode/balance-after.json
+
+Los parámetros reales quedan registrados en `balance_comparison.json` y se reflejan en el
+informe final. No se afirma significancia estadística: es una comparación de tendencias.

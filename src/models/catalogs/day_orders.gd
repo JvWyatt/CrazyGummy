@@ -6,15 +6,15 @@ extends RefCounted
 
 const EVERY: int = 5
 const ORDERS: Array[Dictionary] = [
-	{"id": "lluvia", "name": "Lluvia de azúcar", "rule": "El doble de terrones de azúcar · ganancias +50%",
+	{"id": "lluvia", "name": "Lluvia de azúcar", "rule": "El doble de terrones de azúcar · ganancias +30%",
 		"effects": {"obstacle_interval": -0.5, "money": 0.3}},
-	{"id": "hora_punta", "name": "Hora punta", "rule": "15 s menos · muchos más cubos · ganancias +30%",
+	{"id": "hora_punta", "name": "Hora punta", "rule": "10 s menos · ritmo +80% · ganancias +18%",
 		"effects": {"launch": 0.8, "time": -10.0, "money": 0.18}},
-	{"id": "gelatina_dura", "name": "Gelatina dura", "rule": "Cubos 40% más duros · ganancias +70%",
+	{"id": "gelatina_dura", "name": "Gelatina dura", "rule": "Cubos 40% más duros · ganancias +42%",
 		"effects": {"hardness": 0.4, "money": 0.42}},
 	{"id": "fiebre_dorada", "name": "Fiebre dorada", "rule": "Muchas más doradas · meta +35%",
 		"effects": {"golden": 0.04, "target": 0.35}},
-	{"id": "turno_largo", "name": "Turno agotador", "rule": "25% menos resistencia · ganancias +55%",
+	{"id": "turno_largo", "name": "Turno agotador", "rule": "25% menos resistencia · ganancias +33%",
 		"effects": {"energy_max": -0.25, "money": 0.33}},
 	{"id": "cierre_temprano", "name": "Cierre temprano", "rule": "10 s menos · meta -15%", "effects": {"time": -10.0, "target": -0.15}},
 	{"id": "amasado", "name": "Amasado lento", "rule": "Dureza -20% · ritmo -20% · meta -5%", "effects": {"hardness": -0.2, "launch": -0.2, "target": -0.05}},

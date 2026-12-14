@@ -1,0 +1,8 @@
+Suite final completa tras todos los cambios de código, documentación y exportación.
+Comando: python3 tools/validation/run_checks.py --godot /home/jvwyatt/snap/godot/Godot_v4.7.2-stable_linux.x86_64 --output /tmp/opencode/final-suite --timeout 1800
+
+Resultado: 40/40 pruebas correctas. Ninguna prueba fallida.
+Incluye: 34.406 comprobaciones de nomenclatura, 15.414 de UI, 4.736 de migración,
+3.179 de pools, 1.800 de revisión secuencial, 219 del multiplicador económico, 50 de SessionAccess,
+33 de acceso límite, 11 de aislamiento Debug, 6 de interacción Debug y 41 del indicador.
+Logs individuales conservados en evidence/final/final-suite/.

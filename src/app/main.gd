@@ -229,6 +229,10 @@ func _autosave_run() -> void:
 
 # Cierra lo que esté más arriba. Nunca confirma acciones destructivas.
 func _handle_back(can_quit: bool) -> void:
+	var review := get_node_or_null("DebugReview")
+	if is_instance_valid(review):
+		review.close_review()
+		return
 	if is_instance_valid(access_modal) and access_modal.visible:
 		access_modal.close_modal()
 		return
@@ -424,9 +428,9 @@ func _on_run_ended(summary: Dictionary) -> void:
 	results_modal.open_modal(summary)
 	SoundManager.play_menu_music()
 	SoundManager.set_paused_mix(false)
-	# Cerrar el negocio voluntariamente también cuenta como perder: consume un ticket.
-	# Solo un negocio completado con éxito (día 100) no consume.
-	var defeated: bool = not bool(summary.get("successful", false))
+	# El motivo real manda: una derrota posterior al día 100 sigue siendo derrota;
+	# salir voluntariamente o completar la meta no consume un tiquete.
+	var defeated: bool = str(summary.get("end_reason", "")) == "failed"
 	session_access.register_run_end(str(summary.get("run_id", GameManager.run_id)), defeated, GameManager.run_play_seconds)
 	_persist_access()
 

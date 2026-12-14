@@ -1,0 +1,9 @@
+Rerun dirigido tras los últimos cambios de silueta del tiquete, catálogo de revisión y nomenclatura.
+Comando: python3 tools/validation/run_checks.py --godot /home/jvwyatt/snap/godot/Godot_v4.7.2-stable_linux.x86_64 --output /tmp/opencode/ticket-shape2 --timeout 900 test_ticket_bar test_review_browser test_internal_names
+
+PASS tests/architecture/test_internal_names.gd: Nomenclatura interna: 34406 comprobaciones, 0 fallos
+PASS tests/ui/test_review_browser.gd: Revisión secuencial: 1800 comprobaciones, 0 fallos
+PASS tests/ui/test_ticket_bar.gd: Barra de tickets: 41 comprobaciones, 0 fallos
+Resultado: 3/3 pruebas correctas.
+
+Logs individuales conservados en evidence/final/ticket-shape2/.

@@ -27,6 +27,7 @@ var timed_out_days: int = 0
 var profile_filter: String = ""
 var growth_override: float = 0.0
 var cost_override: float = 0.0
+var purchase_multiplier: float = 1.30
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -44,9 +45,11 @@ func _run() -> void:
 		if arg.begins_with("--profile="): profile_filter = arg.trim_prefix("--profile=")
 		if arg.begins_with("--growth="): growth_override = float(arg.get_slice("=", 1))
 		if arg.begins_with("--mastery-cost="): cost_override = float(arg.get_slice("=", 1))
+		if arg.begins_with("--purchase-multiplier="): purchase_multiplier = float(arg.get_slice("=", 1))
 	game = root.get_node("GameManager")
 	stats = root.get_node("StatsManager")
 	stats.balance = stats.balance.duplicate()
+	stats.balance.purchase_cost_multiplier = purchase_multiplier
 	if growth_override > 1.0:
 		stats.balance.order_target_growth = growth_override
 	if cost_override > 1.0:
@@ -85,7 +88,7 @@ func _run() -> void:
 		"profiles": PROFILES, "strategies": STRATEGIES, "summary": _summaries(),
 		"campaigns": campaign_rows, "runs": run_rows, "censored_days": timed_out_days,
 		"limits": ["Proxy de contactos, sin gesto ni trayectoria física", "Vuelo fijo por perfil; salpicadura con vecindad probabilística 25%", "Corte de seguridad 90 s reales por día; no es una regla del juego", "Compra heurística sin conocimiento de futuros sorteos", "No valida diversión ni rendimiento móvil"],
-		"balance": {"growth": stats.balance.order_target_growth, "day100_base": stats.get_base_order_target(100), "prestige_growth": stats.balance.prestige_price_growth}}
+		"balance": {"purchase_multiplier": purchase_multiplier, "growth": stats.balance.order_target_growth, "day100_base": stats.get_base_order_target(100), "prestige_growth": stats.balance.prestige_price_growth}}
 	var file := FileAccess.open(output_path, FileAccess.WRITE)
 	if file == null:
 		push_error("No se pudo escribir el informe: " + output_path)

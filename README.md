@@ -16,9 +16,10 @@ Interfaz en español, orientación vertical 720×1280, render GL Compatibility.
 ## Abrir y ejecutar
 
 Importar `project.godot` en Godot y ejecutar. Entrada: `src/app/main.tscn`
-(controlador `src/app/main.gd`). En compilaciones de depuración (editor) hay tickets
-ilimitados por defecto y un panel Debug en el menú; **ambos no existen en las
-compilaciones de release** (el panel se elimina con `OS.is_debug_build()`).
+(controlador `src/app/main.gd`). Las compilaciones de depuración arrancan en Básico.
+El panel Debug permite activar Premium o tiquetes infinitos explícitamente en sandbox.
+Incluye **REVISIÓN SECUENCIAL** con pantallas reales y registro independiente;
+el panel se elimina en compilaciones release mediante `OS.is_debug_build()`.
 
 ## Organización
 

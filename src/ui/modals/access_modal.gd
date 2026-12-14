@@ -148,6 +148,9 @@ func open_modal() -> void:
 	if not _request_id.is_empty():
 		return
 	_view = "tickets"
+	if _access.premium:
+		open_premium()
+		return
 	_notice.text = ""
 	show()
 	_timer.start()
@@ -173,7 +176,7 @@ func show_ad(request_id: String, kind: String) -> void:
 	_title.text = "ANUNCIO SIMULADO"
 	_counter_row.hide()
 	_icon.show()
-	_description.text = "Espacio reservado para el proveedor de anuncios."
+	_description.text = "Simulación de desarrollo · sin anuncios comerciales.\nCerrar cancela; solo Completar concede la recompensa."
 	_details.text = "+1 ticket al completarlo" if kind == ACCESS.REWARDED else "Recompensa ×2 al completarlo"
 	_icon.texture = ICONS.texture("ticket" if kind == ACCESS.REWARDED else "prestige")
 	_premium_button.hide()
@@ -231,7 +234,8 @@ func _on_action() -> void:
 		var id := _request_id
 		_access.resolve_ad(id, ACCESS.COMPLETED)
 	else:
-		_access.request_ad(ACCESS.REWARDED)
+		if _access.request_ad(ACCESS.REWARDED).is_empty():
+			_notice.text = _access.ad_unavailable_reason()
 
 func _on_ad_resolved(id: String, outcome: String) -> void:
 	if id != _request_id:
@@ -253,6 +257,8 @@ func _refresh() -> void:
 	if not visible or not _request_id.is_empty() or not is_instance_valid(_access):
 		return
 	_access.refresh()
+	if _access.premium and _view == "tickets":
+		_view = "premium"
 	if _view == "feedback":
 		return
 	_failure_button.hide()
@@ -285,6 +291,7 @@ func _refresh() -> void:
 	else:
 		_description.text = "Próximo en %02d:%02d" % [seconds / 60, seconds % 60]
 	_details.text = "1 ticket cada 30 min"
+	_notice.text = _access.ad_unavailable_reason()
 	_premium_button.text = "PREMIUM ACTIVO" if _access.premium else "PREMIUM · TICKETS ILIMITADOS"
 	_action.text = "VER ANUNCIO · +1 TICKET"
 	_action.disabled = unlimited or not _access.ads_enabled or _access.tickets >= ACCESS.MAX_TICKETS

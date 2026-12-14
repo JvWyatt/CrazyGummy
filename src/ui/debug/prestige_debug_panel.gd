@@ -58,10 +58,11 @@ func _install_scrim() -> void:
 	_scrim.z_index = 69
 	_scrim.color = Color(0.025, 0.012, 0.06, 0.92)
 	get_parent().add_child(_scrim)
-	_scrim.gui_input.connect(func(event: InputEvent):
-		if event is InputEventMouseButton and event.pressed:
-			folded = true
-	)
+	# z_index solo ordena el dibujo, NO el hit test de Control. El scrim se
+	# añadía después del Debug: interceptaba incluso sus botones y lo plegaba.
+	# Debe precederlo en el árbol y bloquear únicamente la interfaz subyacente.
+	get_parent().move_child(_scrim, get_index())
+	_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_fit_debug_height()
 
 func _exit_tree() -> void:
@@ -106,6 +107,10 @@ func _build_tools() -> void:
 	var toolbar := HBoxContainer.new()
 	$Content.add_child(toolbar)
 	_action(toolbar, "PROBAR", _start_test)
+	_action(toolbar, "CERRAR", func(): folded = true)
+	var review_row := HBoxContainer.new()
+	$Content.add_child(review_row)
+	_action(review_row, "REVISIÓN SECUENCIAL · pantallas reales", _open_review)
 	_action(toolbar, "RESTAURAR TODO", func(): session.restore_all(); _refresh_editors(); _sync_access_switches(); _message("Valores originales restaurados"))
 	_mode_label = Label.new()
 	_mode_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -196,6 +201,8 @@ func _fit_debug_height() -> void:
 	if is_instance_valid(_scrim):
 		if _scrim.get_parent() != get_parent():
 			_scrim.reparent(get_parent(), false)
+		if _scrim.get_index() > get_index():
+			get_parent().move_child(_scrim, get_index())
 		_scrim.global_position = Vector2.ZERO
 		_scrim.size = get_viewport_rect().size
 		_scrim.visible = not folded
@@ -254,9 +261,10 @@ func _monetization_page() -> void:
 		)
 	_action(page, "Desactivar Premium guardado (volver a Básico)", func():
 		_resolve_main()
+		session.begin()
 		var access: SessionAccess = session.get_session_access()
 		if is_instance_valid(access):
-			_message("Modo Básico restaurado y guardado" if access.deactivate_simulated_premium() else "No se pudo guardar el cambio")
+			_message("Modo Básico simulado en sandbox" if access.deactivate_simulated_premium() else "No se pudo simular el cambio")
 			_sync_access_switches()
 	)
 	_action(page, "Ver Premium / activación", func(): _resolve_main(); session.begin(); folded = true; _main.access_modal.open_premium())
@@ -329,6 +337,16 @@ func _start_test() -> void:
 		session.relocating = false
 	folded = true
 	_message("Prueba activa; Restaurar todo vuelve al menú")
+
+func _open_review() -> void:
+	_resolve_main()
+	if not is_instance_valid(_main) or _main.has_node("DebugReview"):
+		return
+	var review := preload("res://src/ui/debug/review_browser.gd").new()
+	review.name = "DebugReview"
+	review.debug = self
+	_main.add_child(review)
+	review.open_at()
 
 func _ensure_game() -> void:
 	if GameManager.current_state == GameManager.GameState.MENU or not session.active:

@@ -561,10 +561,15 @@ func get_recipe_max_reward_multiplier() -> float:
 	return _finite_value(card_reward_max_multiplier * balance.reward_rebalance_multiplier, 1.0, 0.01, balance.factor_limit)
 
 func get_tool_price(price: int) -> int:
-	return int(round(_finite_value(price * _capped(card_tool_price_multiplier + milestone_sum("build_price"), "tool_price"), balance.numeric_limit)))
+	return int(purchase_cost(price * _capped(card_tool_price_multiplier + milestone_sum("build_price"), "tool_price"), 1.0))
 
 func get_recipe_price(price: int) -> int:
-	return int(round(_finite_value(price * _capped(card_recipe_price_multiplier + milestone_sum("build_price"), "recipe_price"), balance.numeric_limit)))
+	return int(purchase_cost(price * _capped(card_recipe_price_multiplier + milestone_sum("build_price"), "recipe_price"), 1.0))
+
+## Única frontera del experimento económico; recibe siempre costes SIN escalar.
+func purchase_cost(base_cost: float, step: float = 0.01) -> float:
+	var factor := _finite_value(balance.purchase_cost_multiplier, 1.30, 0.01, 10.0)
+	return snappedf(_finite_value(base_cost * factor, balance.numeric_limit, 0.0, balance.numeric_limit), step)
 
 # ----------------------------------------------------------------------------
 # TOPES: los comodines que restan se acumulan sumando; sin suelo llegaban a
@@ -651,7 +656,7 @@ func get_run_upgrade_cost(upgrade_id: String) -> float:
 		return -1.0
 	var logarithm: float = log(maxf(0.01, def.base_cost)) + float(level) * log(maxf(1.0, def.cost_growth))
 	var raw: float = maxf(def.cost_floor, ceilf(_bounded_exp(logarithm, balance.numeric_limit)))
-	return roundf(minf(balance.numeric_limit, raw * _capped(card_upgrade_price_multiplier + milestone_sum("upgrade_price"), "upgrade_price")))
+	return purchase_cost(raw * _capped(card_upgrade_price_multiplier + milestone_sum("upgrade_price"), "upgrade_price"), 1.0)
 
 func get_order_target_multiplier() -> float:
 	return _capped(card_order_target_multiplier, "order_target")
@@ -1224,7 +1229,7 @@ func get_prestige_upgrade_cost(upgrade_id: String) -> float:
 	# Los valores no se hardcodean por nivel: el precio crece con la fórmula.
 	var n: float = float(maxi(current_lvl, 0))
 	var logarithm: float = log(maxf(0.01, def.cost)) + 2.0 * log(1.0 + n / 10.0) + minf(n, 20.0) * log(1.12)
-	return snappedf(_bounded_exp(logarithm, balance.numeric_limit), 0.01)
+	return purchase_cost(_bounded_exp(logarithm, balance.numeric_limit))
 
 func is_prestige_upgrade_maxed(upgrade_id: String) -> bool:
 	if not prestige_definitions.has(upgrade_id):

@@ -1,0 +1,2752 @@
+{
+  "parameters": {
+    "seeds_per_cell": 2,
+    "runs_per_campaign": 4,
+    "day_limit": 120,
+    "multiplier_before": 1.0,
+    "multiplier_after": 1.3,
+    "profiles": [
+      "competente",
+      "experto",
+      "principiante"
+    ],
+    "strategies": [
+      "inversion",
+      "potencia"
+    ]
+  },
+  "before": {
+    "balance": {
+      "day100_base": 16704543.8531067,
+      "growth": 1.24,
+      "prestige_growth": 1.35,
+      "purchase_multiplier": 1.0
+    },
+    "campaigns": [
+      {
+        "best_day": 1,
+        "first_win_run": 0,
+        "prestige": {
+          "experience": 0,
+          "expert_hand": 0,
+          "good_fortune": 0,
+          "good_provider": 0,
+          "launch_speed": 0,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "principiante",
+        "seconds": 461.5,
+        "seed": 12012026,
+        "strategy": "inversion"
+      },
+      {
+        "best_day": 1,
+        "first_win_run": 0,
+        "prestige": {
+          "experience": 0,
+          "expert_hand": 0,
+          "good_fortune": 0,
+          "good_provider": 0,
+          "launch_speed": 0,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "principiante",
+        "seconds": 464.5,
+        "seed": 12019945,
+        "strategy": "inversion"
+      },
+      {
+        "best_day": 1,
+        "first_win_run": 0,
+        "prestige": {
+          "experience": 0,
+          "expert_hand": 0,
+          "good_fortune": 0,
+          "good_provider": 0,
+          "launch_speed": 0,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "principiante",
+        "seconds": 461.5,
+        "seed": 12012026,
+        "strategy": "potencia"
+      },
+      {
+        "best_day": 1,
+        "first_win_run": 0,
+        "prestige": {
+          "experience": 0,
+          "expert_hand": 0,
+          "good_fortune": 0,
+          "good_provider": 0,
+          "launch_speed": 0,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "principiante",
+        "seconds": 464.5,
+        "seed": 12019945,
+        "strategy": "potencia"
+      },
+      {
+        "best_day": 120,
+        "first_win_run": 1,
+        "prestige": {
+          "experience": 11,
+          "expert_hand": 13,
+          "good_fortune": 10,
+          "good_provider": 10,
+          "launch_speed": 11,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "competente",
+        "seconds": 29038.8571428242,
+        "seed": 12012026,
+        "strategy": "inversion"
+      },
+      {
+        "best_day": 120,
+        "first_win_run": 2,
+        "prestige": {
+          "experience": 11,
+          "expert_hand": 12,
+          "good_fortune": 9,
+          "good_provider": 9,
+          "launch_speed": 10,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "competente",
+        "seconds": 22087.9999999797,
+        "seed": 12019945,
+        "strategy": "inversion"
+      },
+      {
+        "best_day": 120,
+        "first_win_run": 1,
+        "prestige": {
+          "experience": 11,
+          "expert_hand": 13,
+          "good_fortune": 10,
+          "good_provider": 10,
+          "launch_speed": 11,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "competente",
+        "seconds": 29447.9999999663,
+        "seed": 12012026,
+        "strategy": "potencia"
+      },
+      {
+        "best_day": 120,
+        "first_win_run": 1,
+        "prestige": {
+          "experience": 11,
+          "expert_hand": 13,
+          "good_fortune": 10,
+          "good_provider": 10,
+          "launch_speed": 11,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "competente",
+        "seconds": 29690.5714285373,
+        "seed": 12019945,
+        "strategy": "potencia"
+      },
+      {
+        "best_day": 120,
+        "first_win_run": 1,
+        "prestige": {
+          "experience": 11,
+          "expert_hand": 13,
+          "good_fortune": 10,
+          "good_provider": 10,
+          "launch_speed": 11,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "experto",
+        "seconds": 28852.4000000699,
+        "seed": 12012026,
+        "strategy": "inversion"
+      },
+      {
+        "best_day": 120,
+        "first_win_run": 1,
+        "prestige": {
+          "experience": 11,
+          "expert_hand": 13,
+          "good_fortune": 10,
+          "good_provider": 10,
+          "launch_speed": 11,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "experto",
+        "seconds": 29232.8000000713,
+        "seed": 12019945,
+        "strategy": "inversion"
+      },
+      {
+        "best_day": 120,
+        "first_win_run": 1,
+        "prestige": {
+          "experience": 11,
+          "expert_hand": 13,
+          "good_fortune": 10,
+          "good_provider": 10,
+          "launch_speed": 11,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "experto",
+        "seconds": 29335.6000000717,
+        "seed": 12012026,
+        "strategy": "potencia"
+      },
+      {
+        "best_day": 120,
+        "first_win_run": 1,
+        "prestige": {
+          "experience": 11,
+          "expert_hand": 13,
+          "good_fortune": 10,
+          "good_provider": 10,
+          "launch_speed": 11,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "experto",
+        "seconds": 29580.8000000726,
+        "seed": 12019945,
+        "strategy": "potencia"
+      }
+    ],
+    "censored_days": 0,
+    "day_limit": 120,
+    "limits": [
+      "Proxy de contactos, sin gesto ni trayectoria física",
+      "Vuelo fijo por perfil; salpicadura con vecindad probabilística 25%",
+      "Corte de seguridad 90 s reales por día; no es una regla del juego",
+      "Compra heurística sin conocimiento de futuros sorteos",
+      "No valida diversión ni rendimiento móvil"
+    ],
+    "profiles": {
+      "competente": {
+        "accuracy": 0.86,
+        "flight": 3.5,
+        "hits": 3.5,
+        "obstacles": 0.025
+      },
+      "experto": {
+        "accuracy": 0.95,
+        "flight": 4.0,
+        "hits": 5.0,
+        "obstacles": 0.008
+      },
+      "principiante": {
+        "accuracy": 0.72,
+        "flight": 3.0,
+        "hits": 2.0,
+        "obstacles": 0.055
+      }
+    },
+    "runs": [
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 1.58157930714987,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.2,
+        "run": 1,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 2.33994437665783,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.4,
+        "run": 2,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 1.49310788173372,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.6,
+        "run": 3,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 3.18996628012179,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.8,
+        "run": 4,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 2.20133936605467,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.2,
+        "run": 1,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 3.01633517812371,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.4,
+        "run": 2,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 3.17304859237207,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.6,
+        "run": 3,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 3.74469817400343,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.8,
+        "run": 4,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 1.58157930714987,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.2,
+        "run": 1,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 2.33994437665783,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.4,
+        "run": 2,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 1.49310788173372,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.6,
+        "run": 3,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 3.18996628012179,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.8,
+        "run": 4,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 2.20133936605467,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.2,
+        "run": 1,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 3.01633517812371,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.4,
+        "run": 2,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 3.17304859237207,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.6,
+        "run": 3,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 3.74469817400343,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.8,
+        "run": 4,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 136,
+          "energy_max": 136,
+          "launch_rate": 125,
+          "luck": 127,
+          "money": 135
+        },
+        "money_generated": 4230132594466.51,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 427.74,
+        "run": 1,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 140,
+          "energy_max": 137,
+          "launch_rate": 130,
+          "luck": 133,
+          "money": 139
+        },
+        "money_generated": 8273136751288.29,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 293.5,
+        "run": 2,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 135,
+          "energy_max": 133,
+          "launch_rate": 126,
+          "luck": 128,
+          "money": 133
+        },
+        "money_generated": 3087382891944.1,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 267.05,
+        "run": 3,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 139,
+          "energy_max": 139,
+          "launch_rate": 128,
+          "luck": 132,
+          "money": 138
+        },
+        "money_generated": 6751179786027.88,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 259.76,
+        "run": 4,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 4,
+        "levels": {
+          "damage": 2,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 6
+        },
+        "money_generated": 122.788213611483,
+        "profile": "competente",
+        "recipes": 1,
+        "reputation": 1.98,
+        "run": 1,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 137,
+          "energy_max": 136,
+          "launch_rate": 125,
+          "luck": 129,
+          "money": 135
+        },
+        "money_generated": 4366219914556.45,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 429.72,
+        "run": 2,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 139,
+          "energy_max": 135,
+          "launch_rate": 126,
+          "luck": 128,
+          "money": 138
+        },
+        "money_generated": 5529823489939.4,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 295.48,
+        "run": 3,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 140,
+          "energy_max": 138,
+          "launch_rate": 129,
+          "luck": 133,
+          "money": 138
+        },
+        "money_generated": 7705590777650.88,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 269.03,
+        "run": 4,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 132,
+          "energy_max": 132,
+          "launch_rate": 117,
+          "luck": 121,
+          "money": 126
+        },
+        "money_generated": 1565130429301.1,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 427.74,
+        "run": 1,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 128,
+          "energy_max": 128,
+          "launch_rate": 115,
+          "luck": 117,
+          "money": 125
+        },
+        "money_generated": 827336423485.837,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 293.5,
+        "run": 2,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 136,
+          "energy_max": 134,
+          "launch_rate": 123,
+          "luck": 125,
+          "money": 132
+        },
+        "money_generated": 2542598402721.26,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 267.05,
+        "run": 3,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 134,
+          "energy_max": 134,
+          "launch_rate": 123,
+          "luck": 125,
+          "money": 132
+        },
+        "money_generated": 2646163485231.0,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 259.76,
+        "run": 4,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 129,
+          "energy_max": 129,
+          "launch_rate": 116,
+          "luck": 121,
+          "money": 128
+        },
+        "money_generated": 1115856998123.65,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 427.74,
+        "run": 1,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 138,
+          "energy_max": 138,
+          "launch_rate": 127,
+          "luck": 129,
+          "money": 137
+        },
+        "money_generated": 5408431248631.97,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 293.5,
+        "run": 2,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 131,
+          "energy_max": 131,
+          "launch_rate": 118,
+          "luck": 125,
+          "money": 129
+        },
+        "money_generated": 1580798545308.11,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 267.05,
+        "run": 3,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 140,
+          "energy_max": 139,
+          "launch_rate": 128,
+          "luck": 133,
+          "money": 138
+        },
+        "money_generated": 7195954062651.3,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 259.76,
+        "run": 4,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 137,
+          "energy_max": 137,
+          "launch_rate": 127,
+          "luck": 131,
+          "money": 138
+        },
+        "money_generated": 6109651069054.31,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 427.74,
+        "run": 1,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 128,
+          "energy_max": 127,
+          "launch_rate": 123,
+          "luck": 125,
+          "money": 128
+        },
+        "money_generated": 1207082911153.03,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 293.5,
+        "run": 2,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 137,
+          "energy_max": 137,
+          "launch_rate": 126,
+          "luck": 127,
+          "money": 136
+        },
+        "money_generated": 4846915378009.11,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 267.05,
+        "run": 3,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 129,
+          "energy_max": 128,
+          "launch_rate": 121,
+          "luck": 125,
+          "money": 128
+        },
+        "money_generated": 1157597706265.82,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 259.76,
+        "run": 4,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 135,
+          "energy_max": 135,
+          "launch_rate": 125,
+          "luck": 128,
+          "money": 135
+        },
+        "money_generated": 3897433080481.47,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 427.74,
+        "run": 1,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 135,
+          "energy_max": 135,
+          "launch_rate": 126,
+          "luck": 130,
+          "money": 134
+        },
+        "money_generated": 3571907474517.52,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 293.5,
+        "run": 2,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 140,
+          "energy_max": 138,
+          "launch_rate": 128,
+          "luck": 131,
+          "money": 139
+        },
+        "money_generated": 7298453353870.99,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 267.05,
+        "run": 3,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 138,
+          "energy_max": 138,
+          "launch_rate": 135,
+          "luck": 136,
+          "money": 138
+        },
+        "money_generated": 7614730227947.86,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 259.76,
+        "run": 4,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 131,
+          "energy_max": 131,
+          "launch_rate": 118,
+          "luck": 121,
+          "money": 127
+        },
+        "money_generated": 1460395794733.51,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 427.74,
+        "run": 1,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 135,
+          "energy_max": 134,
+          "launch_rate": 125,
+          "luck": 130,
+          "money": 133
+        },
+        "money_generated": 3626682836273.07,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 293.5,
+        "run": 2,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 130,
+          "energy_max": 129,
+          "launch_rate": 116,
+          "luck": 122,
+          "money": 128
+        },
+        "money_generated": 1146794522261.93,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 267.05,
+        "run": 3,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 132,
+          "energy_max": 132,
+          "launch_rate": 120,
+          "luck": 124,
+          "money": 130
+        },
+        "money_generated": 1862836050906.77,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 259.76,
+        "run": 4,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 131,
+          "energy_max": 130,
+          "launch_rate": 117,
+          "luck": 121,
+          "money": 127
+        },
+        "money_generated": 1379716674506.11,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 427.74,
+        "run": 1,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 140,
+          "energy_max": 140,
+          "launch_rate": 127,
+          "luck": 130,
+          "money": 136
+        },
+        "money_generated": 7163574273997.62,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 293.5,
+        "run": 2,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 128,
+          "energy_max": 128,
+          "launch_rate": 117,
+          "luck": 121,
+          "money": 127
+        },
+        "money_generated": 979785047389.15,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 267.05,
+        "run": 3,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 136,
+          "energy_max": 136,
+          "launch_rate": 122,
+          "luck": 123,
+          "money": 129
+        },
+        "money_generated": 2979007421671.69,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 259.76,
+        "run": 4,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      }
+    ],
+    "runs_per_campaign": 4,
+    "schema": 1,
+    "seed_start": 12012026,
+    "seed_stride": 7919,
+    "seeds_per_cell": 2,
+    "strategies": [
+      "inversion",
+      "potencia"
+    ],
+    "summary": [
+      {
+        "best_day_p10_p50_p90": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "campaigns": 2,
+        "first_run_p10_p50_p90": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "first_win_run_p50_among_winners": 0.0,
+        "profile": "principiante",
+        "strategy": "inversion",
+        "win_rate": 0.0
+      },
+      {
+        "best_day_p10_p50_p90": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "campaigns": 2,
+        "first_run_p10_p50_p90": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "first_win_run_p50_among_winners": 0.0,
+        "profile": "principiante",
+        "strategy": "potencia",
+        "win_rate": 0.0
+      },
+      {
+        "best_day_p10_p50_p90": [
+          120.0,
+          120.0,
+          120.0
+        ],
+        "campaigns": 2,
+        "first_run_p10_p50_p90": [
+          4.0,
+          120.0,
+          120.0
+        ],
+        "first_win_run_p50_among_winners": 2.0,
+        "profile": "competente",
+        "strategy": "inversion",
+        "win_rate": 1.0
+      },
+      {
+        "best_day_p10_p50_p90": [
+          120.0,
+          120.0,
+          120.0
+        ],
+        "campaigns": 2,
+        "first_run_p10_p50_p90": [
+          120.0,
+          120.0,
+          120.0
+        ],
+        "first_win_run_p50_among_winners": 1.0,
+        "profile": "competente",
+        "strategy": "potencia",
+        "win_rate": 1.0
+      },
+      {
+        "best_day_p10_p50_p90": [
+          120.0,
+          120.0,
+          120.0
+        ],
+        "campaigns": 2,
+        "first_run_p10_p50_p90": [
+          120.0,
+          120.0,
+          120.0
+        ],
+        "first_win_run_p50_among_winners": 1.0,
+        "profile": "experto",
+        "strategy": "inversion",
+        "win_rate": 1.0
+      },
+      {
+        "best_day_p10_p50_p90": [
+          120.0,
+          120.0,
+          120.0
+        ],
+        "campaigns": 2,
+        "first_run_p10_p50_p90": [
+          120.0,
+          120.0,
+          120.0
+        ],
+        "first_win_run_p50_among_winners": 1.0,
+        "profile": "experto",
+        "strategy": "potencia",
+        "win_rate": 1.0
+      }
+    ]
+  },
+  "after": {
+    "balance": {
+      "day100_base": 16704543.8531067,
+      "growth": 1.24,
+      "prestige_growth": 1.35,
+      "purchase_multiplier": 1.3
+    },
+    "campaigns": [
+      {
+        "best_day": 1,
+        "first_win_run": 0,
+        "prestige": {
+          "experience": 0,
+          "expert_hand": 0,
+          "good_fortune": 0,
+          "good_provider": 0,
+          "launch_speed": 0,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "principiante",
+        "seconds": 461.5,
+        "seed": 12012026,
+        "strategy": "inversion"
+      },
+      {
+        "best_day": 1,
+        "first_win_run": 0,
+        "prestige": {
+          "experience": 0,
+          "expert_hand": 0,
+          "good_fortune": 0,
+          "good_provider": 0,
+          "launch_speed": 0,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "principiante",
+        "seconds": 464.5,
+        "seed": 12019945,
+        "strategy": "inversion"
+      },
+      {
+        "best_day": 1,
+        "first_win_run": 0,
+        "prestige": {
+          "experience": 0,
+          "expert_hand": 0,
+          "good_fortune": 0,
+          "good_provider": 0,
+          "launch_speed": 0,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "principiante",
+        "seconds": 461.5,
+        "seed": 12012026,
+        "strategy": "potencia"
+      },
+      {
+        "best_day": 1,
+        "first_win_run": 0,
+        "prestige": {
+          "experience": 0,
+          "expert_hand": 0,
+          "good_fortune": 0,
+          "good_provider": 0,
+          "launch_speed": 0,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "principiante",
+        "seconds": 464.5,
+        "seed": 12019945,
+        "strategy": "potencia"
+      },
+      {
+        "best_day": 120,
+        "first_win_run": 1,
+        "prestige": {
+          "experience": 10,
+          "expert_hand": 12,
+          "good_fortune": 9,
+          "good_provider": 9,
+          "launch_speed": 10,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "competente",
+        "seconds": 29183.7142856811,
+        "seed": 12012026,
+        "strategy": "inversion"
+      },
+      {
+        "best_day": 120,
+        "first_win_run": 2,
+        "prestige": {
+          "experience": 10,
+          "expert_hand": 11,
+          "good_fortune": 8,
+          "good_provider": 8,
+          "launch_speed": 9,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "competente",
+        "seconds": 22032.5714285512,
+        "seed": 12019945,
+        "strategy": "inversion"
+      },
+      {
+        "best_day": 120,
+        "first_win_run": 1,
+        "prestige": {
+          "experience": 10,
+          "expert_hand": 12,
+          "good_fortune": 9,
+          "good_provider": 9,
+          "launch_speed": 10,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "competente",
+        "seconds": 29399.428571395,
+        "seed": 12012026,
+        "strategy": "potencia"
+      },
+      {
+        "best_day": 120,
+        "first_win_run": 2,
+        "prestige": {
+          "experience": 10,
+          "expert_hand": 11,
+          "good_fortune": 8,
+          "good_provider": 8,
+          "launch_speed": 9,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "competente",
+        "seconds": 23031.7142856923,
+        "seed": 12019945,
+        "strategy": "potencia"
+      },
+      {
+        "best_day": 120,
+        "first_win_run": 1,
+        "prestige": {
+          "experience": 10,
+          "expert_hand": 12,
+          "good_fortune": 9,
+          "good_provider": 9,
+          "launch_speed": 10,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "experto",
+        "seconds": 28685.2000000693,
+        "seed": 12012026,
+        "strategy": "inversion"
+      },
+      {
+        "best_day": 120,
+        "first_win_run": 1,
+        "prestige": {
+          "experience": 10,
+          "expert_hand": 12,
+          "good_fortune": 9,
+          "good_provider": 9,
+          "launch_speed": 10,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "experto",
+        "seconds": 29317.4000000716,
+        "seed": 12019945,
+        "strategy": "inversion"
+      },
+      {
+        "best_day": 120,
+        "first_win_run": 1,
+        "prestige": {
+          "experience": 10,
+          "expert_hand": 12,
+          "good_fortune": 9,
+          "good_provider": 9,
+          "launch_speed": 10,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "experto",
+        "seconds": 29388.6000000719,
+        "seed": 12012026,
+        "strategy": "potencia"
+      },
+      {
+        "best_day": 120,
+        "first_win_run": 2,
+        "prestige": {
+          "experience": 10,
+          "expert_hand": 11,
+          "good_fortune": 8,
+          "good_provider": 8,
+          "launch_speed": 9,
+          "perk_baraja": 0,
+          "perk_calendario": 0,
+          "perk_carreta": 0,
+          "perk_crit": 0,
+          "perk_kit": 0,
+          "perk_mano": 0,
+          "perk_recetario": 0,
+          "perk_regateo": 0
+        },
+        "profile": "experto",
+        "seconds": 23536.2000000506,
+        "seed": 12019945,
+        "strategy": "potencia"
+      }
+    ],
+    "censored_days": 0,
+    "day_limit": 120,
+    "limits": [
+      "Proxy de contactos, sin gesto ni trayectoria física",
+      "Vuelo fijo por perfil; salpicadura con vecindad probabilística 25%",
+      "Corte de seguridad 90 s reales por día; no es una regla del juego",
+      "Compra heurística sin conocimiento de futuros sorteos",
+      "No valida diversión ni rendimiento móvil"
+    ],
+    "profiles": {
+      "competente": {
+        "accuracy": 0.86,
+        "flight": 3.5,
+        "hits": 3.5,
+        "obstacles": 0.025
+      },
+      "experto": {
+        "accuracy": 0.95,
+        "flight": 4.0,
+        "hits": 5.0,
+        "obstacles": 0.008
+      },
+      "principiante": {
+        "accuracy": 0.72,
+        "flight": 3.0,
+        "hits": 2.0,
+        "obstacles": 0.055
+      }
+    },
+    "runs": [
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 1.58157930714987,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.2,
+        "run": 1,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 2.33994437665783,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.4,
+        "run": 2,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 1.49310788173372,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.6,
+        "run": 3,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 3.18996628012179,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.8,
+        "run": 4,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 2.20133936605467,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.2,
+        "run": 1,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 3.01633517812371,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.4,
+        "run": 2,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 3.17304859237207,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.6,
+        "run": 3,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 3.74469817400343,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.8,
+        "run": 4,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 1.58157930714987,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.2,
+        "run": 1,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 2.33994437665783,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.4,
+        "run": 2,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 1.49310788173372,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.6,
+        "run": 3,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 3.18996628012179,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.8,
+        "run": 4,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 2.20133936605467,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.2,
+        "run": 1,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 3.01633517812371,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.4,
+        "run": 2,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 3.17304859237207,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.6,
+        "run": 3,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 1,
+        "levels": {
+          "damage": 0,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 0
+        },
+        "money_generated": 3.74469817400343,
+        "profile": "principiante",
+        "recipes": 1,
+        "reputation": 1.8,
+        "run": 4,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 130,
+          "energy_max": 130,
+          "launch_rate": 119,
+          "luck": 121,
+          "money": 129
+        },
+        "money_generated": 1825862164268.12,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 427.74,
+        "run": 1,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 136,
+          "energy_max": 136,
+          "launch_rate": 128,
+          "luck": 132,
+          "money": 135
+        },
+        "money_generated": 6516292219261.46,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 287.95,
+        "run": 2,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 135,
+          "energy_max": 131,
+          "launch_rate": 122,
+          "luck": 123,
+          "money": 133
+        },
+        "money_generated": 3363934043119.12,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 278.46,
+        "run": 3,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 140,
+          "energy_max": 139,
+          "launch_rate": 128,
+          "luck": 132,
+          "money": 139
+        },
+        "money_generated": 8859027297332.18,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 259.89,
+        "run": 4,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 4,
+        "levels": {
+          "damage": 1,
+          "energy_max": 0,
+          "launch_rate": 0,
+          "luck": 0,
+          "money": 5
+        },
+        "money_generated": 120.163119147362,
+        "profile": "competente",
+        "recipes": 1,
+        "reputation": 1.98,
+        "run": 1,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 138,
+          "energy_max": 138,
+          "launch_rate": 129,
+          "luck": 133,
+          "money": 137
+        },
+        "money_generated": 7754789436431.92,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 429.72,
+        "run": 2,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 139,
+          "energy_max": 138,
+          "launch_rate": 130,
+          "luck": 134,
+          "money": 137
+        },
+        "money_generated": 9108509072812.01,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 289.93,
+        "run": 3,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 131,
+          "energy_max": 130,
+          "launch_rate": 119,
+          "luck": 124,
+          "money": 129
+        },
+        "money_generated": 2012482664179.92,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 280.44,
+        "run": 4,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 128,
+          "energy_max": 128,
+          "launch_rate": 116,
+          "luck": 117,
+          "money": 126
+        },
+        "money_generated": 1175532355671.91,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 427.74,
+        "run": 1,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 135,
+          "energy_max": 135,
+          "launch_rate": 123,
+          "luck": 126,
+          "money": 133
+        },
+        "money_generated": 4485878394440.24,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 287.95,
+        "run": 2,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 136,
+          "energy_max": 136,
+          "launch_rate": 120,
+          "luck": 124,
+          "money": 131
+        },
+        "money_generated": 3759216250615.05,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 278.46,
+        "run": 3,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 131,
+          "energy_max": 131,
+          "launch_rate": 118,
+          "luck": 122,
+          "money": 128
+        },
+        "money_generated": 1768117038076.1,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 259.89,
+        "run": 4,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 15,
+        "levels": {
+          "damage": 11,
+          "energy_max": 7,
+          "launch_rate": 1,
+          "luck": 1,
+          "money": 3
+        },
+        "money_generated": 833.607334000047,
+        "profile": "competente",
+        "recipes": 1,
+        "reputation": 33.15,
+        "run": 1,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_fists"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 128,
+          "energy_max": 128,
+          "launch_rate": 114,
+          "luck": 115,
+          "money": 123
+        },
+        "money_generated": 856453367778.038,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 408.76,
+        "run": 2,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 130,
+          "energy_max": 129,
+          "launch_rate": 115,
+          "luck": 121,
+          "money": 128
+        },
+        "money_generated": 1464162301836.86,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 301.1,
+        "run": 3,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 126,
+          "energy_max": 126,
+          "launch_rate": 114,
+          "luck": 117,
+          "money": 121
+        },
+        "money_generated": 640764196910.773,
+        "profile": "competente",
+        "recipes": 20,
+        "reputation": 291.61,
+        "run": 4,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 133,
+          "energy_max": 130,
+          "launch_rate": 120,
+          "luck": 124,
+          "money": 133
+        },
+        "money_generated": 2938179141085.39,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 424.74,
+        "run": 1,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 135,
+          "energy_max": 135,
+          "launch_rate": 129,
+          "luck": 133,
+          "money": 134
+        },
+        "money_generated": 5880983460079.64,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 287.95,
+        "run": 2,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 132,
+          "energy_max": 131,
+          "launch_rate": 125,
+          "luck": 127,
+          "money": 131
+        },
+        "money_generated": 2804688628154.87,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 278.46,
+        "run": 3,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 139,
+          "energy_max": 138,
+          "launch_rate": 130,
+          "luck": 135,
+          "money": 138
+        },
+        "money_generated": 9798034916535.8,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 259.89,
+        "run": 4,
+        "seed": 12012026,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 133,
+          "energy_max": 133,
+          "launch_rate": 121,
+          "luck": 127,
+          "money": 132
+        },
+        "money_generated": 3243366115395.96,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 427.74,
+        "run": 1,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 141,
+          "energy_max": 138,
+          "launch_rate": 132,
+          "luck": 135,
+          "money": 140
+        },
+        "money_generated": 11345110575400.5,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 287.95,
+        "run": 2,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 135,
+          "energy_max": 135,
+          "launch_rate": 130,
+          "luck": 133,
+          "money": 134
+        },
+        "money_generated": 5686474927663.66,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 278.46,
+        "run": 3,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 131,
+          "energy_max": 131,
+          "launch_rate": 121,
+          "luck": 126,
+          "money": 130
+        },
+        "money_generated": 2164461891368.46,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 259.89,
+        "run": 4,
+        "seed": 12019945,
+        "strategy": "inversion",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 130,
+          "energy_max": 130,
+          "launch_rate": 118,
+          "luck": 119,
+          "money": 127
+        },
+        "money_generated": 1627658431296.72,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 427.74,
+        "run": 1,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 133,
+          "energy_max": 132,
+          "launch_rate": 128,
+          "luck": 129,
+          "money": 131
+        },
+        "money_generated": 3632540526468.45,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 287.95,
+        "run": 2,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 132,
+          "energy_max": 131,
+          "launch_rate": 117,
+          "luck": 121,
+          "money": 130
+        },
+        "money_generated": 2212155524809.22,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 278.46,
+        "run": 3,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 130,
+          "energy_max": 130,
+          "launch_rate": 116,
+          "luck": 118,
+          "money": 128
+        },
+        "money_generated": 1583103199287.97,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 259.89,
+        "run": 4,
+        "seed": 12012026,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 24,
+        "levels": {
+          "damage": 15,
+          "energy_max": 13,
+          "launch_rate": 3,
+          "luck": 5,
+          "money": 10
+        },
+        "money_generated": 3241.81142903554,
+        "profile": "experto",
+        "recipes": 2,
+        "reputation": 46.08,
+        "run": 1,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_confectioner_knife"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 130,
+          "energy_max": 130,
+          "launch_rate": 121,
+          "luck": 125,
+          "money": 128
+        },
+        "money_generated": 1832598449126.17,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 409.64,
+        "run": 2,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 128,
+          "energy_max": 128,
+          "launch_rate": 116,
+          "luck": 120,
+          "money": 125
+        },
+        "money_generated": 1057969776207.05,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 309.03,
+        "run": 3,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      },
+      {
+        "completed": 120,
+        "levels": {
+          "damage": 130,
+          "energy_max": 130,
+          "launch_rate": 118,
+          "luck": 120,
+          "money": 125
+        },
+        "money_generated": 1431152511183.67,
+        "profile": "experto",
+        "recipes": 20,
+        "reputation": 258.01,
+        "run": 4,
+        "seed": 12019945,
+        "strategy": "potencia",
+        "tool": "tool_crazy_hammer"
+      }
+    ],
+    "runs_per_campaign": 4,
+    "schema": 1,
+    "seed_start": 12012026,
+    "seed_stride": 7919,
+    "seeds_per_cell": 2,
+    "strategies": [
+      "inversion",
+      "potencia"
+    ],
+    "summary": [
+      {
+        "best_day_p10_p50_p90": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "campaigns": 2,
+        "first_run_p10_p50_p90": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "first_win_run_p50_among_winners": 0.0,
+        "profile": "principiante",
+        "strategy": "inversion",
+        "win_rate": 0.0
+      },
+      {
+        "best_day_p10_p50_p90": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "campaigns": 2,
+        "first_run_p10_p50_p90": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "first_win_run_p50_among_winners": 0.0,
+        "profile": "principiante",
+        "strategy": "potencia",
+        "win_rate": 0.0
+      },
+      {
+        "best_day_p10_p50_p90": [
+          120.0,
+          120.0,
+          120.0
+        ],
+        "campaigns": 2,
+        "first_run_p10_p50_p90": [
+          4.0,
+          120.0,
+          120.0
+        ],
+        "first_win_run_p50_among_winners": 2.0,
+        "profile": "competente",
+        "strategy": "inversion",
+        "win_rate": 1.0
+      },
+      {
+        "best_day_p10_p50_p90": [
+          120.0,
+          120.0,
+          120.0
+        ],
+        "campaigns": 2,
+        "first_run_p10_p50_p90": [
+          15.0,
+          120.0,
+          120.0
+        ],
+        "first_win_run_p50_among_winners": 2.0,
+        "profile": "competente",
+        "strategy": "potencia",
+        "win_rate": 1.0
+      },
+      {
+        "best_day_p10_p50_p90": [
+          120.0,
+          120.0,
+          120.0
+        ],
+        "campaigns": 2,
+        "first_run_p10_p50_p90": [
+          120.0,
+          120.0,
+          120.0
+        ],
+        "first_win_run_p50_among_winners": 1.0,
+        "profile": "experto",
+        "strategy": "inversion",
+        "win_rate": 1.0
+      },
+      {
+        "best_day_p10_p50_p90": [
+          120.0,
+          120.0,
+          120.0
+        ],
+        "campaigns": 2,
+        "first_run_p10_p50_p90": [
+          24.0,
+          120.0,
+          120.0
+        ],
+        "first_win_run_p50_among_winners": 2.0,
+        "profile": "experto",
+        "strategy": "potencia",
+        "win_rate": 1.0
+      }
+    ]
+  },
+  "cells": [
+    {
+      "profile": "competente",
+      "strategy": "inversion",
+      "before": {
+        "campaigns": 2,
+        "runs": 8,
+        "win_rate": 1.0,
+        "first_run_completed_median": 62.0,
+        "best_day_median": 120.0,
+        "money_generated_median": 4948021702247.926,
+        "prestige_points_median": 281.265,
+        "recipes_median": 20.0
+      },
+      "after": {
+        "campaigns": 2,
+        "runs": 8,
+        "win_rate": 1.0,
+        "first_run_completed_median": 62.0,
+        "best_day_median": 120.0,
+        "money_generated_median": 4940113131190.29,
+        "prestige_points_median": 284.195,
+        "recipes_median": 20.0
+      }
+    },
+    {
+      "profile": "competente",
+      "strategy": "potencia",
+      "before": {
+        "campaigns": 2,
+        "runs": 8,
+        "win_rate": 1.0,
+        "first_run_completed_median": 120.0,
+        "best_day_median": 120.0,
+        "money_generated_median": 2061698474014.685,
+        "prestige_points_median": 280.275,
+        "recipes_median": 20.0
+      },
+      "after": {
+        "campaigns": 2,
+        "runs": 8,
+        "win_rate": 1.0,
+        "first_run_completed_median": 67.5,
+        "best_day_median": 120.0,
+        "money_generated_median": 1319847328754.385,
+        "prestige_points_median": 289.78,
+        "recipes_median": 20.0
+      }
+    },
+    {
+      "profile": "experto",
+      "strategy": "inversion",
+      "before": {
+        "campaigns": 2,
+        "runs": 8,
+        "win_rate": 1.0,
+        "first_run_completed_median": 120.0,
+        "best_day_median": 120.0,
+        "money_generated_median": 4372174229245.29,
+        "prestige_points_median": 280.275,
+        "recipes_median": 20.0
+      },
+      "after": {
+        "campaigns": 2,
+        "runs": 8,
+        "win_rate": 1.0,
+        "first_run_completed_median": 120.0,
+        "best_day_median": 120.0,
+        "money_generated_median": 4464920521529.811,
+        "prestige_points_median": 283.205,
+        "recipes_median": 20.0
+      }
+    },
+    {
+      "profile": "experto",
+      "strategy": "potencia",
+      "before": {
+        "campaigns": 2,
+        "runs": 8,
+        "win_rate": 1.0,
+        "first_run_completed_median": 120.0,
+        "best_day_median": 120.0,
+        "money_generated_median": 1661615922820.1401,
+        "prestige_points_median": 280.275,
+        "recipes_median": 20.0
+      },
+      "after": {
+        "campaigns": 2,
+        "runs": 8,
+        "win_rate": 1.0,
+        "first_run_completed_median": 72.0,
+        "best_day_median": 120.0,
+        "money_generated_median": 1605380815292.345,
+        "prestige_points_median": 283.205,
+        "recipes_median": 20.0
+      }
+    },
+    {
+      "profile": "principiante",
+      "strategy": "inversion",
+      "before": {
+        "campaigns": 2,
+        "runs": 8,
+        "win_rate": 0.0,
+        "first_run_completed_median": 1.0,
+        "best_day_median": 1.0,
+        "money_generated_median": 2.6781397773907702,
+        "prestige_points_median": 1.5,
+        "recipes_median": 1.0
+      },
+      "after": {
+        "campaigns": 2,
+        "runs": 8,
+        "win_rate": 0.0,
+        "first_run_completed_median": 1.0,
+        "best_day_median": 1.0,
+        "money_generated_median": 2.6781397773907702,
+        "prestige_points_median": 1.5,
+        "recipes_median": 1.0
+      }
+    },
+    {
+      "profile": "principiante",
+      "strategy": "potencia",
+      "before": {
+        "campaigns": 2,
+        "runs": 8,
+        "win_rate": 0.0,
+        "first_run_completed_median": 1.0,
+        "best_day_median": 1.0,
+        "money_generated_median": 2.6781397773907702,
+        "prestige_points_median": 1.5,
+        "recipes_median": 1.0
+      },
+      "after": {
+        "campaigns": 2,
+        "runs": 8,
+        "win_rate": 0.0,
+        "first_run_completed_median": 1.0,
+        "best_day_median": 1.0,
+        "money_generated_median": 2.6781397773907702,
+        "prestige_points_median": 1.5,
+        "recipes_median": 1.0
+      }
+    }
+  ]
+}

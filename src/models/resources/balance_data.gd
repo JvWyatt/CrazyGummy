@@ -16,6 +16,8 @@ extends Resource
 # Multiplicador aplicado a las recompensas mínima/máxima de las recetas para
 # ajustar el balance general de ganancias sin tocar cada receta una por una.
 @export var reward_rebalance_multiplier: float = 1.0
+## Experimento reversible: solo compras, nunca metas, impuestos ni recompensas.
+@export_range(0.01, 10.0, 0.01) var purchase_cost_multiplier: float = 1.30
 # Daño crítico: SIEMPRE multiplica el daño por este valor. No se puede mejorar
 # ni por mejoras del mercado ni por comodines (balance fijo).
 @export var critical_damage_multiplier: float = 1.5

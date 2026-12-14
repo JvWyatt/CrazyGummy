@@ -28,7 +28,14 @@ func _run() -> void:
 	access.initialize({"tickets": 5, "high_water": now, "recovery_at": now})
 	access.set_debug_overrides(false, false, true)
 	main._refresh_access()
-	_check(bar != null and bar.icon != null and bar.visible, "El HUD (ticket con 5 segmentos y icono central) existe y se ve en Básico")
+	_check(bar != null and bar.counter_label != null and bar.visible, "El HUD de tiquete tiene contador central en Básico")
+	_check(bar.counter_label.text == "5/5" and bar.perimeter_length() > 200, "Contador real y perímetro cóncavo, no anillo")
+	for index in range(5):
+		var points: PackedVector2Array = bar.segment_points(index * bar.perimeter_length() / 5.0, (index + 1) * bar.perimeter_length() / 5.0)
+		var length := 0.0
+		for point_index in range(points.size() - 1):
+			length += points[point_index].distance_to(points[point_index + 1])
+		_check(points.size() >= 2 and absf(length - bar.perimeter_length() / 5.0) < 0.01, "Cinco segmentos de igual longitud sobre el contorno")
 	_check(menu.get_node_or_null("CenterVBox/ButtonsVBox/AccessButton") == null and not menu.has_signal("open_premium_requested") and not menu.has_signal("last_result_requested"), "Sin botones de tickets/Premium ni «Último negocio» en el menú")
 	_check(bar.tickets == 5 and bar.recovery_fraction == 0.0 and not bar._shows_badge(), "5 tickets: anillo completo, sin regeneración ni «+»")
 	# Parcial: se vacían de derecha a izquierda y aparece la cuenta atrás.
@@ -115,17 +122,17 @@ func _run() -> void:
 	before = save.get_prestige_points()
 	results._on_continue_pressed()
 	_check(save.get_run_reward("dup:late").is_empty() and not access.claim_prestige_reward("dup:late") and save.get_prestige_points() == before, "Cerrar el resultado sin duplicar caduca la recompensa")
-	# Cerrar el negocio voluntariamente también es perder: consume un ticket y permite duplicar.
+	# Salir voluntariamente no es una derrota: conserva tickets y el incentivo existente.
 	access.set_debug_overrides(false, false, true)
 	access.initialize({"tickets": 4, "high_water": now, "recovery_at": now})
 	var quit_summary := {"run_id": "quit:1", "earned_prestige": 3.0, "completed_orders": 3, "end_reason": "quit", "successful": false}
 	save.register_run_reward("quit:1", 3.0, quit_summary)
 	main._on_run_ended(quit_summary)
-	_check(access.tickets == 3, "Cerrar el negocio voluntariamente consume un ticket")
+	_check(access.tickets == 4, "Cerrar voluntariamente no consume ticket")
 	_check(results.reward_button.visible, "Tras cerrar voluntariamente también se ofrece duplicar")
 	var win_summary := {"run_id": "win:1", "earned_prestige": 3.0, "completed_orders": 100, "end_reason": "quit", "successful": true}
 	main._on_run_ended(win_summary)
-	_check(access.tickets == 3, "Un negocio completado con éxito no consume ticket")
+	_check(access.tickets == 4, "Un negocio completado con éxito no consume ticket")
 	# Solo se ofrece tras perder.
 	var win := {"run_id": "dup:win", "earned_prestige": 9.0, "completed_orders": 9, "end_reason": "success", "successful": true}
 	save.register_run_reward("dup:win", 9.0, win)

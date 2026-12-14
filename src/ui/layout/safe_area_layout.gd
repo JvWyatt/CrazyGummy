@@ -22,7 +22,8 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_update_layout)
 	_update_layout.call_deferred()
 
-func _update_layout() -> void:
+## También sirve a barras dinámicas de CanvasLayer con layout propio.
+func get_safe_insets() -> Vector4:
 	var insets := preview_insets
 	if OS.has_feature("android") or OS.has_feature("ios"):
 		var safe := Rect2(DisplayServer.get_display_safe_area())
@@ -32,7 +33,14 @@ func _update_layout() -> void:
 			var start: Vector2 = inverse * safe.position
 			var end: Vector2 = inverse * safe.end
 			insets = Vector4(maxf(start.x, 0), maxf(start.y, 0), maxf(viewport_rect.end.x - end.x, 0), maxf(viewport_rect.end.y - end.y, 0))
-	for control: Control in _base_offsets:
+	return insets
+
+func _update_layout() -> void:
+	var insets := get_safe_insets()
+	for control: Control in _base_offsets.keys():
+		if not is_instance_valid(control):
+			_base_offsets.erase(control)
+			continue
 		if control.has_method("update_safe_area"):
 			control.update_safe_area(insets)
 			continue

@@ -1,0 +1,49 @@
+Inspección de exclusiones de publicación (solo lectura)
+Comando: grep -RniE "admob|googlemobileads|billing|in_app|purchase|restorepurchase|cloud|firebase|https?://|HTTPRequest" src project.godot export_presets.cfg
+--- coincidencias ---
+src/services/save_manager.gd:178:func purchase_prestige_level(upgrade_id: String, amount: float) -> bool:
+src/services/game_manager.gd:109:var last_skip_purchase_day: int = 0
+src/services/game_manager.gd:328:	return StatsManager.purchase_cost(maxf(2.0, ceilf(get_order_target_for(current_order + 1) * factor)))
+src/services/game_manager.gd:334:	return StatsManager.purchase_cost(maxf(2.0, ceilf(get_order_target_for(current_order + 1) * 0.12)) * pow(2.0, maxi(paid, 0)))
+src/services/game_manager.gd:357:	if last_skip_purchase_day > 0 and day - last_skip_purchase_day < HOLIDAY_COOLDOWN_DAYS:
+src/services/game_manager.gd:392:			last_skip_purchase_day = current_order + 1
+src/services/game_manager.gd:429:	return StatsManager.purchase_cost(maxf(3.0, ceilf(get_order_target_for(current_order + 1) * 0.20)) * pow(2.0, maxi(paid, 0)))
+src/services/game_manager.gd:477:	last_skip_purchase_day = 0
+src/services/game_manager.gd:970:		"last_skip_purchase_day": last_skip_purchase_day,
+src/services/game_manager.gd:1084:	last_skip_purchase_day = maxi(0, int(snapshot.get("last_skip_purchase_day", 0)))
+src/services/session_access.gd:23:var simulated_purchase := false
+src/services/session_access.gd:58:	simulated_purchase = bool(profile.get("simulated_premium", false))
+src/services/session_access.gd:59:	_simulated_receipt = bool(profile.get("simulated_receipt", simulated_purchase))
+src/services/session_access.gd:75:	return {"version": 2, "simulated_premium": simulated_purchase, "simulated_receipt": _simulated_receipt,
+src/services/session_access.gd:103:	premium = simulated_purchase if _premium_override < 0 else _premium_override == 1
+src/services/session_access.gd:112:	var previous := [simulated_purchase, _simulated_receipt, _premium_override]
+src/services/session_access.gd:113:	simulated_purchase = true
+src/services/session_access.gd:120:		simulated_purchase = previous[0]
+src/services/session_access.gd:133:	var previous := [simulated_purchase, _premium_override]
+src/services/session_access.gd:134:	simulated_purchase = false
+src/services/session_access.gd:139:		simulated_purchase = previous[0]
+src/services/stats_manager.gd:564:	return int(purchase_cost(price * _capped(card_tool_price_multiplier + milestone_sum("build_price"), "tool_price"), 1.0))
+src/services/stats_manager.gd:567:	return int(purchase_cost(price * _capped(card_recipe_price_multiplier + milestone_sum("build_price"), "recipe_price"), 1.0))
+src/services/stats_manager.gd:570:func purchase_cost(base_cost: float, step: float = 0.01) -> float:
+src/services/stats_manager.gd:571:	var factor := _finite_value(balance.purchase_cost_multiplier, 1.30, 0.01, 10.0)
+src/services/stats_manager.gd:659:	return purchase_cost(raw * _capped(card_upgrade_price_multiplier + milestone_sum("upgrade_price"), "upgrade_price"), 1.0)
+src/services/stats_manager.gd:1232:	return purchase_cost(_bounded_exp(logarithm, balance.numeric_limit))
+src/services/stats_manager.gd:1263:	if SaveManager.purchase_prestige_level(upgrade_id, cost):
+src/audio/audio_catalog.gd:49:	"purchase": ["ui", -5.0],
+src/audio/audio_catalog.gd:53:	"prestige_purchase": ["prestige", -5.0],
+src/audio/audio_catalog.gd:91:	"achievement": 100, "prestige_purchase": 120, "special_order": 120,
+src/audio/audio_catalog.gd:119:	"achievement": 1.0, "bonus_start": 1.0, "special_order": 1.0, "prestige_purchase": 0.8,
+src/ui/modals/prestige_shop_modal.gd:109:		SoundManager.play_event("prestige_purchase")
+src/ui/modals/run_upgrade_modal.gd:174:			_after_purchase()
+src/ui/modals/run_upgrade_modal.gd:195:			SoundManager.play_event("purchase")
+src/ui/modals/run_upgrade_modal.gd:196:			_after_purchase()
+src/ui/modals/run_upgrade_modal.gd:210:func _after_purchase() -> void:
+src/ui/modals/run_upgrade_modal.gd:466:	SoundManager.play_event("unlock" if mandatory else "purchase")
+src/ui/modals/run_upgrade_modal.gd:609:		SoundManager.play_event("purchase")
+src/models/resources/balance_data.gd:20:@export_range(0.01, 10.0, 0.01) var purchase_cost_multiplier: float = 1.30
+export_presets.cfg:53:package/show_in_app_library=true
+--- conclusión ---
+Las coincidencias son compras internas del juego (prestigio, mercado, mejoras), eventos de audio,
+el multiplicador central de costes y un ajuste de exportación `show_in_app_library`. No hay
+integración de proveedores publicitarios comerciales, módulos Billing/Google Play In-app,
+compras ni restauración reales, sincronización en la nube ni llamadas HTTP de red.

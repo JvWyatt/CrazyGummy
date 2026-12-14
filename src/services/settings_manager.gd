@@ -30,6 +30,8 @@ func _ready() -> void:
 # Guarda en disco refrescando 0.5s después del último cambio (así mover el
 # slider no escribe el archivo 60 veces por segundo mientras se arrastra).
 func _process(delta: float) -> void:
+	if get_tree().get_first_node_in_group("temporary_debug_session") != null:
+		return
 	if not _save_pending:
 		return
 	_save_timer -= delta
@@ -39,6 +41,10 @@ func _process(delta: float) -> void:
 
 # Fuerza el guardado inmediato al cerrar/poner en segundo plano el juego.
 func _notification(what: int) -> void:
+	if what not in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED] or not is_inside_tree():
+		return
+	if get_tree().get_first_node_in_group("temporary_debug_session") != null:
+		return
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
 		if _save_pending:
 			_save_pending = false
@@ -148,3 +154,15 @@ func _apply_volume(bus_name: String, linear: float) -> void:
 func _request_save() -> void:
 	_save_pending = true
 	_save_timer = SAVE_DEBOUNCE
+
+## Snapshot independiente, sin tocar disco; usado por el sandbox de desarrollo.
+func capture_debug_settings() -> Dictionary:
+	return {"text": _cfg.encode_to_text(), "pending": _save_pending, "timer": _save_timer}
+
+func restore_debug_settings(snapshot: Dictionary) -> void:
+	_cfg = ConfigFile.new()
+	_cfg.parse(str(snapshot.get("text", "")))
+	_save_pending = bool(snapshot.get("pending", false))
+	_save_timer = float(snapshot.get("timer", 0.0))
+	_apply_audio()
+	cosmetics_changed.emit()

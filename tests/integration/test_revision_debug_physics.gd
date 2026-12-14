@@ -54,7 +54,7 @@ func _run() -> void:
 	# B1: el precio depende del coste base y su crecimiento, no de la meta del día.
 	session.edit_resource("run", "damage", "base_cost", 40.0)
 	var damage_def: RunUpgradeData = stats.run_upgrade_definitions["damage"]
-	var expected_cost: float = roundf(maxf(damage_def.cost_floor, ceilf(damage_def.base_cost * pow(damage_def.cost_growth, 3.0))))
+	var expected_cost: float = roundf(maxf(damage_def.cost_floor, ceilf(damage_def.base_cost * pow(damage_def.cost_growth, 3.0))) * stats.balance.purchase_cost_multiplier)
 	_check(is_equal_approx(stats.get_run_upgrade_cost("damage"), expected_cost), "Precio base y escalado reales")
 	session.set_upgrade_level("good_fortune", 2, true)
 	_check(is_equal_approx(stats.get_final_jackpot_bonus(), stats.balance.base_jackpot_chance + 2 * stats.balance.prestige_jackpot_bonus_per_level), "Prestigio temporal recalcula probabilidad real")

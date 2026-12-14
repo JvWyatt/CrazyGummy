@@ -38,7 +38,10 @@ func _scan(directory: String) -> void:
 			# El patrón negativo de identidad visible es deliberado, no una API vieja.
 			if path == "res://tests/integration/test_theme_migration.gd" and line.contains("_legacy_words.compile"):
 				continue
-			_check(obsolete.search(line) == null, "Nombre obsoleto en " + path + ": " + line)
+			# APIs estándar String.get_slice / Array.slice no son terminología de
+			# gameplay. Normalizar solo las llamadas, no omitir la línea completa.
+			var semantic_line := line.replace(".get_slice(", ".string_part(").replace(".slice(", ".array_part(")
+			_check(obsolete.search(semantic_line) == null, "Nombre obsoleto en " + path + ": " + line)
 		for match_result: RegExMatch in references.search_all(text):
 			var resource_path: String = match_result.get_string(1)
 			_check(ResourceLoader.exists(resource_path), "Referencia inexistente: " + resource_path + " en " + path)

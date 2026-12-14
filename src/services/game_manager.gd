@@ -325,13 +325,13 @@ func _roll_offers(excluded: Array) -> void:
 
 func get_offer_price(offer_id: String) -> float:
 	var factor: float = float(ShopOffers.find(offer_id).get("price", 1.0))
-	return maxf(2.0, ceilf(get_order_target_for(current_order + 1) * factor))
+	return StatsManager.purchase_cost(maxf(2.0, ceilf(get_order_target_for(current_order + 1) * factor)))
 
 func get_reroll_price() -> float:
 	if shop_rerolls == 0 and StatsManager.has_perk("perk_regateo"):
 		return 0.0
 	var paid: int = shop_rerolls - (1 if StatsManager.has_perk("perk_regateo") else 0)
-	return maxf(2.0, ceilf(get_order_target_for(current_order + 1) * 0.12)) * pow(2.0, maxi(paid, 0))
+	return StatsManager.purchase_cost(maxf(2.0, ceilf(get_order_target_for(current_order + 1) * 0.12)) * pow(2.0, maxi(paid, 0)))
 
 func reroll_offers() -> bool:
 	if not spend_run_money(get_reroll_price()):
@@ -426,7 +426,7 @@ func get_card_reroll_price() -> float:
 	if card_rerolls_today == 0 and StatsManager.has_perk("perk_baraja"):
 		return 0.0
 	var paid: int = card_rerolls_today - (1 if StatsManager.has_perk("perk_baraja") else 0)
-	return maxf(3.0, ceilf(get_order_target_for(current_order + 1) * 0.20)) * pow(2.0, maxi(paid, 0))
+	return StatsManager.purchase_cost(maxf(3.0, ceilf(get_order_target_for(current_order + 1) * 0.20)) * pow(2.0, maxi(paid, 0)))
 
 # --- Recetario ----------------------------------------------------------------
 func get_recipe_slots() -> int:

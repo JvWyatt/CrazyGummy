@@ -1,0 +1,20 @@
+Compilación de desarrollo reexportada: 2026-12-14
+Ruta: /tmp/opencode/CrazyGummy-stabilization-debug.apk
+Tamaño: 54M
+SHA-256: 74865a22d7ec5bf90a04c35b8f4edfd256c107d2c19c3fef528979158b0fbbe2
+Comando: /home/jvwyatt/snap/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --export-debug Android /tmp/opencode/CrazyGummy-stabilization-debug.apk
+Resultado: exportación completada y APK firmado en modo Debug; ver registro final-apk-export.log.
+Godot: 4.7.2.stable.official.ed1daf0bf
+
+aapt dump badging:
+package: name='com.crazyfruit.game' versionCode='4' versionName='0.6' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+sdkVersion:'24'
+targetSdkVersion:'36'
+application-label:'Crazy Gummy'
+native-code: 'arm64-v8a'
+
+Bibliotecas incluidas:
+lib/arm64-v8a/libc++_shared.so
+lib/arm64-v8a/libgodot_android.so
+
+No se realizó empaquetado de producción ni publicación.

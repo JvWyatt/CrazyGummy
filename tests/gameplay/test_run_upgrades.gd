@@ -28,7 +28,7 @@ func _offer_ids(upgrade_id: String, tier: int) -> Array:
 func _expected_cost(upgrade_id: String, level: int, discount: float) -> float:
 	var def: RunUpgradeData = stats.run_upgrade_definitions[upgrade_id]
 	var raw: float = maxf(def.cost_floor, ceilf(def.base_cost * pow(def.cost_growth, float(level))))
-	return roundf(raw * discount)
+	return roundf(raw * discount * stats.balance.purchase_cost_multiplier)
 
 func _fresh() -> void:
 	game.start_new_run()

@@ -1,0 +1,7 @@
+Hallazgo de auditoría independiente: presunto cambio de recompensas/dificultad en eventos especiales.
+Resolución: no es un cambio de balance. `git diff -U0 -- src/models/catalogs/day_orders.gd`
+(evidencia day_orders_diff.txt) muestra únicamente cambios en los textos `rule`: se alinean
+con los valores `effects` que ya existían en la versión base. No aparece ninguna línea
+`"effects"` en el diff; por tanto no cambiaron multiplicadores de dinero, tiempos ni ritmo.
+Impacto: solo claridad documental; no requiere revertir ni revalidar el balance.
+Decisión registrada para REQ-197, REQ-210 y REQ-231..236.

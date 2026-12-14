@@ -27,6 +27,21 @@ var _reward_lookup: Callable
 var _reward_claim: Callable
 var _profile_writer: Callable
 var ads_enabled := true
+var ad_online := true
+var ad_available := true
+
+## Entorno LOCAL del simulador; no consulta red ni proveedor comercial.
+func set_ad_environment(online: bool, available: bool) -> void:
+	ad_online = online
+	ad_available = available
+	cancel_pending()
+	tickets_changed.emit(tickets, is_unlimited())
+
+func ad_unavailable_reason() -> String:
+	if premium: return "Premium no muestra anuncios."
+	if not ad_online: return "Sin conexión (simulada). No se concedió recompensa."
+	if not ad_available or not ads_enabled: return "Anuncio no disponible (simulado). Inténtalo de nuevo."
+	return ""
 var tickets := MAX_TICKETS
 var _clock: Callable = func() -> int: return int(Time.get_unix_time_from_system())
 var _high_water := 0
@@ -72,12 +87,14 @@ func set_debug_overrides(unlimited: bool, premium_demo: bool, enable_ads: bool) 
 	tickets_changed.emit(tickets, is_unlimited())
 
 func debug_policy() -> Dictionary:
-	return {"unlimited": infinite_tickets, "premium_override": _premium_override, "ads": ads_enabled}
+	return {"unlimited": infinite_tickets, "premium_override": _premium_override, "ads": ads_enabled, "online": ad_online, "available": ad_available}
 
 func restore_debug_policy(policy: Dictionary) -> void:
 	infinite_tickets = bool(policy.get("unlimited", false))
 	_premium_override = int(policy.get("premium_override", -1))
 	ads_enabled = bool(policy.get("ads", true))
+	ad_online = bool(policy.get("online", true))
+	ad_available = bool(policy.get("available", true))
 	_update_premium()
 	cancel_pending()
 	tickets_changed.emit(tickets, is_unlimited())
@@ -195,7 +212,7 @@ func register_run_end(run_id: String, defeated: bool, _duration: float) -> bool:
 ## Hasta entonces AccessModal muestra un panel vacío cerrable con X.
 func request_ad(kind: String, run_id: String = "") -> String:
 	refresh()
-	if premium or not ads_enabled or not _pending.is_empty():
+	if premium or not ads_enabled or not ad_online or not ad_available or not _pending.is_empty():
 		return ""
 	if kind == REWARDED:
 		if is_unlimited() or tickets >= MAX_TICKETS:

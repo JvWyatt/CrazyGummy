@@ -1,0 +1,16 @@
+diff --git a/src/models/catalogs/day_orders.gd b/src/models/catalogs/day_orders.gd
+index 1dc8ae5..79444c1 100644
+--- a/src/models/catalogs/day_orders.gd
++++ b/src/models/catalogs/day_orders.gd
+@@ -9 +9 @@ const ORDERS: Array[Dictionary] = [
+-	{"id": "lluvia", "name": "Lluvia de azúcar", "rule": "El doble de terrones de azúcar · ganancias +50%",
++	{"id": "lluvia", "name": "Lluvia de azúcar", "rule": "El doble de terrones de azúcar · ganancias +30%",
+@@ -11 +11 @@ const ORDERS: Array[Dictionary] = [
+-	{"id": "hora_punta", "name": "Hora punta", "rule": "15 s menos · muchos más cubos · ganancias +30%",
++	{"id": "hora_punta", "name": "Hora punta", "rule": "10 s menos · ritmo +80% · ganancias +18%",
+@@ -13 +13 @@ const ORDERS: Array[Dictionary] = [
+-	{"id": "gelatina_dura", "name": "Gelatina dura", "rule": "Cubos 40% más duros · ganancias +70%",
++	{"id": "gelatina_dura", "name": "Gelatina dura", "rule": "Cubos 40% más duros · ganancias +42%",
+@@ -17 +17 @@ const ORDERS: Array[Dictionary] = [
+-	{"id": "turno_largo", "name": "Turno agotador", "rule": "25% menos resistencia · ganancias +55%",
++	{"id": "turno_largo", "name": "Turno agotador", "rule": "25% menos resistencia · ganancias +33%",

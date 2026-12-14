@@ -1,0 +1,13 @@
+Resolución consolidada de la auditoría final independiente.
+Informe completo: docs/audits/stabilization/final_independent_audit.md
+
+- Consumo de tiquetes: solo `end_reason == "failed"`; victoria y salida voluntaria no consumen.
+  Código: src/app/main.gd:428-436. Evidencia automática: suite final. Validación Android: guía de teléfono.
+- Revisión con 0 tiquetes: no se reproduce; review_browser.gd:123-126 fija 5 tiquetes antes de iniciar.
+  Detalle: review_ticket_order_check.txt.
+- Eventos especiales: day_orders.gd solo alineó textos con effects preexistentes; sin cambio de balance.
+  Detalle: day_orders_diff.txt y day_orders_decision.txt.
+- Scrim Debug: bloquea la UI subyacente solo mientras el Debug está abierto; CERRAR lo retira.
+  Validar en teléfono que tras CERRAR la interfaz principal responde.
+- Exclusiones: sin SDK comercial de ads, Billing, compras/restauración reales ni red.
+  Detalle: exclusions_check.txt.
