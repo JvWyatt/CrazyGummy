@@ -28,21 +28,21 @@ func _run() -> void:
 	access.initialize({"tickets": 5, "high_water": now, "recovery_at": now})
 	access.set_debug_overrides(false, false, true)
 	main._refresh_access()
-	_check(bar != null and bar.icon != null and bar.visible, "El HUD circular (icono + anillo) existe y se ve en Básico")
+	_check(bar != null and bar.count_label != null and bar.visible, "El HUD (ticket con 5 segmentos y número central) existe y se ve en Básico")
 	_check(menu.get_node_or_null("CenterVBox/ButtonsVBox/AccessButton") == null and not menu.has_signal("open_premium_requested") and not menu.has_signal("last_result_requested"), "Sin botones de tickets/Premium ni «Último negocio» en el menú")
-	_check(bar.tickets == 5 and bar.recovery_fraction == 0.0 and not bar._shows_badge(), "5 tickets: anillo completo, sin regeneración ni «+»")
+	_check(bar.count_label.text == "5" and bar.recovery_fraction == 0.0 and not bar._shows_badge(), "5 tickets: anillo completo, sin regeneración ni «+»")
 	# Parcial: se vacían de derecha a izquierda y aparece la cuenta atrás.
 	access.register_run_end("loss:1", true, 10.0)
 	access.register_run_end("loss:2", true, 10.0)
 	main._refresh_access()
-	_check(access.tickets == 3 and bar.tickets == 3 and bar.time_text() == "30:00" and bar.recovery_fraction == 0.0, "3 tickets: contador 3 y 30:00 para el siguiente")
+	_check(access.tickets == 3 and bar.count_label.text == "3" and bar.time_text() == "30:00" and bar.recovery_fraction == 0.0, "3 tickets: contador 3 y 30:00 para el siguiente")
 	now += 1799
 	main._refresh_access()
 	_check(bar.time_text() == "00:01" and access.tickets == 3 and bar.recovery_fraction > 0.99, "Cuenta atrás hasta el límite exacto; el segmento casi lleno")
 	now += 1
 	access.refresh()
 	main._refresh_access()
-	_check(access.tickets == 4 and bar.tickets == 4 and bar.time_text() == "30:00", "Se recupera uno y el HUD se actualiza")
+	_check(access.tickets == 4 and bar.count_label.text == "4" and bar.time_text() == "30:00", "Se recupera uno y el HUD se actualiza")
 	# Cerrar y reabrir: el progreso parcial no se reinicia.
 	now += 900
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(access.capture_profile()))
@@ -54,7 +54,7 @@ func _run() -> void:
 	for index in 4:
 		access.register_run_end("zero:%d" % index, true, 1.0)
 	main._refresh_access()
-	_check(access.tickets == 0 and bar.tickets == 0 and bar._shows_badge() and not access.can_start_run(), "0 tickets: contador 0, «+» destacado y no se puede jugar")
+	_check(access.tickets == 0 and bar.count_label.text == "0" and bar._shows_badge() and not access.can_start_run(), "0 tickets: contador 0, «+» destacado y no se puede jugar")
 	# El «+» abre el panel con las dos opciones.
 	bar.pressed.emit()
 	_check(main.access_modal.visible and main.access_modal._action.visible and main.access_modal._premium_button.visible, "tocar el HUD abre el panel con anuncio y Premium")

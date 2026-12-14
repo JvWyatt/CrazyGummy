@@ -76,13 +76,13 @@ func _ready() -> void:
 	# HUD de tickets de la cabecera; al tocarlo abre el panel de tickets (tiempo y anuncio).
 	ticket_bar = preload("res://src/ui/components/ticket_bar.gd").new()
 	ticket_bar.name = "TicketBar"
-	# HUD circular de tickets: en la cabecera, pegado al botón de ayuda y centrado con él.
+	# HUD de tickets con forma de ticket: en la cabecera, pegado al botón de ayuda y centrado con él.
 	add_child(ticket_bar)
 	ticket_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	ticket_bar.offset_right = -88.0
-	ticket_bar.offset_left = -156.0
-	ticket_bar.offset_top = 54.0
-	ticket_bar.offset_bottom = 122.0
+	ticket_bar.offset_left = -180.0
+	ticket_bar.offset_top = 57.0
+	ticket_bar.offset_bottom = 119.0
 	ticket_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	ticket_bar.pressed.connect(func():
 		SoundManager.play_click()
