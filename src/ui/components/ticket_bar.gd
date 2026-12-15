@@ -62,7 +62,8 @@ func update_state(new_tickets: int, new_unlimited: bool, seconds: int) -> void:
 	seconds_left = maxi(seconds, 0)
 	recovery_fraction = 0.0 if (unlimited or tickets >= MAX_TICKETS) else clampf(1.0 - float(seconds_left) / 1800.0, 0.0, 1.0)
 	icon.self_modulate = Color.WHITE if (unlimited or tickets > 0) else Color(0.55, 0.45, 0.7, 0.75)
-	tooltip_text = "Tickets ilimitados" if unlimited else "Tickets: %d de %d" % [tickets, MAX_TICKETS]
+	# Sin tooltip emergente: es un botón de interfaz. El estado queda para lectores de pantalla.
+	accessibility_name = "Tickets ilimitados" if unlimited else "Tickets: %d de %d" % [tickets, MAX_TICKETS]
 	# El «+» se destaca con un latido suave mientras no queden tickets.
 	set_process(_shows_badge())
 	if previous != tickets and is_inside_tree() and is_visible_in_tree():

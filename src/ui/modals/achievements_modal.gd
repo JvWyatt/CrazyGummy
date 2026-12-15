@@ -152,8 +152,6 @@ func _add_trail_picker() -> void:
 		var selected: bool = SettingsManager.get_trail() == entry["id"]
 		button.theme_type_variation = &"PrimaryButton" if selected else &"Button"
 		button.text = str(entry["name"]) if owned else "Bloqueado"
-		if not owned:
-			button.tooltip_text = "Se gana con «%s»" % AchievementManager.get_definition(entry["achievement"]).get("name", "")
 		button.pressed.connect(func():
 			SettingsManager.set_trail(entry["id"])
 			SoundManager.play_event("trail_select")

@@ -98,6 +98,11 @@ func set_chips(chips: Array, replace_info: bool = true) -> void:
 	_chips_replace_info = replace_info
 	_apply_texts()
 
+## Texto de efecto destacado (mismo estilo que las opciones de especialización).
+func highlight_info(color: Color = EffectChips.GOOD) -> void:
+	info_label.theme_type_variation = &"HudSmall"
+	info_label.add_theme_color_override("font_color", color)
+
 func set_art(texture: Texture2D, flip: bool = false) -> void:
 	art_rect.texture = texture
 	art_rect.flip_h = flip
@@ -117,14 +122,7 @@ func _apply_texts() -> void:
 	if use_chips:
 		EffectChips.fill(chips_box, _chips, 24.0)
 	tooltip_text = ""
-	var description: String = _title + "\n" + _info
-	if has_meta("item_id") and not str(get_meta("item_id")).begins_with("tool_"):
-		description += "\nReceta: al ponerla en producción pueden aparecer sus cubos. Rómpelos para producir gomitas y ganar dinero."
-		for key: String in RecipeTraits.of(str(get_meta("item_id"))):
-			description += "\n" + str(ShopHelpText.RECIPE[key])
-	elif has_meta("item_id"):
-		description += "\nHerramienta: su potencia determina el daño de tus golpes y su rasgo añade el beneficio descrito al equiparla."
-	ShopIconHelp.bind(art_rect, "Por descubrir: desbloquea la receta o herramienta anterior para consultar sus beneficios." if is_locked else description)
+	ShopIconHelp.bind(art_rect, "Por descubrir: desbloquea el anterior." if is_locked else "%s: %s" % [_title, _info])
 
 func _show(label: Label, text: String) -> void:
 	label.text = text

@@ -51,7 +51,7 @@ func _helpers(node: Node) -> Array[ShopIconHelp]:
 func _test_icon(help: ShopIconHelp, id: String) -> void:
 	tested_icons += 1
 	var failures_before := failures
-	_check(help.help_text.length() > 35, id + ": descripción informativa")
+	_check(help.help_text.length() >= 15 and help.help_text.length() <= ShopHelpText.MAX_LENGTH and not "\n" in help.help_text, id + ": descripción breve (una frase) e informativa")
 	var ancestor := help.target.get_parent()
 	while ancestor != null:
 		if ancestor is ScrollContainer:
@@ -72,7 +72,7 @@ func _test_icon(help: ShopIconHelp, id: String) -> void:
 		var rect := help.popup.get_global_rect()
 		_check(Rect2(Vector2.ZERO, Vector2(host.size)).grow(1).encloses(rect), id + ": texto dentro del viewport")
 		_check(not rect.intersects(help.target.get_global_rect()), id + ": no tapa el icono consultado")
-		_check(help.popup.get_node("Text").get_line_count() == help.popup.get_node("Text").get_visible_line_count(), id + ": sin líneas recortadas")
+		_check(help.popup.get_node("Text").get_line_count() == help.popup.get_node("Text").get_visible_line_count() and help.popup.get_node("Text").get_line_count() <= 3, id + ": sin recortes y como máximo 3 líneas")
 		# Cerrar justo encima del botón comprar nunca debe activarlo.
 		var row := help.target.get_parent()
 		while row != null and not "action_button" in row:
@@ -192,6 +192,29 @@ func _run() -> void:
 		market.show()
 		market.tabs.current_tab = 0
 		await _settle()
+	# Clic de PC: con emulate_touch_from_mouse llegan un toque y un ratón REAL por cada gesto.
+	var pc_help: ShopIconHelp = market.offers_list.get_child(1).art_rect.get_node("ShopIconHelp")
+	var pc_point: Vector2 = pc_help.target.get_global_rect().get_center()
+	for down in [true, false]:
+		var pc_touch := InputEventScreenTouch.new()
+		pc_touch.position = pc_point
+		pc_touch.pressed = down
+		host.push_input(pc_touch, true)
+		var pc_mouse := InputEventMouseButton.new()
+		pc_mouse.position = pc_point
+		pc_mouse.button_index = MOUSE_BUTTON_LEFT
+		pc_mouse.pressed = down
+		host.push_input(pc_mouse, true)
+	await _settle()
+	_check(pc_help.is_open(), "Clic de PC (toque + ratón real) abre y mantiene la ayuda")
+	pc_help.dismiss()
+	# Los botones de interfaz y navegación no muestran tooltip emergente y siguen siendo botones.
+	var buttons := 0
+	for container: Node in [market, prestige]:
+		for node: Node in container.find_children("*", "Button", true, false):
+			buttons += 1
+			_check(node.tooltip_text.is_empty(), "Botón sin tooltip: " + str(node.get_path()))
+	_check(buttons > 10, "Se inspeccionaron los botones de las tiendas")
 	# Arrastrar desde un icono no abre ayuda; desplazar/ocultar la tienda la cierra.
 	var source: Control = market.offers_list.get_child(1).art_rect
 	var source_help: ShopIconHelp = source.get_node("ShopIconHelp")

@@ -183,7 +183,7 @@ func _make_offer_row(index: int) -> ShopRow:
 	row.setup(data["name"], data["desc"], "", KIND_TAGS[ShopOffers.kind_of(offer_id)])
 	row.set_art(ICONS.texture(ShopOffers.icon_key(offer_id)))
 	row.set_chips(EffectChips.from_offer_effects(data["effects"]))
-	ShopIconHelp.bind(row.art_rect, "%s · %s\n%s\n%s" % [data["name"], KIND_TAGS[ShopOffers.kind_of(offer_id)], data["desc"], ShopHelpText.effects_summary(data["effects"])])
+	ShopIconHelp.bind(row.art_rect, "%s: %s" % [data["name"], data["desc"]])
 	if offer["sold"]:
 		row.action_button.text = "COMPRADO"
 		row.action_button.disabled = true
@@ -227,7 +227,7 @@ func _rebuild_upgrade_shop(upgrade_keys: Array = []) -> void:
 			card.name = "Upgrade_" + str(key)
 			card.name_label.text = def.name
 			card.set_art(ICONS.texture(str(UPGRADE_ICONS.get(key, "power"))))
-			ShopIconHelp.bind(card.art_rect, def.name + "\n" + ShopHelpText.icon(str(UPGRADE_ICONS[key])) + "\nDura este negocio. Cada cinco niveles eliges una especialización.")
+			ShopIconHelp.bind(card.art_rect, ShopHelpText.icon(str(UPGRADE_ICONS[key])))
 			card.action_button.pressed.connect(_on_buy_upgrade.bind(str(key)))
 			items_container.add_child(card)
 			_upgrade_rows[key] = {"card": card, "subtitle_lbl": card.subtitle_label, "buy_btn": card.action_button, "desc_lbl": card.info_label, "bar": card.bar}
@@ -269,7 +269,7 @@ func _update_upgrade_row(key: String) -> void:
 		var option: RunUpgradeMilestone = entry["option"]
 		var spec: Dictionary = UpgradeSpecializations.find(str(entry["id"]))
 		var rank: int = int(entry["rank"])
-		var tip: String = "%s%s\n%s\n%s" % [spec["title"], "" if rank <= 1 else " · " + UpgradeSpecializations.roman(rank), UpgradeSpecializations.describe(spec, 1) if rank <= 1 else _total_text(spec, rank), ShopHelpText.effects_summary(spec["effects"])]
+		var tip: String = "%s%s: %s" % [spec["title"], "" if rank <= 1 else " " + UpgradeSpecializations.roman(rank), UpgradeSpecializations.describe(spec, 1) if rank <= 1 else _total_text(spec, rank).replace("\n", ", ")]
 		chosen_entries.append({"texture": ICONS.texture(str(option.get_meta("icon_key"))), "tip": tip})
 	card.set_chosen(chosen_entries)
 	# Nivel total en la esquina; la barra solo mide el avance hasta la próxima especialización.
@@ -282,7 +282,7 @@ func _update_upgrade_row(key: String) -> void:
 	var choice_next: bool = pending or (cycle == UpgradeSpecializations.CHOICE_EVERY - 1 and not StatsManager.get_choice_pool(key, next_tier).is_empty())
 	var hint: String = "Elige una especialización pendiente" if pending else "Especialización en el nivel %d" % next_tier
 	row["bar"].set_progress(UpgradeSpecializations.CHOICE_EVERY if pending else cycle, choice_next, hint)
-	ShopIconHelp.bind(card.bar, hint + "\nLos cinco tramos cuentan niveles hasta la próxima especialización. El rombo anuncia una elección que añade un beneficio durante este negocio.")
+	ShopIconHelp.bind(card.bar, hint + ": cada cinco niveles eliges un beneficio extra.")
 	row["desc_lbl"].visible = false
 	card.remove_theme_stylebox_override("panel")
 	var button: Button = row["buy_btn"]
@@ -299,16 +299,18 @@ func _update_upgrade_row(key: String) -> void:
 	else:
 		var chips: Array = preview.get("chips", [])
 		for chip: Dictionary in chips:
-			var explanation: String = ShopHelpText.icon(str(chip["icon"]))
+			# El chip muestra «antes → después»; la ayuda dice la característica y cuánto cambia.
+			var value: String = ShopHelpText.delta(str(chip["text"]))
+			var explanation: String = ShopHelpText.icon_with_value(str(chip["icon"]), value)
 			if key == "damage" and chip["icon"] == "stat_hardness":
-				explanation = "Golpes necesarios para romper el cubo más duro disponible. Menos golpes significa producir esa gomita más rápido."
+				explanation = "Golpes para romper el cubo más duro %s." % value
 			elif key == "energy_max":
-				explanation = "Golpes disponibles por día según tu resistencia y el coste de cada golpe. Más golpes permiten romper más cubos."
+				explanation = "Golpes disponibles por día %s." % value
 			elif key == "money":
-				explanation = "Premio medio estimado por cubo de la receta más avanzada disponible, antes y después de comprar la mejora."
+				explanation = "Premio medio por cubo %s." % value
 			elif key == "launch_rate":
-				explanation = "Cubos estimados que aparecen durante un día, antes y después de la mejora. Más cubos ofrecen más oportunidades de producir."
-			chip["help"] = str(chip["text"]) + "\n" + explanation
+				explanation = "Cubos por día %s." % value
+			chip["help"] = explanation
 		card.show_chips(chips)
 	var cost: float = StatsManager.get_run_upgrade_cost(key)
 	button.text = "$" + UiTheme.format_money(cost)
@@ -330,7 +332,7 @@ func _pending_tier(key: String) -> int:
 func _offer_icons(key: String, tier: int) -> Array:
 	var icons: Array = []
 	for offer: RunUpgradeMilestone in StatsManager.get_choice_offers(key, tier):
-		icons.append({"texture": ICONS.texture(str(offer.get_meta("icon_key"))), "tip": offer.title + "\n" + offer.desc + "\n" + ShopHelpText.effects_summary(offer.effects)})
+		icons.append({"texture": ICONS.texture(str(offer.get_meta("icon_key"))), "tip": "%s: %s" % [offer.title, offer.desc.replace("\n", ", ")]})
 	return icons
 
 # Actualiza los valores finales también al cambiar herramientas, comodines o prestigio.
@@ -390,7 +392,7 @@ func _open_path_picker(upgrade_id: String, tier: int, mandatory: bool) -> void:
 	title_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	title_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	title_row.add_child(title_icon)
-	ShopIconHelp.bind(title_icon, def.name + "\n" + ShopHelpText.icon(str(UPGRADE_ICONS[upgrade_id])))
+	ShopIconHelp.bind(title_icon, ShopHelpText.icon(str(UPGRADE_ICONS[upgrade_id])))
 	var title := Label.new()
 	title.name = "PickerTitle"
 	title.text = "%s · Nivel %d" % [def.name, tier]
@@ -423,7 +425,7 @@ func _open_path_picker(upgrade_id: String, tier: int, mandatory: bool) -> void:
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		frame.add_child(picture)
-		ShopIconHelp.bind(picture, option.title + "\n" + option.desc + "\n" + ShopHelpText.effects_summary(option.effects))
+		ShopIconHelp.bind(picture, "%s: %s" % [option.title, option.desc.replace("\n", ", ")])
 		var option_title := Label.new()
 		option_title.text = option.title
 		option_title.theme_type_variation = &"CardTitle"
@@ -490,10 +492,11 @@ func _rebuild_recipe_shop(selected_ids: Array[String] = []) -> void:
 			RecipeTraits.describe(recipe_id),
 			"")
 		var recipe_chips: Array[Dictionary] = [
-			{"icon": "stat_hardness", "text": UiTheme.format_stat(recipe_data.max_hp), "tone": EffectChips.NEUTRAL, "help": "Dureza base: daño necesario para romper este cubo antes de aplicar modificadores. Menos dureza requiere menos golpes."},
-			{"icon": "money", "text": "$%s–%s" % [UiTheme.format_money(recipe_data.min_reward), UiTheme.format_money(recipe_data.max_reward)], "tone": EffectChips.NEUTRAL, "help": "Recompensa base: rango de dinero que produce esta receta al romper el cubo, antes de aplicar bonificaciones."}]
+			{"icon": "stat_hardness", "text": UiTheme.format_stat(recipe_data.max_hp), "tone": EffectChips.NEUTRAL, "help": "Dureza base de este cubo: %s de daño para romperlo." % UiTheme.format_stat(recipe_data.max_hp)},
+			{"icon": "money", "text": "$%s–%s" % [UiTheme.format_money(recipe_data.min_reward), UiTheme.format_money(recipe_data.max_reward)], "tone": EffectChips.NEUTRAL, "help": "Recompensa base: $%s–%s por cubo." % [UiTheme.format_money(recipe_data.min_reward), UiTheme.format_money(recipe_data.max_reward)]}]
 		recipe_chips.append_array(EffectChips.from_recipe_traits(RecipeTraits.of(recipe_id)))
-		_recipe_rows[recipe_id]["card"].set_chips(recipe_chips)
+		_recipe_rows[recipe_id]["card"].set_chips(recipe_chips, false)
+		_recipe_rows[recipe_id]["card"].highlight_info()
 		_sync_recipe_row(str(recipe_id))
 	_refresh_slots_label()
 
@@ -557,7 +560,8 @@ func _rebuild_tool_shop(selected_ids: Array[String] = []) -> void:
 		var card: ShopRow = _tool_rows[tool_id]["card"]
 		var button: Button = card.action_button
 		card.setup(tool_data.name, tool_data.trait_desc, "", tool_data.trait_name.to_upper())
-		card.set_chips([{"icon": "power", "text": UiTheme.format_stat(tool_data.damage), "tone": EffectChips.NEUTRAL}], false)
+		card.set_chips([{"icon": "power", "text": UiTheme.format_stat(tool_data.damage), "tone": EffectChips.NEUTRAL, "help": "Potencia %s: daño base de cada golpe." % UiTheme.format_stat(tool_data.damage)}], false)
+		card.highlight_info()
 		var unlocked: bool = GameManager.is_tool_unlocked_this_run(tool_id)
 		var reachable: bool = unlocked or _is_tool_reachable(str(tool_id))
 		card.set_locked(not reachable)

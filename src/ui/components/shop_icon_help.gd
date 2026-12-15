@@ -11,6 +11,7 @@ var popup: PanelContainer
 var _layer: CanvasLayer
 var _pressed := false
 var _pointer_id := -1
+var _opened_frame := -1
 var _origin := Vector2.ZERO
 var _anchor := Rect2()
 var _viewport_size := Vector2.ZERO
@@ -29,6 +30,7 @@ static func bind(control: Control, text: String) -> void:
 		control.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		control.gui_input.connect(help._on_gui_input)
 		help.visibility_bind.call_deferred()
+	text = ShopHelpText.brief(text)
 	if help.help_text != text:
 		help.dismiss()
 	help.help_text = text
@@ -106,8 +108,9 @@ func open_help() -> void:
 	_viewport_size = target.get_viewport_rect().size
 	_anchor = target.get_global_rect()
 	popup.preferred_width = minf(380.0, _viewport_size.x - 24.0)
-	popup.show_at(help_text + "\n\nToca para cerrar.", _anchor, target.get_viewport_rect())
+	popup.show_at(help_text, _anchor, target.get_viewport_rect())
 	popup.get_node("DismissTimer").stop()
+	_opened_frame = Engine.get_process_frames()
 	set_process(true)
 	set_process_input(true)
 
@@ -126,11 +129,16 @@ func _process(_delta: float) -> void:
 	elif target.get_global_rect() != _anchor:
 		# Sigue la animación de apertura del modal; el scroll se cierra por su señal.
 		_anchor = target.get_global_rect()
-		popup.show_at(help_text + "\n\nToca para cerrar.", _anchor, target.get_viewport_rect())
+		popup.show_at(help_text, _anchor, target.get_viewport_rect())
 		popup.get_node("DismissTimer").stop()
 
 func _input(event: InputEvent) -> void:
 	if _layer == null or not _layer.visible:
+		return
+	# En PC (emulate_touch_from_mouse) un clic llega como toque y como ratón real: el segundo
+	# soltado, del mismo gesto que abrió la ayuda, no debe cerrarla al instante.
+	if Engine.get_process_frames() == _opened_frame and (event is InputEventScreenTouch or event is InputEventMouseButton):
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
 		get_viewport().set_input_as_handled()

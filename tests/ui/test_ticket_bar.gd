@@ -29,17 +29,36 @@ func _run() -> void:
 	access.set_debug_overrides(false, false, true)
 	main._refresh_access()
 	_check(bar != null and bar.icon != null and bar.icon.texture != null and bar.visible, "El HUD circular muestra el icono de tiquete en Básico")
-	_check(bar.tooltip_text == "Tickets: 5 de 5" and bar.icon.self_modulate.a > 0.99, "Cinco tiquetes: anillo completo e icono encendido")
+	_check(bar.accessibility_name == "Tickets: 5 de 5" and bar.tooltip_text.is_empty() and menu.how_to_button.tooltip_text.is_empty() and bar.icon.self_modulate.a > 0.99, "Cinco tiquetes: anillo completo e icono encendido")
 	for index in range(5):
 		var span: Vector2 = bar.segment_angles(index)
 		_check(absf(span.y - span.x - (TAU / 5.0 - deg_to_rad(12.0))) < 0.001 and span.x >= -PI * 0.5, "Cinco segmentos iguales alrededor del anillo")
+	# Anclaje compartido: misma fila que Información, a su izquierda, centrados y sin superponerse,
+	# en todas las resoluciones y con áreas seguras simuladas (muesca superior y laterales).
+	var safe: Node = main.get_node("SafeAreaLayout")
+	_check(bar.get_parent() == menu.header_corner and menu.how_to_button.get_parent() == menu.header_corner, "HUD de tiquetes e Información comparten contenedor")
+	for resolution: Vector2i in [Vector2i(720, 960), Vector2i(720, 1280), Vector2i(720, 1600), Vector2i(960, 1280)]:
+		for insets: Vector4 in [Vector4.ZERO, Vector4(0, 96, 0, 48), Vector4(40, 140, 40, 0)]:
+			root.size = resolution
+			safe.preview_insets = insets
+			safe._update_layout()
+			for frame in 3: await process_frame
+			var ticket_rect: Rect2 = bar.get_global_rect()
+			var info_rect: Rect2 = menu.how_to_button.get_global_rect()
+			var label := "%s %s" % [resolution, insets]
+			_check(absf(ticket_rect.get_center().y - info_rect.get_center().y) < 0.5, "Centrados en vertical: " + label)
+			_check(absf(info_rect.position.x - ticket_rect.end.x - 12.0) < 0.5, "Separación constante de 12 px: " + label)
+			_check(absf(info_rect.end.x - (root.get_visible_rect().size.x - 20.0 - insets.z)) < 0.5 and absf(info_rect.position.y - (60.0 + insets.y)) < 0.5, "Respeta área segura y margen de diseño: " + label)
+			_check(root.get_visible_rect().encloses(ticket_rect) and not ticket_rect.intersects(info_rect), "Dentro de pantalla y sin superposición: " + label)
+	safe.preview_insets = Vector4.ZERO
+	safe._update_layout()
 	_check(menu.get_node_or_null("CenterVBox/ButtonsVBox/AccessButton") == null and not menu.has_signal("open_premium_requested") and not menu.has_signal("last_result_requested"), "Sin botones de tickets/Premium ni «Último negocio» en el menú")
 	_check(bar.tickets == 5 and bar.recovery_fraction == 0.0 and not bar._shows_badge(), "5 tickets: anillo completo, sin regeneración ni «+»")
 	# Parcial: se vacían de derecha a izquierda y aparece la cuenta atrás.
 	access.register_run_end("loss:1", true, 10.0)
 	access.register_run_end("loss:2", true, 10.0)
 	main._refresh_access()
-	_check(access.tickets == 3 and bar.tickets == 3 and bar.tooltip_text == "Tickets: 3 de 5" and bar.time_text() == "30:00" and bar.recovery_fraction == 0.0, "3 tiquetes: tooltip 3 y 30:00 para el siguiente")
+	_check(access.tickets == 3 and bar.tickets == 3 and bar.accessibility_name == "Tickets: 3 de 5" and bar.time_text() == "30:00" and bar.recovery_fraction == 0.0, "3 tiquetes: tooltip 3 y 30:00 para el siguiente")
 	now += 1799
 	main._refresh_access()
 	_check(bar.time_text() == "00:01" and access.tickets == 3 and bar.recovery_fraction > 0.99, "Cuenta atrás hasta el límite exacto; el segmento casi lleno")

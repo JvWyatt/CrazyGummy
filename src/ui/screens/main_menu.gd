@@ -40,7 +40,8 @@ signal continue_run_requested
 @onready var logo: Control = $CenterVBox/TitleVBox/Logo
 @onready var logo_art: TextureRect = $CenterVBox/TitleVBox/Logo/Art
 @onready var record_label: Label = $CenterVBox/TitleVBox/RecordLabel
-@onready var how_to_button: Button = $HowToButton
+@onready var header_corner: HBoxContainer = $HeaderCorner
+@onready var how_to_button: Button = $HeaderCorner/HowToButton
 @onready var center_vbox: VBoxContainer = $CenterVBox
 
 var _anim_started: bool = false
@@ -76,14 +77,11 @@ func _ready() -> void:
 	# HUD de tickets de la cabecera; al tocarlo abre el panel de tickets (tiempo y anuncio).
 	ticket_bar = preload("res://src/ui/components/ticket_bar.gd").new()
 	ticket_bar.name = "TicketBar"
-	# HUD de tiquetes circular con icono: en la cabecera, junto al botón de ayuda y centrado con él.
-	add_child(ticket_bar)
-	ticket_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	ticket_bar.offset_right = -88.0
-	ticket_bar.offset_left = -144.0
-	ticket_bar.offset_top = 60.0
-	ticket_bar.offset_bottom = 116.0
-	ticket_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	# HUD de tiquetes circular con icono: dentro de la misma fila que el botón de información,
+	# a su izquierda; comparten ancla, márgenes y área segura (la fila es el objetivo).
+	header_corner.add_child(ticket_bar)
+	header_corner.move_child(ticket_bar, 0)
+	ticket_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ticket_bar.pressed.connect(func():
 		SoundManager.play_click()
 		open_access_requested.emit()

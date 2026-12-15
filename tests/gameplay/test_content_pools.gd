@@ -55,6 +55,19 @@ func _catalog() -> void:
 			for key: String in effects:
 				_check(key in (DAILY_KEYS if kind == "boost" else BUSINESS_KEYS), "Efecto consumido: " + id + "/" + key)
 				_check(is_finite(float(effects[key])) and float(effects[key]) != 0.0, "Efecto finito no inerte: " + id)
+			# Coherencia: toda desventaja va con una ventaja y ninguna característica se contradice.
+			var lower_is_better := ["energy_cost", "hardness", "block_hardness", "order_target", "target", "upgrade_price", "recipe_price", "tool_price", "all_prices"]
+			var good_count := 0
+			var bad_count := 0
+			for key: String in effects:
+				var improves: bool = (float(effects[key]) < 0.0) == (key in lower_is_better)
+				if key == "insurance" or key == "candy_free" or key == "skip_days":
+					improves = true
+				good_count += 1 if improves else 0
+				bad_count += 0 if improves else 1
+			_check(good_count >= 1, "Toda oferta tiene alguna ventaja: " + id)
+			_check(bad_count == 0 or good_count >= bad_count, "La ventaja compensa la desventaja: " + id)
+			_check(not (effects.has("energy_max") and effects.has("energy_cost") and (float(effects["energy_max"]) > 0.0) == (float(effects["energy_cost"]) > 0.0)), "Resistencia y coste por golpe no se contradicen: " + id)
 			var signature: String = kind + ":" + _signature(effects)
 			_check(not signatures.has(signature), "Combinación no duplicada: " + id)
 			signatures[signature] = true

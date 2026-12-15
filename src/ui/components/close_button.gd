@@ -6,7 +6,7 @@ extends Button
 
 func _ready() -> void:
 	text = "X"
-	tooltip_text = "Cerrar"
+	accessibility_name = "Cerrar"
 	focus_mode = Control.FOCUS_ALL
 	custom_minimum_size = Vector2(56, 56)
 	# Cuadrado: no se estira con la cabecera.

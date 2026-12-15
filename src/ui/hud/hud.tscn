@@ -101,12 +101,10 @@ custom_minimum_size = Vector2(170, 68)
 [node name="StatsButton" type="Button" parent="TopContainer/VBox/TopHBox"]
 custom_minimum_size = Vector2(72, 68)
 layout_mode = 2
-tooltip_text = "Datos del negocio"
 
 [node name="PauseButton" type="Button" parent="TopContainer/VBox/TopHBox"]
 custom_minimum_size = Vector2(72, 68)
 layout_mode = 2
-tooltip_text = "Pausa"
 
 [node name="MoneyBar" type="ProgressBar" parent="TopContainer/VBox" unique_id=439166215]
 custom_minimum_size = Vector2(0, 60)

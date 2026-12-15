@@ -44,7 +44,6 @@ func _setup_button(reference: WeakRef) -> void:
 		if button.name == "CloseButton":
 			button.theme_type_variation = &"CloseButton"
 			button.text = "X"
-			button.tooltip_text = "Cerrar"
 			button.accessibility_name = "Cerrar"
 		add_hover_scale(button)
 

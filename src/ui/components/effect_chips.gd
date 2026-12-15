@@ -53,8 +53,7 @@ static func from_effects(effects: Dictionary) -> Array[Dictionary]:
 			"days": text = "+%d d" % int(value)
 			"plain": text = "%d%%" % int(round(value * 100.0))
 		var good: bool = (value >= 0.0) == bool(info[2]) or str(info[1]) in ["ratio", "count", "times1"]
-		var detail: String = text.replace("%", " puntos de probabilidad") if str(info[1]) == "pp" else text
-		chips.append({"icon": str(info[0]), "text": text, "tone": GOOD if good else BAD, "help": detail + "\n" + ShopHelpText.effect(key)})
+		chips.append({"icon": str(info[0]), "text": text, "tone": GOOD if good else BAD, "help": ShopHelpText.describe(key, text)})
 	return chips
 
 ## Fichas de una oferta del mercado: `effects` es un diccionario (ayudas) o una lista de pares [clave, valor] (especialidades).
@@ -83,7 +82,9 @@ static func from_recipe_traits(trait_data: Dictionary) -> Array[Dictionary]:
 			"hardness": chips.append({"icon": "stat_hardness", "text": _signed(amount * 100.0) + "%", "tone": GOOD if amount < 0.0 else BAD})
 			"golden": chips.append({"icon": "stat_golden", "text": _signed_percent(amount), "tone": GOOD})
 		if chips.size() > previous_count:
-			chips[-1]["help"] = str(chips[-1]["text"]) + "\n" + str(ShopHelpText.RECIPE.get(key, ""))
+			var trait_entry: Array = ShopHelpText.RECIPE.get(key, ["", ""])
+			var trait_value: String = str(chips[-1]["text"])
+			chips[-1]["help"] = "%s%s: %s." % [trait_entry[0], "" if trait_value == "Área" else " " + trait_value, trait_entry[1]]
 	return chips
 
 ## No redondear +0,5 puntos de probabilidad a +1% o +0% en la ayuda.
@@ -123,7 +124,7 @@ static func make_chip(icon_key: String, text: String, tone: Color = NEUTRAL, ico
 	label.add_theme_color_override("font_color", tone)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(label)
-	ShopIconHelp.bind(chip, help_text if not help_text.is_empty() else text + "\n" + ShopHelpText.icon(icon_key))
+	ShopIconHelp.bind(chip, help_text if not help_text.is_empty() else ShopHelpText.icon_with_value(icon_key, text))
 	return chip
 
 ## Vacía `container` y la llena con las fichas dadas ({"icon", "text", "tone"}).

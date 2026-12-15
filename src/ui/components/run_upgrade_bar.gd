@@ -29,7 +29,6 @@ func set_progress(p_filled: int, p_choice_next: bool, p_hint: String) -> void:
 	filled = clampi(p_filled, 0, segments)
 	choice_next = p_choice_next
 	hint = p_hint
-	tooltip_text = p_hint
 	queue_redraw()
 
 func _slot_rect(index: int) -> Rect2:

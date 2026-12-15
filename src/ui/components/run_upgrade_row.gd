@@ -110,7 +110,6 @@ func set_chosen(entries: Array) -> void:
 	for entry: Dictionary in entries:
 		var picture := TextureRect.new()
 		picture.texture = entry["texture"]
-		picture.tooltip_text = str(entry["tip"])
 		picture.custom_minimum_size = Vector2(34, 34)
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

@@ -1,81 +1,119 @@
 class_name ShopHelpText
 extends RefCounted
-## Semántica del efecto, no del dibujo: varias mejoras comparten icono.
+## Ayudas de una sola frase: «Característica +cantidad: consecuencia». La consecuencia depende del
+## signo (más o menos), para que nunca contradiga la cifra mostrada.
 
-const EFFECTS: Dictionary = {
-	"damage": "Potencia: daño de cada golpe. Más potencia permite romper cubos con menos golpes.",
-	"energy_max": "Resistencia máxima: reserva para golpear. Más resistencia permite dar más golpes durante el día.",
-	"energy_cost": "Coste por golpe: resistencia que gastas al golpear. Reducirlo permite golpear más antes de agotarte.",
-	"launch_rate": "Ritmo: cubos que aparecen por segundo. Más ritmo ofrece más oportunidades de producir gomitas.",
-	"money": "Ganancias: multiplica el dinero obtenido al producir gomitas. Ayuda a pagar la meta y las compras.",
-	"reward": "Recompensa por cubo: aumenta el dinero que recibes al romper un cubo.",
-	"golden": "Gomitas doradas: probabilidad de obtener una gomita dorada, que garantiza un Jackpot con premio extra.",
-	"jackpot": "Jackpot: probabilidad de recibir un premio monetario multiplicado al producir una gomita.",
-	"jackpot_mult": "Premio de Jackpot: multiplicador del dinero ganado cuando consigues un Jackpot; no aumenta su probabilidad.",
-	"crit_chance": "Probabilidad de crítico: posibilidad de que un golpe haga daño extra y rompa antes el cubo.",
-	"crit_mult": "Potencia crítica: multiplicador de daño de un golpe crítico; no aumenta la probabilidad de crítico.",
-	"hardness": "Dureza del cubo: daño necesario para romperlo. Menos dureza permite romperlo con menos golpes.",
-	"candy_break": "Romper caramelos duros: probabilidad de destruir el obstáculo sin perder resistencia ni romper la racha.",
-	"streak_bonus": "Multiplicador de racha: mejora el dinero que ganas por encadenar gomitas sin golpear obstáculos.",
-	"upgrade_price": "Precio de mejoras: modifica lo que pagas por los niveles del Mercado. Un descuento deja más dinero para otras compras.",
-	"build_price": "Precio de recetas y herramientas: un descuento permite desbloquearlas gastando menos dinero.",
-	"round_time": "Tiempo del día: segundos disponibles para golpear cubos y alcanzar la meta.",
-	"interest": "Interés: dinero extra al cerrar el día, calculado sobre tu saldo y limitado por la meta siguiente.",
-	"loyal_step": "Fidelidad: bonificación acumulable de ganancias por cumplir las condiciones de esta especialización.",
-	"crit_splash": "Salpicadura crítica: parte del daño crítico alcanza al cubo más cercano y ayuda a romper varios cubos.",
-	"burst_every": "Golpe especial periódico: activa el beneficio cada cierto número de golpes, según la cifra indicada.",
-	"second_wind_heal": "Segundo aire: recupera resistencia al bajar del umbral indicado. Sus usos por día son limitados.",
-	"energy_on_break": "Recuperación: devuelve resistencia al romper un cubo para que puedas seguir golpeando.",
-	"free_hits": "Golpes gratis: los primeros golpes de cada día no gastan resistencia.",
-	"golden_fever_step": "Fiebre dorada: cada dorada aumenta la probabilidad de otra durante el día, hasta el límite de la especialización.",
-	"jackpot_repeat": "Repetir Jackpot: posibilidad de repetir un Jackpot y cobrar un premio adicional.",
-	"clover_first": "Suerte inicial: aplica el beneficio indicado a los primeros cubos del día.",
-	"bonus_mult": "Bonus: aumenta la recompensa por superar la meta diaria.",
-	"rush_mult": "Impulso temporal: multiplica el beneficio durante los segundos indicados por la oferta.",
-	"skip_days": "Días libres: salta días sin jugarlos. No produce gomitas ni concede reputación por esos días.",
-	"candy_free": "Protección: los primeros caramelos duros indicados no restan resistencia ni rompen la racha.",
-	"insurance": "Seguro de meta: permite completar el día alcanzando solo la parte de la meta indicada.",
-	"order_target": "Meta diaria: dinero necesario para superar el día. Una meta menor facilita completar el negocio.",
-	"premium_every": "Producción especial: activa el beneficio de receta cada cierto número de cubos, según la cifra indicada.",
-	"golden_line_every": "Serie dorada: activa una aparición dorada periódica según la cifra indicada.",
-	"impulse": "Impulso: tras romper un cubo, el siguiente golpe inflige daño extra.",
-	"recipe_price": "Precio de recetas: un descuento permite ampliar tu producción gastando menos dinero.",
-	"tool_price": "Precio de herramientas: un descuento permite conseguir herramientas gastando menos dinero.",
-	"all_prices": "Precios del Mercado: un descuento reduce el coste de las compras afectadas por esta oferta.",
-	"reward_min": "Recompensa mínima: el menor premio base posible de un cubo. Aumentarla mejora los premios más pequeños.",
-	"reward_max": "Recompensa máxima: el mayor premio base posible de un cubo. Aumentarla permite premios mayores.",
-	"obstacle_interval": "Intervalo de caramelos duros: más tiempo entre obstáculos permite golpear cubos con menos interrupciones.",
+const MAX_LENGTH := 100
+
+## clave -> [característica, consecuencia si sube, consecuencia si baja]
+const STATS: Dictionary = {
+	"damage": ["Potencia", "más daño por golpe", "menos daño por golpe"],
+	"energy_max": ["Resistencia", "más golpes por día", "menos golpes por día"],
+	"energy_cost": ["Coste por golpe", "gastas más resistencia por golpe", "gastas menos resistencia por golpe"],
+	"launch_rate": ["Ritmo", "aparecen más cubos", "aparecen menos cubos"],
+	"money": ["Ganancias", "ganas más por cada gomita", "ganas menos por cada gomita"],
+	"reward": ["Recompensa", "los cubos pagan más", "los cubos pagan menos"],
+	"golden": ["Doradas", "más gomitas doradas", "menos gomitas doradas"],
+	"jackpot": ["Jackpot", "más Jackpots", "menos Jackpots"],
+	"jackpot_mult": ["Premio Jackpot", "cada Jackpot paga más", "cada Jackpot paga menos"],
+	"crit_chance": ["Crítico", "más golpes críticos", "menos golpes críticos"],
+	"crit_mult": ["Potencia crítica", "críticos más fuertes", "críticos más débiles"],
+	"hardness": ["Dureza", "cubos más duros", "cubos más blandos"],
+	"candy_break": ["Romper terrones", "rompes más terrones sin penalización", "rompes menos terrones"],
+	"streak_bonus": ["Racha", "la racha multiplica más", "la racha multiplica menos"],
+	"upgrade_price": ["Precio de mejoras", "mejoras más caras", "mejoras más baratas"],
+	"build_price": ["Precio de recetas y armas", "más caras", "más baratas"],
+	"round_time": ["Tiempo", "más segundos por día", "menos segundos por día"],
+	"interest": ["Interés", "más dinero al cerrar el día", "menos dinero al cerrar el día"],
+	"loyal_step": ["Fidelidad", "las ganancias crecen más", "las ganancias crecen menos"],
+	"crit_splash": ["Salpicadura crítica", "los críticos dañan al cubo cercano", "los críticos dañan menos al cubo cercano"],
+	"burst_every": ["Golpe especial", "se activa cada cierto número de golpes", "se activa cada cierto número de golpes"],
+	"second_wind_heal": ["Segundo aire", "recuperas resistencia al quedarte baja", "recuperas menos resistencia"],
+	"energy_on_break": ["Recarga", "recuperas resistencia al romper un cubo", "recuperas menos resistencia al romper"],
+	"free_hits": ["Golpes gratis", "los primeros golpes del día no gastan", "los primeros golpes del día no gastan"],
+	"golden_fever_step": ["Fiebre dorada", "cada dorada aumenta la siguiente", "cada dorada aumenta menos la siguiente"],
+	"jackpot_repeat": ["Doble Jackpot", "opción de repetir el premio", "menos opción de repetir el premio"],
+	"clover_first": ["Suerte inicial", "beneficio en los primeros cubos del día", "beneficio en los primeros cubos del día"],
+	"bonus_mult": ["Bonus", "más dinero por superar la meta", "menos dinero por superar la meta"],
+	"rush_mult": ["Impulso", "multiplica el beneficio unos segundos", "multiplica el beneficio unos segundos"],
+	"skip_days": ["Días libres", "saltas días sin jugarlos ni ganar reputación", "saltas días sin jugarlos ni ganar reputación"],
+	"candy_free": ["Terrones protegidos", "los primeros terrones no restan resistencia", "los primeros terrones no restan resistencia"],
+	"insurance": ["Seguro de meta", "basta esa parte de la meta para completar el día", "basta esa parte de la meta para completar el día"],
+	"order_target": ["Meta diaria", "necesitas más dinero para superar el día", "necesitas menos dinero para superar el día"],
+	"premium_every": ["Producción especial", "se activa cada cierto número de cubos", "se activa cada cierto número de cubos"],
+	"golden_line_every": ["Serie dorada", "aparece una dorada cada cierto número de cubos", "aparece una dorada cada cierto número de cubos"],
+	"impulse": ["Impulso", "el golpe tras romper un cubo hace más daño", "el golpe tras romper un cubo hace menos daño"],
+	"recipe_price": ["Precio de recetas", "recetas más caras", "recetas más baratas"],
+	"tool_price": ["Precio de herramientas", "herramientas más caras", "herramientas más baratas"],
+	"all_prices": ["Precios del mercado", "todo cuesta más", "todo cuesta menos"],
+	"reward_min": ["Recompensa mínima", "suben los premios pequeños", "bajan los premios pequeños"],
+	"reward_max": ["Recompensa máxima", "suben los premios grandes", "bajan los premios grandes"],
+	"obstacle_interval": ["Intervalo de terrones", "terrones más espaciados", "terrones más seguidos"],
 }
 const ALIASES: Dictionary = {"block_hardness": "hardness", "jackpot_multiplier": "jackpot_mult", "time": "round_time", "launch": "launch_rate", "target": "order_target", "candy_break_chance": "candy_break", "golden_gummy_chance": "golden"}
-const ICON_EFFECTS: Dictionary = {"power": "damage", "energy": "energy_max", "rate": "launch_rate", "luck": "jackpot", "money": "money", "stat_hardness": "hardness", "stat_energy_cost": "energy_cost", "stat_jackpot": "jackpot", "stat_golden": "golden"}
+## Icono -> característica que representa.
+const ICON_EFFECTS: Dictionary = {"power": "damage", "energy": "energy_max", "rate": "launch_rate", "luck": "jackpot", "money": "money", "stat_hardness": "hardness", "stat_energy_cost": "energy_cost", "stat_jackpot": "jackpot", "stat_golden": "golden", "stat_crit_chance": "crit_chance", "stat_crit_power": "crit_mult", "stat_reward_max": "reward", "stat_jackpot_prize": "jackpot_mult", "stat_candy_break": "candy_break", "streak_flame": "streak_bonus", "time": "round_time", "tab_upgrade": "upgrade_price", "tab_workshop": "build_price"}
 const RECIPE: Dictionary = {
-	"streak": "Racha extra: al romper este cubo suma las unidades extra indicadas a tu racha para alcanzar antes sus multiplicadores.",
-	"time": "Tiempo extra: al romper este cubo recuperas segundos para seguir produciendo durante el día.",
-	"splash": "Salpicadura: al romper este cubo daña a los vecinos y ayuda a producir varias gomitas.",
-	"energy": "Recuperación de resistencia: al romper este cubo recuperas la cantidad indicada para seguir golpeando.",
-	"jackpot": "Jackpot de receta: mejora la probabilidad de premio multiplicado de esta receta.",
-	"reward": "Premio de receta: este cubo paga una recompensa mayor al romperse.",
-	"hardness": "Cubo más blando: esta receta reduce su dureza y necesita menos daño para romperse.",
-	"golden": "Dorada de receta: mejora la probabilidad de gomita dorada de esta receta, con su premio especial.",
+	"streak": ["Racha extra", "al romperlo suma más a tu racha"],
+	"time": ["Tiempo extra", "al romperlo ganas segundos"],
+	"splash": ["Salpicadura", "al romperlo daña a los cubos vecinos"],
+	"energy": ["Recarga", "al romperlo recuperas resistencia"],
+	"jackpot": ["Jackpot", "más opciones de premio multiplicado"],
+	"reward": ["Premio", "este cubo paga más al romperse"],
+	"hardness": ["Dureza", "este cubo se rompe con menos golpes"],
+	"golden": ["Doradas", "más opciones de gomita dorada"],
 }
 const PERMANENT_EFFECTS: Dictionary = {"experience": "damage", "expert_hand": "energy_max", "good_provider": "money", "good_fortune": "jackpot", "launch_speed": "launch_rate"}
 
-static func effect(key: String) -> String:
-	return str(EFFECTS.get(ALIASES.get(key, key), ""))
+static func is_negative(value_text: String) -> bool:
+	return value_text.begins_with("−") or value_text.begins_with("-")
 
+## «Resistencia +15%: más golpes por día.» La consecuencia sigue el signo de la cifra.
+static func describe(key: String, value_text: String) -> String:
+	var entry: Array = STATS.get(ALIASES.get(key, key), [])
+	if entry.is_empty():
+		return ""
+	var phrase: String = entry[2] if is_negative(value_text) else entry[1]
+	return "%s %s: %s." % [entry[0], value_text, phrase]
+
+## Característica de un icono, sin cifra («Potencia: más daño por golpe.»).
 static func icon(key: String) -> String:
 	if key == "luck":
-		return effect("jackpot") + "\n" + effect("golden")
-	return effect(str(ICON_EFFECTS.get(key, key.trim_prefix("stat_"))))
+		return "Suerte: más opciones de Jackpot y de doradas."
+	var stat: String = str(ICON_EFFECTS.get(key, key.trim_prefix("stat_")))
+	var entry: Array = STATS.get(ALIASES.get(stat, stat), [])
+	return "" if entry.is_empty() else "%s: %s." % [entry[0], entry[1]]
 
-static func effects_summary(effects: Variant) -> String:
-	var lines: PackedStringArray = []
-	var keys: Array = effects.keys() if effects is Dictionary else []
-	if effects is Array:
-		for pair: Array in effects:
-			keys.append(str(pair[0]))
-	for key: String in keys:
-		var text := effect(key)
-		if not text.is_empty() and not text in lines:
-			lines.append(text)
-	return "\n".join(lines)
+## Cifra por defecto de un icono + su cantidad.
+static func icon_with_value(key: String, value_text: String) -> String:
+	var stat: String = str(ICON_EFFECTS.get(key, key.trim_prefix("stat_")))
+	var text := describe(stat, value_text)
+	return text if not text.is_empty() else icon(key)
+
+## «5.0 → 6.0» -> «+1.0»; conserva prefijo ($) y sufijo (%).
+static func delta(change: String) -> String:
+	var parts := change.split("→")
+	if parts.size() != 2:
+		return change
+	var regex := RegEx.create_from_string("-?[0-9]+(\\.[0-9]+)?")
+	var before := regex.search(parts[0])
+	var after := regex.search(parts[1])
+	if before == null or after == null:
+		return change
+	var decimals: int = maxi(_decimals(before.get_string()), _decimals(after.get_string()))
+	var difference: float = float(after.get_string()) - float(before.get_string())
+	var prefix: String = parts[1].substr(0, after.get_start()).strip_edges()
+	var suffix: String = parts[1].substr(after.get_end()).strip_edges()
+	var number: String = ("%." + str(decimals) + "f") % absf(difference)
+	return ("−" if difference < 0.0 else "+") + prefix + number + suffix
+
+static func _decimals(number: String) -> int:
+	var dot := number.find(".")
+	return 0 if dot < 0 else number.length() - dot - 1
+
+## Garantiza una ayuda corta: una línea y un límite de caracteres.
+static func brief(text: String) -> String:
+	var line := text.strip_edges().get_slice("\n", 0)
+	if line.length() > MAX_LENGTH:
+		line = line.substr(0, MAX_LENGTH - 1).strip_edges() + "…"
+	return line

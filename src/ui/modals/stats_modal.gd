@@ -149,7 +149,6 @@ func _add_cards_tile() -> void:
 	tile.name = "CardsTile"
 	var button := Button.new()
 	button.name = "CardsButton"
-	button.tooltip_text = "Ver comodines"
 	for style in ["normal", "hover", "pressed", "focus"]:
 		button.add_theme_stylebox_override(style, StyleBoxEmpty.new())
 	button.pressed.connect(_on_cards_pressed)
